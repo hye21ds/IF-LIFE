@@ -23,10 +23,10 @@ public static class LoginSetup {
         Require(client.SignedIn && !client.NeedsRefresh,"session active");client.Clear();Require(!client.SignedIn,"logout clears session");
         Require(Resources.Load<Texture2D>("Login/login-reference")!=null,"login artwork imported");
         Require(Resources.Load<TextAsset>("Login/auth-config")!=null,"config imported");
-        Require(EmailVerification.Body("123456","p@example.com","signup","https://example.com").token=="123456","OTP verification");
-        Require(EmailVerification.Body("https://example.com/auth/v1/verify?token=hash&type=recovery","p@example.com","recovery","https://example.com").token_hash=="hash","recovery link parsing");
-        Require(EmailVerification.Body("https://wrong.com/auth/v1/verify?token=hash&type=recovery","p@example.com","recovery","https://example.com")==null,"reject another project link");
-        Require(EmailVerification.Body("https://example.com/auth/v1/verify?token=hash&type=signup","p@example.com","recovery","https://example.com")==null,"reject wrong link purpose");
+        Require(AccountIdentity.Valid("한글아이디") && AccountIdentity.Valid("Player_123"),"Korean and English usernames");
+        Require(!AccountIdentity.Valid("a@b.com") && !AccountIdentity.Valid("ab") && !AccountIdentity.Valid("has space"),"reject email and invalid usernames");
+        Require(AccountIdentity.Address(" Player_123 ")==AccountIdentity.Address("player_123"),"username canonicalization");
+        Require(AccountIdentity.Address("한글아이디")!=AccountIdentity.Address("다른아이디"),"distinct account aliases");
         ProjectSetup.Tests();
         Directory.CreateDirectory("Logs");File.WriteAllText("Logs/login-validation.txt","PASS: input validation, HTTPS/config checks, session parsing/clear, imported art/config, existing game regression checks. Live Supabase signup/login/recovery require configured server and email inbox; not tested here.");
         Debug.Log("IF LIFE LOGIN CHECKS PASSED");

@@ -37,9 +37,9 @@ namespace IFLife {
             if (status == 429) return "요청이 많습니다. 잠시 후 다시 시도해주세요.";
             string code = ""; try { code = JsonUtility.FromJson<AuthError>(payload).error_code; } catch { }
             switch (code) {
-                case "invalid_credentials": return "이메일 또는 비밀번호가 올바르지 않습니다.";
-                case "email_not_confirmed": return "이메일 인증을 완료한 뒤 로그인해주세요.";
-                case "user_already_exists": case "email_exists": return "가입된 이메일입니다. 로그인 또는 비밀번호 찾기를 이용해주세요.";
+                case "invalid_credentials": return "아이디 또는 비밀번호가 올바르지 않습니다.";
+                case "email_not_confirmed": return "아이디 가입 서버 설정을 확인해주세요.";
+                case "user_already_exists": case "email_exists": return "이미 사용 중인 아이디입니다. 다른 아이디를 입력해주세요.";
                 case "weak_password": return "더 안전한 비밀번호를 입력해주세요. (8자 이상)";
                 case "otp_expired": return "인증번호가 올바르지 않거나 만료됐습니다. 다시 요청해주세요.";
                 case "over_email_send_rate_limit": return "메일 발송 제한에 도달했습니다. 잠시 후 다시 시도해주세요.";
