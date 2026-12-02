@@ -29,15 +29,14 @@
     "editor.wordWrap": "on",
     "git.openRepositoryInParentFolders": "never",
     "terminal.integrated.profiles.windows": {
-      "IF LIFE PowerShell": {
-        "path": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+      "IF LIFE Terminal": {
+        "path": "C:\\Windows\\System32\\cmd.exe",
         "args": [
-          "-NoLogo",
-          "-NoProfile"
+          "/d"
         ]
       }
     },
-    "terminal.integrated.defaultProfile.windows": "IF LIFE PowerShell",
+    "terminal.integrated.defaultProfile.windows": "IF LIFE Terminal",
     "terminal.integrated.shellIntegration.enabled": false
   },
   "extensions": {
