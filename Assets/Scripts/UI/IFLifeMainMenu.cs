@@ -38,7 +38,7 @@ public partial class IFLifeApp {
             if(MenuHit(x,434,171,51,LifeGame.Goals[i]))previewGoal=i;
         }
         if(MenuHit(126,614,116,99,"게임 시작 준비"))GUI.FocusControl("menu.playerName");
-        if(MenuHit(244,614,126,99,"규칙 안내"))helpOpen=true;
+        if(MenuHit(244,614,126,99,"규칙 안내")){rulesPage=0;helpOpen=true;}
         if(MenuHit(372,614,128,99,"엔딩 업적")){ReadAchievements();showAchievements=true;}
         if(MenuHit(502,614,105,99,"설정"))settings=true;
         if(MenuHit(123,744,480,58,"지난 인생 기록 보기")){showRecords=true;ReadRecords();}

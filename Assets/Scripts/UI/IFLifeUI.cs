@@ -73,7 +73,7 @@ public partial class IFLifeApp {
         Frame(new Rect(14,10,1572,76));Brand(new Rect(35,18,180,55),true);Txt(new Rect(225,31,330,28),"CHOOSE · EXPERIENCE · LOOK BACK",12,gold,false,TextAnchor.MiddleLeft);
         if(started&&game.s.players.Count>0){string title=game.s.phase=="lobby"?"우리의 시작을 준비하는 공간":game.s.phase=="ending"?"우리의 인생 회고":game.s.phase=="social"?"함께하는 동네 모임":game.Current.name+"의 차례";OneLine(new Rect(550,29,430,35),title,22,cream,true,TextAnchor.MiddleCenter);}
         if(Button(new Rect(1012,27,122,41),"아이템 카드"))inventoryOpen=true;
-        if(Button(new Rect(1142,27,102,41),"게임 안내"))helpOpen=true;
+        if(Button(new Rect(1142,27,102,41),"게임 안내")){rulesPage=0;helpOpen=true;}
         if(Button(new Rect(1252,27,90,41),"설정"))settings=true;
         if(Button(new Rect(1350,27,208,41),"처음으로 돌아가기"))ReturnHome();
     }

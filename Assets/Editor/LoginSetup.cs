@@ -34,6 +34,7 @@ public static class LoginSetup {
         Require(IFLifeApp.TryRoomAddress("if-c0a80019",out roomAddress)&&roomAddress=="192.168.0.25","room code decoding");
         Require(!IFLifeApp.TryRoomAddress("IF-invalid",out roomAddress),"bad room code rejected");
         Require(Resources.Load<Texture2D>("MainMenu/lobby-reference")!=null,"reference lobby art imported");
+        Require(Resources.Load<Texture2D>("Rules/rules-overview")!=null,"rules overview and icons imported");
         ProjectSetup.Tests();
         Directory.CreateDirectory("Logs");File.WriteAllText("Logs/login-validation.txt","PASS: input validation, HTTPS/config checks, session parsing/clear, imported art/config, existing game regression checks. Live Supabase signup/login/recovery require configured server and email inbox; not tested here.");
         Debug.Log("IF LIFE LOGIN CHECKS PASSED");
