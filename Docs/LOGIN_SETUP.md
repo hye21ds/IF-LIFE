@@ -11,7 +11,7 @@
 
 ## 서버
 
-Supabase `IF-LIFE` 프로젝트를 사용합니다. Authentication → Sign In / Providers → Confirm email을 끄고 저장해야 이메일 없이 가입 후 바로 세션을 받을 수 있습니다. 이 설정 변경은 프로젝트 소유자의 확인 후 적용합니다. 이메일 소유 확인을 하지 않는 방식입니다.
+Supabase `IF-LIFE` 프로젝트를 사용합니다. Authentication → Sign In / Providers → Confirm email을 끄고 저장해야 이메일 없이 가입 후 바로 세션을 받을 수 있습니다. 프로젝트 소유자의 확인을 받고 Confirm email을 끈 상태로 저장했습니다. 이메일 소유 확인을 하지 않는 방식입니다.
 
 Supabase의 비밀번호 인증 API는 이메일 형태 식별자를 요구하므로 내부적으로 정규화한 아이디의 SHA-256 해시와 `@accounts.iflife.invalid`를 결합해 식별자로 사용합니다. 실제 이메일 주소를 수집하지 않고 메일도 보내지 않습니다. 해당 값은 비밀번호가 아니며 게임 아이디의 별칭입니다. 비밀번호 검증과 중복 계정 관리는 서버가 담당합니다.
 
@@ -25,3 +25,7 @@ Supabase의 비밀번호 인증 API는 이메일 형태 식별자를 요구하�
 - `Assets/Scripts/Login/AccountIdentity.cs`: 아이디 검증과 서버 식별자
 - `Assets/Scripts/Login/OnlineAuthClient.cs`: HTTPS 요청과 세션 갱신
 - Unity 메뉴 `IF LIFE → 로그인 검사`: 아이디 검증과 기존 게임 회귀 검사
+
+## 실제 서버 확인
+
+아이디 신규 가입과 즉시 세션 발급, 같은 계정 재로그인, 잘못된 비밀번호 거절, 중복 아이디 거절, 로그아웃을 실제 서버에서 확인했습니다. Unity 화면에서는 게스트 진입/로그아웃과 비밀번호 보기/숨김을 확인했습니다.
