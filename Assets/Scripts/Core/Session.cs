@@ -1,0 +1,14 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using UnityEngine;
+
+namespace IFLife {
+[Serializable] public class Session {
+    public List<Player> players=new List<Player>(); public List<string> feed=new List<string>(),chat=new List<string>();
+    public int stage,round,turn,serial,dice; public string phase="lobby",card="",result="",pendingPlayer="";
+    public bool itemUsed,discount; public float remaining=20; public int[] votes; public bool running; public int rewardItem=-1; public List<int> rewardPlayers=new List<int>();
+}
+}

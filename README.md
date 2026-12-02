@@ -24,10 +24,10 @@ Unity Hub에서 이 `IF-LIFE` 폴더를 프로젝트로 추가하고 엽니다.
 `Assets/Scenes/IFLife.unity`를 열고 상단 재생 버튼을 누릅니다.
 
 구성:
-- `Assets/Scripts/LifeGame.cs`: 보드, 단계, 사건, 능력치, 아이템, 선택 기록, 공동 활동, 엔딩 판정
-- `Assets/Scripts/IFLifeApp.cs`: 한국어 화면, 로비, 호스트의 명령 처리, 저장
-- `Assets/Scripts/NetworkSessionManager.cs`: TCP LAN 통신
-- `Assets/Resources/events.json`: 기획서의 사건 30종, 선택지 62개, 엔딩 6종
+- `Assets/Scripts/Core/LifeGame.cs`: 보드, 단계, 사건, 능력치, 아이템, 선택 기록, 공동 활동, 엔딩 판정
+- `Assets/Scripts/Core/IFLifeApp.cs`: 한국어 화면, 로비, 호스트의 명령 처리, 저장
+- `Assets/Scripts/Network/NetworkSessionManager.cs`: TCP LAN 통신
+- `Assets/Resources/Cards/events.json`: 기획서의 사건 30종, 선택지 62개, 엔딩 6종
 - `Assets/Editor/ProjectSetup.cs`: 장면 생성, 자동 검증, Windows 빌드
 
 사건 문구와 수치는 JSON을 수정합니다. `generate_content.py`는 초기 JSON을 다시 만드는 도구이므로 JSON을 직접 수정한 뒤에는 재실행하지 마세요.
@@ -55,9 +55,15 @@ TCP 포트는 24740입니다. PC의 방화벽이나 학교 네트워크 정책�
 
 ## UI 리소스와 화면
 
-- `Assets/Resources/UI/city-board.png`: 사용자가 제공한 도시 보드 원본. 게임판과 메인 배경에 사용합니다.
-- `Assets/Resources/UI/item-cards.png`: 사용자가 제공한 6종 카드 원본. 카드 전체 안내와 실제 보유 카드 선택·사용에 연결합니다.
-- `Assets/Scripts/IFLifeUI.cs`: 모든 화면의 배치와 프레임, 보드 말의 위치, 아이템 선택 영역, 화면 크기 대응을 관리합니다.
+- `Assets/Resources/Board/city-board.png`: 사용자가 제공한 도시 보드 원본. 게임판과 메인 배경에 사용합니다.
+- `Assets/Resources/Cards/item-cards.png`: 사용자가 제공한 6종 카드 원본. 카드 전체 안내와 실제 보유 카드 선택·사용에 연결합니다.
+- `Assets/Scripts/UI/IFLifeUI.cs`: 모든 화면의 배치와 프레임, 보드 말의 위치, 아이템 선택 영역, 화면 크기 대응을 관리합니다.
 - `Logs/ui-review`: 개발용 전체 화면 캡처입니다.
 
 상단 `아이템 카드`나 오른쪽 아래 `나의 가방`에서 카드 화면을 엽니다. 보유하지 않은 카드는 안내만 볼 수 있고, 자신의 개인 차례에 보유 카드를 사용할 수 있습니다. `보드 자세히 보기`는 도시 보드를 전체 화면으로 보여줍니다. 설정에서 창 크기와 전체 화면 여부를 바꿀 수 있습니다.
+
+## 기능별 폴더와 VS Code
+
+`IF-LIFE.code-workspace`를 VS Code로 열어 개발합니다. [폴더별 수정 위치](Docs/PROJECT_STRUCTURE.md)를 참고하세요.
+
+[VS Code 터미널에서 커밋·업로드하는 방법](Docs/GIT_WORKFLOW.md)

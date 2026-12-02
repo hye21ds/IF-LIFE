@@ -1,0 +1,34 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using UnityEngine;
+
+namespace IFLife {
+// 개발용 화면 검수와 캡처
+public partial class IFLifeApp {
+    System.Collections.IEnumerator SavePreview(){yield return new WaitForSecondsRealtime(2);yield return new WaitForEndOfFrame();var t=new Texture2D(Screen.width,Screen.height,TextureFormat.RGB24,false);t.ReadPixels(new Rect(0,0,Screen.width,Screen.height),0,0);t.Apply();string path=Path.GetFullPath(Path.Combine(Application.dataPath,"../../../Logs/runtime-preview.png"));File.WriteAllBytes(path,t.EncodeToPNG());Destroy(t);Debug.Log("IF LIFE preview saved: "+path);}
+
+    IEnumerator ReviewScreens(){
+        string root=Path.GetFullPath(Path.Combine(Application.dataPath,"../../../Logs/ui-review"));Directory.CreateDirectory(root);
+        foreach(string name in new[]{"01-main","02-lobby","03-board","04-event","05-followup","06-social","07-inventory","08-ending","09-records","10-settings","11-chat","12-four-player-social","13-help","14-player","15-reward","16-result","17-four-ending","18-four-lobby","19-board-full"}){
+            settings=false;showRecords=false;chatOpen=false;inventoryOpen=false;helpOpen=false;inspectedPlayer=-1;boardOnly=false;
+            SetupLocal();if(name=="17-four-ending"||name=="18-four-lobby"){game.Add("하늘",2,2);game.Add("나래",3,0);game.s.players[2].ready=true;game.s.players[3].ready=true;}if(name=="01-main")started=false;else if(name=="02-lobby"||name=="18-four-lobby"){}else{
+                StartGame();if(name=="04-event"){game.s.round=1;game.s.phase="choice";game.s.card="B01";}
+                if(name=="05-followup"){game.s.stage=1;game.Current.vacation="근무";game.s.phase="choice";game.s.card="G05";}
+                if(name=="06-social"||name=="12-four-player-social"){if(name.StartsWith("12")){game.s.players.Add(new Player{name="하늘",avatar=2,ready=true});game.s.players.Add(new Player{name="나래",avatar=3,ready=true});}game.s.phase="social";game.s.card="C01";game.s.votes=Enumerable.Repeat(-1,game.s.players.Count).ToArray();game.s.remaining=15;}
+                if(name=="07-inventory"){inventoryOpen=true;game.Current.items=new List<int>{0,4,5};selectedItem=0;}
+                if(name=="08-ending"||name=="17-four-ending"){int guard=0;while(game.s.phase!="ending"&&guard++<1000){switch(game.s.phase){case "roll":game.Roll(6);break;case "choice":game.Choose(game.content.Get(game.s.card).defaultChoice);break;case "result":if(game.pendingItem>=0)game.ResolveReward(-1);game.Next();break;case "reward":game.ResolveReward(-1);break;case "social":for(int i=0;i<game.s.players.Count;i++)game.Vote(i,0);game.ResolveSocial();break;}}}
+                if(name=="09-records"){showRecords=true;ReadRecords();}if(name=="10-settings")settings=true;
+                if(name=="11-chat"){chatOpen=true;game.s.chat.Add("종서  이번에는 창업해볼까?");game.Log("혜나 · 아르바이트 / 돈 +20 · 행복 -5");}
+                if(name=="13-help")helpOpen=true;if(name=="14-player")inspectedPlayer=0;if(name=="19-board-full")boardOnly=true;
+                if(name=="15-reward"){game.Current.items=new List<int>{0,1,4};game.s.phase="reward";game.s.pendingPlayer=game.Current.name;game.pendingItem=2;game.s.remaining=20;}
+                if(name=="16-result"){game.Roll(3);game.Choose(game.content.Get(game.s.card).defaultChoice);}
+            }
+            notice="";for(int i=0;i<displayedPositions.Length;i++)displayedPositions[i]=Vector2.zero;yield return new WaitForSecondsRealtime(.6f);yield return new WaitForEndOfFrame();var t=new Texture2D(Screen.width,Screen.height,TextureFormat.RGB24,false);t.ReadPixels(new Rect(0,0,Screen.width,Screen.height),0,0);t.Apply();File.WriteAllBytes(Path.Combine(root,name+".png"),t.EncodeToPNG());Destroy(t);Debug.Log("UI REVIEW SAVED: "+name);
+        }
+        SetupLocal();StartGame();qaMode=false;notice="새로운 디자인으로 IF LIFE를 시작합니다.";
+    }
+}
+}

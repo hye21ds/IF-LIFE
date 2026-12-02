@@ -1,0 +1,53 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using UnityEngine;
+
+namespace IFLife {
+// Cards 기능의 게임 규칙
+public partial class LifeGame {
+    public string Major(Player p) {
+        if(s.stage==0)return "B01";if(s.stage==1)return "B02";if(s.stage==5)return "B12";
+        int start=p.route=="취업"?3:p.route=="창업"?6:9;return "B"+(start+s.stage-2).ToString("00");
+    }
+
+    public string General(Player p) {
+        if(s.stage==1)return p.vacation=="근무"?"G05":p.vacation=="여행"?"G06":"G04";
+        int[][] groups={new[]{1,2,3},new[]{4,5,6},new[]{7,8,9},new[]{10,11},new[]{12,13},new[]{14,15}};
+        var group=groups[s.stage]; // Tile icons and card families use the same deterministic mapping.
+        int n=group[(p.position-Starts[s.stage])%group.Length];return "G"+n.ToString("00");
+    }
+
+    void Open(string id) {s.card=id;s.phase="choice";s.remaining=20;}
+
+    public static string Effect(Choice c,bool discount=false) {
+        var l=new List<string>();for(int i=0;i<5;i++){int v=c.delta[i];if(i==0&&v<0&&discount)v=Math.Min(0,v+5);if(v!=0)l.Add(StatNames[i]+" "+(v>0?"+":"")+v);}
+        if(c.item>=0)l.Add(ItemNames[c.item]+" 1개");if(!string.IsNullOrEmpty(c.route))l.Add("진로 확정");return l.Count==0?"능력치 변화 없음":string.Join("  ·  ",l);
+    }
+
+    public bool Affordable(Player p,Choice c,bool discount=false) {return p.stats[0]>=Math.Max(0,-c.delta[0]-(discount?5:0));}
+
+    public bool Choose(int index) {
+        if(s.phase!="choice")return false;var c=content.Get(s.card);if(index<0||index>=c.choices.Length)return false;var ch=c.choices[index];var p=Current;
+        bool disc=s.discount&&ch.delta[0]<0;if(!Affordable(p,ch,disc))return false;
+        var delta=(int[])ch.delta.Clone();if(disc){delta[0]=Math.Min(0,delta[0]+5);p.items.Remove(5);s.itemUsed=true;}
+        Apply(p,delta);if(!string.IsNullOrEmpty(ch.route))p.route=ch.route;if(c.id=="B01")p.vacation=ch.record;if(c.id=="B12")p.review=ch.record;
+        int num=c.id.StartsWith("B")?int.Parse(c.id.Substring(1)):0;if(num>=3&&num<=11){if(index==0)p.a++;else p.b++;}
+        string effect=Effect(ch,disc);p.history.Add(new History{card=c.id,title=c.title,choice=ch.text,effect=effect,index=index});p.recent=ch.text;
+        Log(p.name+" · "+ch.text+"  /  "+effect);s.result=ch.text+"\n"+effect;s.phase="result";s.remaining=3;s.discount=false;
+        if(ch.item>=0)Reward(p,ch.item);return true;
+    }
+
+    void Reward(Player p,int item){if(p.items.Count<3)p.items.Add(item);else{s.pendingPlayer=p.name;s.result+="\n가방이 가득 찼습니다. 새 보상을 받으려면 하나를 교체하세요.";pendingItem=item;}}
+
+    public void ResolveReward(int discard) {var p=s.players.Find(x=>x.name==s.pendingPlayer);if(p==null||pendingItem<0)return;if(discard>=0&&discard<p.items.Count){p.items.RemoveAt(discard);p.items.Add(pendingItem);}pendingItem=-1;s.pendingPlayer="";if(s.phase=="reward")NextStageReward();}
+
+    public bool UseItem(int index) {
+        if((s.phase!="roll"&&s.phase!="choice")||s.itemUsed||index<0||index>=Current.items.Count)return false;
+        int it=Current.items[index];if(it==5){if(s.phase!="choice"||!content.Get(s.card).choices.Any(c=>c.delta[0]<0))return false;s.discount=!s.discount;return true;}
+        var delta=new int[5];delta[it==4?0:it+1]=10;Apply(Current,delta);Current.items.RemoveAt(index);s.itemUsed=true;s.discount=false;Log(Current.name+" · "+ItemNames[it]+" 사용");return true;
+    }
+}
+}

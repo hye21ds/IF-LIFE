@@ -8,7 +8,7 @@ using IFLife;
 
 public static class ProjectSetup {
     public static void Prepare(){
-        foreach(string image in new[]{"Assets/Resources/UI/city-board.png","Assets/Resources/UI/item-cards.png"}){var importer=(TextureImporter)AssetImporter.GetAtPath(image);if(importer!=null){importer.textureType=TextureImporterType.Default;importer.npotScale=TextureImporterNPOTScale.None;importer.maxTextureSize=4096;importer.textureCompression=TextureImporterCompression.Uncompressed;importer.mipmapEnabled=false;importer.filterMode=FilterMode.Bilinear;importer.SaveAndReimport();}}
+        foreach(string image in new[]{"Assets/Resources/Board/city-board.png","Assets/Resources/Cards/item-cards.png"}){var importer=(TextureImporter)AssetImporter.GetAtPath(image);if(importer!=null){importer.textureType=TextureImporterType.Default;importer.npotScale=TextureImporterNPOTScale.None;importer.maxTextureSize=4096;importer.textureCompression=TextureImporterCompression.Uncompressed;importer.mipmapEnabled=false;importer.filterMode=FilterMode.Bilinear;importer.SaveAndReimport();}}
         Directory.CreateDirectory("Assets/Scenes");
         var scene=EditorSceneManager.NewScene(NewSceneSetup.EmptyScene,NewSceneMode.Single);
         var camera=new GameObject("Main Camera").AddComponent<Camera>();camera.orthographic=true;camera.backgroundColor=new Color(.96f,.96f,.92f);camera.clearFlags=CameraClearFlags.SolidColor;camera.tag="MainCamera";
@@ -25,7 +25,7 @@ public static class ProjectSetup {
     public static void OpenAndPlay(){EditorSceneManager.OpenScene("Assets/Scenes/IFLife.unity");IFLifeApp.BootToDemo=true;EditorApplication.delayCall+=()=>EditorApplication.isPlaying=true;}
     static void Require(bool ok,string text){if(!ok)throw new Exception("TEST FAILED: "+text);}
     public static void Tests(){
-        var c=JsonUtility.FromJson<Content>(Resources.Load<TextAsset>("events").text);int total=0;
+        var c=JsonUtility.FromJson<Content>(Resources.Load<TextAsset>("Cards/events").text);int total=0;
         Require(c.cards.Length==30,"30 cards");Require(c.cards.Select(x=>x.id).Distinct().Count()==30,"unique IDs");Require(c.cards.Sum(x=>x.choices.Length)==62,"62 choices");
         foreach(var card in c.cards){Require(card.choices.Any(ch=>ch.delta[0]>=0),card.id+" free choice");Require(card.choices[card.defaultChoice].delta[0]>=0,card.id+" free default");}
         var endings=new System.Collections.Generic.HashSet<string>();

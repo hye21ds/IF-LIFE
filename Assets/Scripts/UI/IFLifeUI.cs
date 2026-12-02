@@ -1,0 +1,84 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using UnityEngine;
+
+namespace IFLife {
+public partial class IFLifeApp {
+    Texture2D boardArt,cardArt,disc; Font titleFont;
+    GUIStyle darkFrame,lightFrame,goldFrame,uiText,uiButton,uiInput;
+    readonly Color navy=new Color(.045f,.075f,.13f),gold=new Color(.88f,.70f,.38f),cream=new Color(1f,.94f,.79f),faint=new Color(.73f,.77f,.83f);
+    readonly Color[] itemTints={new Color(.17f,.38f,.65f),new Color(.65f,.17f,.16f),new Color(.44f,.23f,.61f),new Color(.28f,.46f,.23f),new Color(.68f,.44f,.09f),new Color(.10f,.48f,.49f)};
+    // Source artwork remains intact. These rectangles select the six supplied cards at draw time.
+    bool inventoryOpen,helpOpen,qaMode; int selectedItem=-1,inspectedPlayer=-1; string boardHint=""; float hintUntil;
+    Vector2 bagScroll; float motion; int visualSerial=-1; Vector2[] displayedPositions=new Vector2[4];
+
+    void InitializeArtwork(){
+        if(uiText!=null)return;
+        boardArt=Resources.Load<Texture2D>("Board/city-board");cardArt=Resources.Load<Texture2D>("Cards/item-cards");
+        titleFont=Font.CreateDynamicFontFromOSFont(new[]{"Georgia","Times New Roman"},60);
+        darkFrame=FrameStyle(navy,false);lightFrame=FrameStyle(new Color(.97f,.94f,.86f),true);goldFrame=FrameStyle(new Color(.46f,.30f,.12f),false);
+        disc=new Texture2D(64,64,TextureFormat.RGBA32,false);for(int y=0;y<64;y++)for(int x=0;x<64;x++){float d=Vector2.Distance(new Vector2(x+.5f,y+.5f),new Vector2(32,32));disc.SetPixel(x,y,d>31?Color.clear:Color.white);}disc.Apply();
+        uiText=new GUIStyle(GUI.skin.label){font=font,wordWrap=true,richText=false,padding=new RectOffset(0,0,0,0)};
+        uiButton=new GUIStyle(GUI.skin.button){font=font,wordWrap=false,border=new RectOffset(0,0,0,0),padding=new RectOffset(10,10,3,3)};
+        uiButton.normal.background=null;uiButton.hover.background=null;uiButton.active.background=null;uiButton.focused.background=null;
+        uiInput=new GUIStyle(GUI.skin.textField){font=font,fontSize=19,padding=new RectOffset(16,12,11,8),border=new RectOffset(20,20,20,20)};
+        uiInput.normal.background=lightFrame.normal.background;uiInput.focused.background=lightFrame.normal.background;uiInput.normal.textColor=ink;uiInput.focused.textColor=ink;
+    }
+    GUIStyle FrameStyle(Color fill,bool light){
+        var tex=new Texture2D(64,64,TextureFormat.RGBA32,false);tex.wrapMode=TextureWrapMode.Clamp;tex.filterMode=FilterMode.Bilinear;
+        for(int y=0;y<64;y++)for(int x=0;x<64;x++){
+            float dx=Math.Max(Math.Abs(x-31.5f)-20,0),dy=Math.Max(Math.Abs(y-31.5f)-20,0);float distance=11.5f-Mathf.Sqrt(dx*dx+dy*dy);
+            float edge=Math.Min(Math.Min(x,63-x),Math.Min(y,63-y));float d=Math.Min(edge,distance);
+            Color c=Color.Lerp(fill*.78f,fill*1.14f,y/63f);c.a=1;
+            if(d<0)c=Color.clear;else if(d<1.2f)c=new Color(.15f,.10f,.055f);else if(d<2.7f)c=new Color(.98f,.83f,.52f);else if(d<4)c=new Color(.52f,.34f,.13f);else if(d<5)c=light?new Color(.82f,.71f,.49f):new Color(.28f,.34f,.43f);else if(d<6)c=light?new Color(1,.98f,.90f):new Color(.08f,.12f,.19f);
+            tex.SetPixel(x,y,c);
+        }tex.Apply();return new GUIStyle{normal={background=tex},border=new RectOffset(20,20,20,20)};
+    }
+    void Fill(Rect r,Color c){var old=GUI.color;GUI.color=c;GUI.DrawTexture(r,white);GUI.color=old;}
+    void Frame(Rect r,bool light=false,bool bright=false){if(Event.current.type==EventType.Repaint)(bright?goldFrame:light?lightFrame:darkFrame).Draw(r,GUIContent.none,false,false,false,false);}
+    void Txt(Rect r,string text,int size=18,Color? color=null,bool bold=false,TextAnchor align=TextAnchor.UpperLeft,bool serif=false){uiText.font=serif?titleFont:font;uiText.fontSize=size;uiText.fontStyle=bold?FontStyle.Bold:FontStyle.Normal;uiText.alignment=align;uiText.normal.textColor=color??cream;GUI.Label(r,text??"",uiText);}
+    void OneLine(Rect r,string text,int size=18,Color? color=null,bool bold=false,TextAnchor align=TextAnchor.MiddleLeft){uiText.font=font;uiText.fontSize=size;uiText.fontStyle=bold?FontStyle.Bold:FontStyle.Normal;uiText.alignment=align;uiText.normal.textColor=color??cream;uiText.wordWrap=false;while(uiText.fontSize>12&&uiText.CalcSize(new GUIContent(text)).x>r.width)uiText.fontSize--;string display=text;while(display.Length>2&&uiText.CalcSize(new GUIContent(display)).x>r.width)display=display.Substring(0,display.Length-2)+"…";GUI.Label(r,new GUIContent(display,text),uiText);uiText.wordWrap=true;}
+    bool Button(Rect r,string text,bool primary=false,bool enabled=true){
+        bool hover=r.Contains(Event.current.mousePosition);var old=GUI.color;GUI.color=enabled?(hover?new Color(1.12f,1.10f,1.04f):Color.white):new Color(.58f,.58f,.58f);Frame(r,false,primary);GUI.color=old;
+        uiButton.fontSize=r.height<39?15:18;uiButton.fontStyle=primary?FontStyle.Bold:FontStyle.Normal;while(uiButton.fontSize>12&&uiButton.CalcSize(new GUIContent(text)).x>r.width)uiButton.fontSize--;uiButton.normal.textColor=enabled?cream:faint;uiButton.hover.textColor=gold;uiButton.active.textColor=Color.white;uiButton.focused.textColor=cream;
+        bool previous=GUI.enabled;GUI.enabled=previous&&enabled;bool result=GUI.Button(r,text,uiButton);GUI.enabled=previous;return result;
+    }
+    void Image(Rect rect,Texture2D tex){if(tex!=null)GUI.DrawTexture(rect,tex,ScaleMode.StretchToFill);}
+    void Crop(Rect rect,Texture2D tex,Rect pixels){if(tex==null)return;GUI.DrawTextureWithTexCoords(rect,tex,new Rect(pixels.x/tex.width,1-(pixels.y+pixels.height)/tex.height,pixels.width/tex.width,pixels.height/tex.height));}
+    void Circle(float x,float y,float radius,Color color){var old=GUI.color;GUI.color=color;GUI.DrawTexture(new Rect(x-radius,y-radius,radius*2,radius*2),disc);GUI.color=old;}
+    void Rule(float x,float y,float width){Fill(new Rect(x,y,width,1),new Color(gold.r,gold.g,gold.b,.48f));Txt(new Rect(x+width/2-15,y-10,30,22),"◆",14,gold,false,TextAnchor.MiddleCenter);}
+    void Brand(Rect r,bool small=false){Txt(new Rect(r.x+2,r.y+3,r.width,r.height),"IF LIFE",small?34:84,new Color(0,0,0,.7f),true,TextAnchor.MiddleCenter,true);Txt(r,"IF LIFE",small?34:84,gold,true,TextAnchor.MiddleCenter,true);}
+    void Backdrop(float shade=.65f){Image(new Rect(0,0,1600,900),boardArt);Fill(new Rect(0,0,1600,900),new Color(.025f,.04f,.075f,shade));}
+    void OnGUI(){
+        if(game==null)return;InitializeArtwork();GUI.color=Color.white;GUI.backgroundColor=Color.white;GUI.contentColor=Color.white;
+        Fill(new Rect(0,0,Screen.width,Screen.height),navy);uiScale=Math.Min(Screen.width/1600f,Screen.height/900f);GUI.matrix=Matrix4x4.TRS(new Vector3((Screen.width-1600*uiScale)/2,(Screen.height-900*uiScale)/2,0),Quaternion.identity,Vector3.one*uiScale);
+        bool modal=inventoryOpen||helpOpen||settings||showRecords||inspectedPlayer>=0||boardOnly;
+        bool chatHit=chatOpen&&(Event.current.isMouse||Event.current.isKey)&&(new Rect(26,377,650,480).Contains(Event.current.mousePosition)||new Rect(700,666,462,190).Contains(Event.current.mousePosition));GUI.enabled=!modal&&!chatHit;
+        if(!started)MainScreen();else if(game.s.phase=="lobby")LobbyScreen();else {Backdrop(.8f);TopBar();if(game.s.phase=="ending"){Frame(new Rect(18,100,1140,48));OneLine(new Rect(40,107,1095,32),"LIFE MEMORIES  ·  우리의 선택, 서로 다른 삶",18,gold,true,TextAnchor.MiddleCenter);EndingScreen();}else{StageBar();CityBoard();EventScreen();PlayerStrip();}}
+        GUI.enabled=true;
+        if(boardOnly){Fill(new Rect(0,0,1600,900),navy);Image(new Rect(5,0,1591,900),boardArt);if(Button(new Rect(1352,28,214,48),"게임으로 돌아가기"))boardOnly=false;}
+        if(started&&game.s.phase!="lobby"&&chatOpen)ChatScreen();
+        if(inspectedPlayer>=0&&started&&game.s.phase!="lobby")PlayerDetails();
+        if(inventoryOpen)InventoryScreen();if(helpOpen)HelpScreen();if(settings)SettingsScreen();if(showRecords)RecordsScreen();
+        if(!string.IsNullOrEmpty(notice)&&!inventoryOpen&&!showRecords&&!settings) {Frame(new Rect(350,869,900,26));Txt(new Rect(362,871,876,22),notice,13,faint,false,TextAnchor.MiddleCenter);}
+        if(Time.unscaledTime<hintUntil&&!string.IsNullOrEmpty(boardHint)){Frame(new Rect(495,755,610,54));Txt(new Rect(513,766,575,35),boardHint,16,cream,false,TextAnchor.MiddleCenter);}
+        GUI.matrix=Matrix4x4.identity;
+    }
+    void ReturnHome(){net?.Dispose();net=null;network=false;client=false;started=false;game.s=new Session();inventoryOpen=false;chatOpen=false;inspectedPlayer=-1;notice="";}
+    void TopBar(){
+        Frame(new Rect(14,10,1572,76));Brand(new Rect(35,18,180,55),true);Txt(new Rect(225,31,330,28),"CHOOSE · EXPERIENCE · LOOK BACK",12,gold,false,TextAnchor.MiddleLeft);
+        if(started&&game.s.players.Count>0){string title=game.s.phase=="lobby"?"우리의 시작을 준비하는 공간":game.s.phase=="ending"?"우리의 인생 회고":game.s.phase=="social"?"함께하는 동네 모임":game.Current.name+"의 차례";OneLine(new Rect(550,29,430,35),title,22,cream,true,TextAnchor.MiddleCenter);}
+        if(Button(new Rect(1012,27,122,41),"아이템 카드"))inventoryOpen=true;
+        if(Button(new Rect(1142,27,102,41),"게임 안내"))helpOpen=true;
+        if(Button(new Rect(1252,27,90,41),"설정"))settings=true;
+        if(Button(new Rect(1350,27,208,41),"처음으로 돌아가기"))ReturnHome();
+    }
+    bool boardOnly;
+    bool MyTurn {get{return !network||game.s.turn==me;}}
+    int FocusPlayer {get{return network?Mathf.Clamp(me,0,game.s.players.Count-1):game.s.turn;}}
+    void Outline(Rect r,float thickness,Color color){Fill(new Rect(r.x,r.y,r.width,thickness),color);Fill(new Rect(r.x,r.yMax-thickness,r.width,thickness),color);Fill(new Rect(r.x,r.y,thickness,r.height),color);Fill(new Rect(r.xMax-thickness,r.y,thickness,r.height),color);}
+}
+}

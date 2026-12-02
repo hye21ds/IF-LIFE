@@ -1,0 +1,37 @@
+{
+  "folders": [
+    {
+      "name": "IF LIFE 게임 개발",
+      "path": "."
+    }
+  ],
+  "settings": {
+    "files.exclude": {
+      "**/*.meta": true,
+      "Library": true,
+      "Temp": true,
+      "Obj": true,
+      "obj": true,
+      "Logs": true,
+      "UserSettings": true,
+      "Builds": true
+    },
+    "search.exclude": {
+      "Library/**": true,
+      "Temp/**": true,
+      "Builds/**": true,
+      "Logs/**": true
+    },
+    "files.encoding": "utf8",
+    "explorer.compactFolders": false,
+    "terminal.integrated.cwd": "${workspaceFolder}",
+    "git.defaultBranchName": "main",
+    "editor.wordWrap": "on",
+    "git.openRepositoryInParentFolders": "never"
+  },
+  "extensions": {
+    "recommendations": [
+      "ms-dotnettools.csharp"
+    ]
+  }
+}

@@ -25,12 +25,12 @@
 
 | 작업 | 주로 수정할 파일 | 확인할 내용 |
 |---|---|---|
-| 사건 문구·능력치·엔딩 | `Assets/Resources/events.json` | 30종 사건, 62개 선택, 무료 기본 선택 |
-| 화면·배치·UI | `Assets/Scripts/IFLifeUI.cs` | 여러 화면 크기의 글자 잘림, 카드 선택 위치 |
-| 보드·단계·아이템·판정 | `Assets/Scripts/LifeGame.cs` | 12개 개인 사건, 3개 모임, 엔딩 |
-| 접속·통신 | `Assets/Scripts/NetworkSessionManager.cs` | 같은 상태 전달, 연결 끊김 처리 |
-| 실행·입력 처리·저장 | `Assets/Scripts/IFLifeApp.cs` | 턴 권한, 완료 기록 저장 |
-| 이미지 | `Assets/Resources/UI/` | 원본 크기와 카드 선택 영역 일치 |
+| 사건 문구·능력치·엔딩 | `Assets/Resources/Cards/events.json` | 30종 사건, 62개 선택, 무료 기본 선택 |
+| 화면·배치·UI | `Assets/Scripts/UI/IFLifeUI.cs` | 여러 화면 크기의 글자 잘림, 카드 선택 위치 |
+| 보드·단계·아이템·판정 | `Assets/Scripts/Core/LifeGame.cs` | 12개 개인 사건, 3개 모임, 엔딩 |
+| 접속·통신 | `Assets/Scripts/Network/NetworkSessionManager.cs` | 같은 상태 전달, 연결 끊김 처리 |
+| 실행·입력 처리·저장 | `Assets/Scripts/Core/IFLifeApp.cs` | 턴 권한, 완료 기록 저장 |
+| 이미지 | `Assets/Resources/` | 원본 크기와 카드 선택 영역 일치 |
 
 큰 화면 코드인 `IFLifeUI.cs`와 동일한 Scene은 두 사람이 동시에 수정하지 않는 편이 좋습니다. 작업 전에 Issue에서 수정 구역을 나누세요.
 
