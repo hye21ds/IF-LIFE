@@ -22,6 +22,7 @@ namespace IFLife
         public bool ready,connected=true; public string ending="";
         public List<string> history=new List<string>();
         public List<int> items=new List<int>();
+        public List<int> pendingRewards=new List<int>();
     }
     [Serializable] public class GameState
     {
@@ -29,6 +30,7 @@ namespace IFLife
         public int revision,stage=1,round,turn,dice;
         public bool started,finished,community,itemUsed,discount;
         public Card card; public int[] votes;
+        public string rewardOwner="";
         public List<string> feed=new List<string>();
     }
     // Only the authority owns this object; clients receive snapshots, never editable authority state.
@@ -63,7 +65,7 @@ namespace IFLife
         }
         public bool Choose(string id,int revision,int index)
         {
-            if(!State.started||State.finished||State.community||revision!=State.revision||State.players[State.turn].id!=id)return false;
+            if(!State.started||State.finished||State.community||State.rewardOwner!=""||revision!=State.revision||State.players[State.turn].id!=id)return false;
             var p=State.players[State.turn];var c=State.card;
             if(index<0||index>=c.choices.Length)return false;
             var selected=c.choices[index];int reduction=State.discount&&selected.money<0?Math.Min(5,-selected.money):0;
@@ -89,7 +91,7 @@ namespace IFLife
         }
         public bool Vote(string id,int revision,int choice)
         {
-            if(!State.community||revision!=State.revision||choice<0||choice>1)return false;
+            if(!State.community||State.rewardOwner!=""||revision!=State.revision||choice<0||choice>1)return false;
             int i=State.players.FindIndex(p=>p.id==id);
             if(i<0||State.players[i].money+State.card.choices[choice].money<0)return false;
             State.votes[i]=choice;return true;
@@ -112,24 +114,38 @@ namespace IFLife
             {State.finished=true;foreach(var p in State.players)p.ending=Ending(p.route,p.aCount);State.revision++;return;}
             if(State.stage==2||State.stage==4)foreach(var p in State.players)Grant(p,random.Next(0,4));
             State.stage++;State.round=0;
+            foreach(var player in State.players)player.position=Starts[State.stage-1];
         }
         public void Timeout()
         {
             if(!State.started||State.finished)return;
+            if(State.rewardOwner!=""){ResolveReward(State.rewardOwner,State.revision,-1);return;}
             if(State.community){FinishCommunity();return;}
             Choose(State.players[State.turn].id,State.revision,State.card.defaultChoice);
         }
         public bool UseItem(string id,int revision,int item)
         {
-            if(!State.started||State.finished||State.community||State.itemUsed||State.discount||revision!=State.revision)return false;
+            if(!State.started||State.finished||State.community||State.rewardOwner!=""||State.itemUsed||State.discount||revision!=State.revision)return false;
             var p=State.players[State.turn];if(p.id!=id||!p.items.Contains(item)||item<0||item>5)return false;
             if(item==5){State.discount=true;State.revision++;return true;}
             var effects=new[]{new Choice("교재",0,10),new Choice("헬스",0,0,10),new Choice("취미",0,0,0,10),new Choice("모임",0,0,0,0,10),new Choice("생활비",10)};
             Apply(p,effects[item]);p.items.Remove(item);State.itemUsed=true;State.revision++;return true;
         }
         public void Disconnect(string id) { var p=State.players.Find(x=>x.id==id);if(p!=null){if(!State.started)State.players.Remove(p);else p.connected=false;State.revision++;} }
-        // Full inventory keeps existing items; new reward is declined. Selection UI can replace this policy later.
-        static void Grant(Player p,int item){if(p.items.Count<3)p.items.Add(item);}
+        void Grant(Player p,int item)
+        {
+            if(p.items.Count<3)p.items.Add(item);
+            else{p.pendingRewards.Add(item);RefreshRewardOwner();}
+        }
+        void RefreshRewardOwner(){var owner=State.players.Find(p=>p.pendingRewards.Count>0);State.rewardOwner=owner==null?"":owner.id;}
+        public bool ResolveReward(string id,int revision,int replaceIndex)
+        {
+            if(State.rewardOwner!=id||revision!=State.revision)return false;
+            var p=State.players.Find(x=>x.id==id);
+            if(p==null||p.pendingRewards.Count==0||replaceIndex < -1||replaceIndex>=p.items.Count)return false;
+            if(replaceIndex>=0)p.items[replaceIndex]=p.pendingRewards[0];
+            p.pendingRewards.RemoveAt(0);RefreshRewardOwner();State.revision++;return true;
+        }
         public void Log(string text) { State.feed.Add(text);if(State.feed.Count>30)State.feed.RemoveAt(0); }
         static void Apply(Player p,Choice c)
         {p.money+=c.money;p.knowledge=Clamp(p.knowledge+c.knowledge);p.health=Clamp(p.health+c.health);p.happiness=Clamp(p.happiness+c.happiness);p.relations=Clamp(p.relations+c.relations);}

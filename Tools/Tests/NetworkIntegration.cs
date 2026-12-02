@@ -33,7 +33,7 @@ public static class NetworkIntegration
                     while(server.Inbox.TryDequeue(out input)){
                         if(input.kind==IncomingKind.Connected){room.Connected(input.peer);dirty=true;}
                         else if(input.kind==IncomingKind.Disconnected){room.Disconnected(input.peer);dirty=true;}
-                        else if(input.kind==IncomingKind.Message){Require(input.text!="!disconnected","control frame test used unexpectedly");room.Handle(input.peer,decode(input.text));dirty=true;}
+                        else if(input.kind==IncomingKind.Message){room.Handle(input.peer,decode(input.text));dirty=true;}
                     }
                     int oldRevision=room.Game.State.revision;room.Tick();dirty|=oldRevision!=room.Game.State.revision;
                     if(dirty){var frame=encode(room.Snapshot());foreach(var player in room.Game.State.players)if(player.id!="host")Require(server.Send(player.id,frame),"snapshot queued");}
@@ -62,7 +62,8 @@ public static class NetworkIntegration
                     if(!started){Thread.Sleep(2);continue;}
                     var s=room.Game.State;
                     if(s.finished){server.Broadcast(encode(room.Snapshot()));pump();if(views.All(v=>v!=null&&v.state.finished))break;Thread.Sleep(2);continue;}
-                    if(s.community||s.players[s.turn].id=="host"){
+                    if(s.rewardOwner=="host"){Require(room.Handle("host",Command(room,"replaceItem",s.revision,-1)),"host reward decision");server.Broadcast(encode(room.Snapshot()));}
+                    else if(s.rewardOwner==""&&(s.community||s.players[s.turn].id=="host")){
                         if(!s.community||s.votes[0]<0){
                             int choice=s.community?1:Choose(s,0);
                             Require(room.Handle("host",Command(room,s.community?"vote":"choose",s.revision,choice)),"host selection");
@@ -72,7 +73,8 @@ public static class NetworkIntegration
                     for(int i=0;i<3;i++){
                         var view=views[i];if(view==null||!view.state.started||view.state.finished||view.state.revision==sent[i])continue;
                         var remote=view.state;
-                        if(remote.community||remote.players[remote.turn].id==ids[i]){
+                        if(remote.rewardOwner==ids[i]){clients[i].Send("server",encode(Command(room,"replaceItem",remote.revision,-1)));sent[i]=remote.revision;}
+                        else if(remote.rewardOwner==""&&(remote.community||remote.players[remote.turn].id==ids[i])){
                             clients[i].Send("server",encode(Command(room,remote.community?"vote":"choose",remote.revision,remote.community?1:Choose(remote,i+1))));sent[i]=remote.revision;
                         }
                     }

@@ -25,7 +25,7 @@ static class Regression
             Check(!g.Choose("a",g.State.revision-1,0),"stale request rejected");
             int guard=0;
             while(!g.State.finished&&guard++<200){
-                var s=g.State;if(s.community){g.Vote("a",s.revision,0);g.FinishCommunity();continue;}
+                var s=g.State;if(s.rewardOwner!=""){g.ResolveReward(s.rewardOwner,s.revision,-1);continue;}if(s.community){g.Vote("a",s.revision,0);g.FinishCommunity();continue;}
                 string id=s.players[s.turn].id;int revision=s.revision;
                 int choice=s.card.id=="B01"?1:s.card.id=="B02"?route:s.round==1&&s.stage>=3&&s.stage<=5?(pattern>>(s.stage-3))&1:s.card.choices.Length-1;
                 Check(g.Choose(id,revision,choice),"legal choice accepted");
@@ -51,6 +51,7 @@ static class Regression
             client.Send("server","choice");got=false;until=DateTime.UtcNow.AddSeconds(5);
             while(DateTime.UtcNow<until&&!got){if(server.Inbox.TryDequeue(out incoming))got=incoming.peer==peer&&incoming.text=="choice";Thread.Sleep(5);}Check(got,"server binds sender identity");
         }
+        RecordTests.Run(catalog);
         NetworkIntegration.Run(catalog);
         Console.WriteLine("PASS "+checks+" checks; 24 complete matches; 6 endings; TCP roundtrip");
     }

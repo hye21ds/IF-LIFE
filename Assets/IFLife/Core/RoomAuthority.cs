@@ -67,6 +67,7 @@ namespace IFLife
                     case "choose":success=Game.Choose(peer,message.revision,message.choice);break;
                     case "vote":success=Game.Vote(peer,message.revision,message.choice);break;
                     case "item":success=Game.UseItem(peer,message.revision,message.choice);break;
+                    case "replaceItem":success=Game.ResolveReward(peer,message.revision,message.choice);break;
                     
                     case "chat":case "emote":success=Social(peer,player,message);break;
                     default:return Reject(peer,"알 수 없는 요청입니다.");
@@ -93,14 +94,18 @@ namespace IFLife
         void RefreshPhase()
         {
             var s=Game.State;if(!s.started||s.finished)return;
-            string next=s.stage+":"+s.round+":"+s.turn+":"+s.community;
-            if(next!=phase){phase=next;deadline=clock()+(s.community?15:20);}
+            var owner=s.players.Find(p=>p.id==s.rewardOwner);
+            string next=s.stage+":"+s.round+":"+s.turn+":"+s.community+":"+s.rewardOwner+":"+(owner==null?0:owner.pendingRewards.Count);
+            if(next!=phase){phase=next;deadline=clock()+(s.community||owner!=null?15:20);}
         }
         public void Tick()
         {
             RefreshPhase();var s=Game.State;
             if(s.started&&!s.finished){
-                if(s.community&&s.players.Select((p,i)=>!p.connected||s.votes[i]>=0).All(x=>x))Game.FinishCommunity();
+                if(s.rewardOwner!=""){
+                    if(clock()>=deadline||!s.players.Find(p=>p.id==s.rewardOwner).connected)Game.Timeout();
+                }
+                else if(s.community&&s.players.Select((p,i)=>!p.connected||s.votes[i]>=0).All(x=>x))Game.FinishCommunity();
                 else if(clock()>=deadline||(!s.community&&!s.players[s.turn].connected))Game.Timeout();
                 RefreshPhase();
             }

@@ -1,6 +1,9 @@
 using System;
 using System.Security.Cryptography;
 using System.Text;
+using System.IO;
+using System.Linq;
+using System.Collections.Generic;
 using UnityEngine;
 namespace IFLife
 {
@@ -12,10 +15,13 @@ namespace IFLife
         public string Status {get;private set;}="연결 안 됨";
         public bool IsHost {get;private set;}
         public bool ConnectionLost {get;private set;}
+        public string LastError {get;private set;}="";
+        public string SavedPath {get;private set;}="";
+        public Catalog Content {get;private set;}
         public float SecondsLeft {get{return Mathf.Max(0,deadline-Time.realtimeSinceStartup);}}
         public static readonly string[] Emotes=RoomAuthority.Emotes;
         RoomTransport transport;RoomAuthority authority;
-        float deadline,nextBroadcast;string pendingName,version,roomId;int pendingGoal;
+        float deadline,nextBroadcast;string pendingName,version,roomId;int pendingGoal;bool saveAttempted;
         static Catalog LoadCatalog(out string version)
         {
             var asset=Resources.Load<TextAsset>("IFLife/Cards");
@@ -26,22 +32,23 @@ namespace IFLife
         }
         public void Host(string name,int goal,int port)
         {
-            Close();var catalog=LoadCatalog(out version);
-            authority=new RoomAuthority(catalog,version,()=>Time.realtimeSinceStartup,name,goal,Environment.TickCount);
+            Close();Content=LoadCatalog(out version);
+            authority=new RoomAuthority(Content,version,()=>Time.realtimeSinceStartup,name,goal,Environment.TickCount);
             transport=new RoomTransport();
             try{transport.Host(port);}catch{Close();throw;}
             IsHost=true;LocalId="host";roomId=authority.RoomId;
-            authority.Reply=(peer,message)=>{if(peer=="host")Status=message.text;else transport.Send(peer,JsonUtility.ToJson(message));};
+            authority.Reply=(peer,message)=>{if(peer=="host")LastError=message.text;else transport.Send(peer,JsonUtility.ToJson(message));};
             Snapshot=authority.Snapshot();Status="방 생성 완료 / TCP "+port;
         }
         public void Join(string address,int port,string name,int goal)
         {
-            Close();LoadCatalog(out version);pendingName=name;pendingGoal=goal;
+            Close();Content=LoadCatalog(out version);pendingName=name;pendingGoal=goal;
             transport=new RoomTransport();transport.Connect(address,port);Status="접속 중";
         }
         public void Command(string kind,int choice=0,string text="")
         {
             if(transport==null||ConnectionLost)return;
+            LastError="";
             var message=new RoomMessage{kind=kind,choice=choice,text=text,revision=View==null?0:View.revision,protocol=RoomAuthority.Protocol,roomId=roomId};
             if(IsHost)authority.Handle("host",message);else transport.Send("server",JsonUtility.ToJson(message));
         }
@@ -66,24 +73,48 @@ namespace IFLife
                         transport.Send("server",JsonUtility.ToJson(new RoomMessage{kind="join",name=pendingName,goal=pendingGoal,protocol=RoomAuthority.Protocol,roomId=roomId,contentVersion=version}));
                     }else if(message.kind=="state"&&message.protocol==RoomAuthority.Protocol&&message.roomId==roomId){
                         Snapshot=message;deadline=Time.realtimeSinceStartup+message.secondsLeft;Status="연결됨";
-                    }else if(message.kind=="error")Status=message.text;
+                    }else if(message.kind=="error")LastError=message.text;
                 }catch(Exception e){
                     Status="메시지 처리 오류: "+e.Message;
                     if(!IsHost){ConnectionLost=true;transport.Dispose();transport=null;return;}
                 }
             }
-            if(!IsHost)return;
+            if(!IsHost){TrySaveCompleted();return;}
             foreach(var peer in authority.ExpiredHandshakes()){transport.Disconnect(peer);authority.Disconnected(peer);}
             authority.Tick();Snapshot=authority.Snapshot();deadline=Time.realtimeSinceStartup+Snapshot.secondsLeft;
             if(Time.realtimeSinceStartup>=nextBroadcast){
                 nextBroadcast=Time.realtimeSinceStartup+0.1f;string frame=JsonUtility.ToJson(Snapshot);
                 foreach(var player in View.players)if(player.id!="host"&&player.connected)transport.Send(player.id,frame);
             }
+            TrySaveCompleted();
+        }
+        void TrySaveCompleted()
+        {
+            if(saveAttempted||View==null||!View.finished)return;
+            saveAttempted=true;
+            try{var record=MatchRecord.Capture(roomId,version,View,Content);SavedPath=MatchFiles.Save(ResultsDirectory,record,r=>JsonUtility.ToJson(r,true));}
+            catch(Exception e){LastError="결과 저장 실패: "+e.Message;}
+        }
+        public void RetrySave(){saveAttempted=false;TrySaveCompleted();}
+        public static string ResultsDirectory {get{return Path.Combine(Application.persistentDataPath,"IFLife","Results");}}
+        public static List<MatchRecord> LoadRecords(out string error)
+        {
+            error="";var records=new List<MatchRecord>();if(!Directory.Exists(ResultsDirectory))return records;
+            foreach(var file in new DirectoryInfo(ResultsDirectory).GetFiles("*.json").OrderByDescending(f=>f.LastWriteTimeUtc).Take(20))
+                try{records.Add(MatchFiles.Load(file.FullName,json=>JsonUtility.FromJson<MatchRecord>(json)));}
+                catch(Exception){error="형식이 맞지 않는 기록은 표시하지 않았습니다.";}
+            return records;
+        }
+        public string DescribeDecision(string history)
+        {
+            var parts=history.Split(':');int index;var card=Content==null?null:Content.Cards.FirstOrDefault(c=>c.id==parts[0]);
+            return card!=null&&parts.Length==2&&int.TryParse(parts[1],out index)&&index>=0&&index<card.choices.Length?card.title+" → "+card.choices[index].text:history;
         }
         public void Close()
         {
             if(transport!=null)transport.Dispose();transport=null;authority=null;Snapshot=null;
             IsHost=false;ConnectionLost=false;LocalId="";roomId="";deadline=0;nextBroadcast=0;Status="연결 안 됨";
+            LastError="";SavedPath="";Content=null;saveAttempted=false;
         }
         void OnDestroy(){Close();}
     }
