@@ -1,0 +1,68 @@
+// Copied into an isolated Unity project by UnitySmoke.ps1. Never changes the team project version.
+using System;
+using System.Diagnostics;
+using System.IO;
+using System.Linq;
+using System.Net;
+using System.Net.Sockets;
+using System.Threading;
+using IFLife;
+using UnityEditor;
+using UnityEngine;
+
+public static class IFLifeSmoke
+{
+    public static void Run()
+    {
+        var objects=new GameObject[4];
+        try{
+            var content=Resources.Load<TextAsset>("IFLife/Cards");
+            var catalog=new Catalog(JsonUtility.FromJson<CatalogData>(content.text));
+            if(catalog.Cards.Count()!=30)throw new Exception("Native content load failed.");
+            var reserve=new TcpListener(IPAddress.Loopback,0);reserve.Start();int port=((IPEndPoint)reserve.LocalEndpoint).Port;reserve.Stop();
+            var sessions=new LifeSession[4];
+            for(int i=0;i<4;i++){objects[i]=new GameObject("Smoke "+i);sessions[i]=objects[i].AddComponent<LifeSession>();}
+            sessions[0].Host("호스트",0,port);
+            for(int i=1;i<4;i++)sessions[i].Join("127.0.0.1",port,"참가자 "+i,i%3);
+            bool ready=false,started=false;var sent=new[]{-1,-1,-1,-1};var elapsed=Stopwatch.StartNew();
+            while(elapsed.Elapsed.TotalSeconds<45){
+                foreach(var session in sessions)session.Pump();
+                if(sessions.Any(s=>s.ConnectionLost))throw new Exception("Unexpected disconnect: "+string.Join(" / ",sessions.Select(s=>s.Status).ToArray()));
+                if(!ready&&sessions.All(s=>s.View!=null&&s.View.players.Count==4)){
+                    foreach(var session in sessions)session.Command("ready");ready=true;
+                }
+                if(ready&&!started&&sessions[0].View.players.All(p=>p.ready)){sessions[0].Command("start");started=true;}
+                if(started&&sessions.All(s=>s.View.finished))break;
+                for(int i=0;i<4;i++){
+                    var session=sessions[i];var state=session.View;
+                    if(state==null||!state.started||state.finished||sent[i]==state.revision)continue;
+                    if(state.rewardOwner==session.LocalId){int rewardRevision=state.revision;session.Command("replaceItem",-1);sent[i]=rewardRevision;}
+                    else if(state.rewardOwner==""&&(state.community||state.players[state.turn].id==session.LocalId)){
+                        string kind=state.community?"vote":"choose";
+                        int choice=state.community?1:state.card.id=="B01"?i%3:state.card.id=="B02"?i%3:state.card.defaultChoice;
+                        int revision=state.revision;session.Command(kind,choice);sent[i]=revision;
+                    }
+                }
+                Thread.Sleep(5);
+            }
+            if(!sessions.All(s=>s.View!=null&&s.View.finished))throw new Exception("Native runtime did not finish in 45 seconds.");
+            foreach(var session in sessions){
+                session.Pump();
+                if(session.View.players.Any(p=>p.history.Count!=15))throw new Exception("Decision count differs.");
+                if(session.View.revision!=sessions[0].View.revision)throw new Exception("Final revision differs.");
+                if(string.IsNullOrEmpty(session.SavedPath)||!File.Exists(session.SavedPath))throw new Exception("Native result save failed: "+session.LastError);
+                var record=MatchFiles.Load(session.SavedPath,json=>JsonUtility.FromJson<MatchRecord>(json));
+                if(record.players.Length!=4)throw new Exception("Native record load failed.");
+            }
+            // Exercise the actual scene factory in the scratch project, without touching the team's SampleScene.
+            IFLife.Editor.PrototypeScene.Create();
+            if(!File.Exists("Assets/Scenes/IFLifePrototype.unity"))throw new Exception("Scene factory failed.");
+            UnityEngine.Debug.Log("IFLIFE_NATIVE_SMOKE_PASS: four runtime sessions, native JSON, TCP match, result persistence, scene factory.");
+            File.WriteAllText(Path.Combine(Directory.GetCurrentDirectory(),"SmokeResult.txt"),"PASS in "+elapsed.Elapsed.TotalSeconds.ToString("F2")+" seconds");
+            foreach(var obj in objects)if(obj!=null)UnityEngine.Object.DestroyImmediate(obj);
+            EditorApplication.Exit(0);
+        }catch(Exception e){
+            UnityEngine.Debug.LogException(e);foreach(var obj in objects)if(obj!=null)UnityEngine.Object.DestroyImmediate(obj);EditorApplication.Exit(1);
+        }
+    }
+}
