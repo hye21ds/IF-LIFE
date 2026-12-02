@@ -14,7 +14,7 @@
 3. 현재 위치를 확인합니다.
 
 ```powershell
-Get-Location
+git rev-parse --show-toplevel
 git status
 git remote -v
 ```
