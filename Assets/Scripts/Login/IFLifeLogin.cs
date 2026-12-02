@@ -40,7 +40,7 @@ public partial class IFLifeApp {
         }
         if ((authPage == "signup" || authPage == "reset") && authPassword != authConfirm) { authMessage = "비밀번호가 서로 일치하지 않습니다."; return; }
         if (authPage == "signup" && string.IsNullOrWhiteSpace(authName)) { authMessage = "게임에서 사용할 이름을 입력해주세요."; return; }
-        if ((authPage == "verify" || authPage == "recovery-code") && (authCode.Length < 6 || authCode.Length > 10 || !System.Text.RegularExpressions.Regex.IsMatch(authCode, "^[0-9]+$"))) { authMessage = "이메일에 도착한 인증번호를 입력해주세요."; return; }
+        if ((authPage == "verify" || authPage == "recovery-code") && EmailVerification.Body(authCode,authEmail,authPage == "verify" ? "signup" : "recovery",authConfig.projectUrl) == null) { authMessage = "메일 인증번호 또는 메일 버튼의 링크 주소를 붙여넣어주세요."; return; }
         StartCoroutine(PerformAuth(authPage));
     }
     IEnumerator PerformAuth(string page) {
@@ -49,18 +49,18 @@ public partial class IFLifeApp {
         var body = new AuthBody { email = authEmail, password = authPassword };
         if (page == "signup") { path = "signup"; body.data = new AuthMetadata { display_name = authName.Trim() }; }
         if (page == "recover") { path = "recover"; body = new AuthBody { email = authEmail }; }
-        if (page == "verify" || page == "recovery-code") { path = "verify"; body = new AuthBody { email = authEmail, token = authCode, type = page == "verify" ? "signup" : "recovery" }; }
+        if (page == "verify" || page == "recovery-code") { path = "verify"; body = EmailVerification.Body(authCode,authEmail,page == "verify" ? "signup" : "recovery",authConfig.projectUrl); }
         if (page == "reset") { path = "user"; method = "PUT"; body = new AuthBody { password = authPassword }; }
         yield return auth.Request(path, method, body, page == "reset", r => result = r);
         authBusy = false;
         if (result == null || !result.ok) { authMessage = result == null ? "응답을 받지 못했습니다." : result.message; yield break; }
         authPassword = authConfirm = authCode = "";
-        if (page == "recover") { authPage = "recovery-code"; authMessage = "가입된 이메일이라면 인증번호가 발송됩니다. 메일함을 확인해주세요."; yield break; }
+        if (page == "recover") { authPage = "recovery-code"; authMessage = "가입된 이메일이라면 인증 메일이 발송됩니다. 메일 버튼의 링크 주소를 복사해 붙여넣어주세요."; yield break; }
         if (page == "reset") { authBusy = true; yield return auth.Request("logout", "POST", null, true, r => { }); auth.Clear(); recoveryOnly = false; authBusy = false; authPage = "login"; authMessage = "비밀번호를 변경했습니다. 새 비밀번호로 로그인해주세요."; yield break; }
         if (auth.AcceptSession(result.json)) {
             if (page == "recovery-code") { recoveryOnly = true; authPage = "reset"; authMessage = "새 비밀번호를 입력해주세요."; }
             else EnterAccount();
-        } else if (page == "signup") { authPage = "verify"; authMessage = "이메일의 인증번호를 입력해주세요. 기존 계정이라면 로그인을 이용해주세요."; }
+        } else if (page == "signup") { authPage = "verify"; authMessage = "인증 메일을 확인해주세요. 메일 버튼의 링크 주소를 복사하거나 메일에서 인증 후 로그인하세요."; }
         else authMessage = "인증 세션을 받지 못했습니다. 다시 로그인해주세요.";
     }
     IEnumerator RefreshAccount() {
@@ -97,7 +97,7 @@ public partial class IFLifeApp {
             y += 65;
         }
         if (authPage == "signup" || authPage == "reset") { AuthInput(new Rect(556,y,488,45),"confirm","비밀번호 확인",ref authConfirm,true,128); y += 55; }
-        if (authPage == "verify" || authPage == "recovery-code") { AuthInput(new Rect(556,y,488,52),"code","이메일 인증번호",ref authCode,false,10); y += 65; }
+        if (authPage == "verify" || authPage == "recovery-code") { AuthInput(new Rect(556,y,488,52),"code","인증번호 또는 메일 링크 붙여넣기",ref authCode,false,4096); y += 65; }
         if (authPage == "login") {
             Outline(new Rect(558,472,28,28),1,gold); if(rememberEmail)Txt(new Rect(558,469,28,30),"✓",23,gold,true,TextAnchor.MiddleCenter);
             if(GUI.Button(new Rect(558,469,265,34),"",GUIStyle.none))rememberEmail=!rememberEmail;
@@ -105,10 +105,10 @@ public partial class IFLifeApp {
             if (AuthButton(new Rect(858,469,186,34),"비밀번호 찾기",false,19)) ChangeAuthPage("recover");
             y = 525;
         }
-        if (authPage == "recover") { Txt(new Rect(563,410,474,68),"가입한 이메일로 인증번호를 보내드립니다.\n인증 후 새 비밀번호를 설정할 수 있습니다.",19,faint,false,TextAnchor.MiddleCenter); y = 510; }
+        if (authPage == "recover") { Txt(new Rect(563,410,474,68),"가입한 이메일로 인증 메일을 보내드립니다.\n메일 버튼의 링크 주소를 복사해 게임에 붙여넣으세요.",19,faint,false,TextAnchor.MiddleCenter); y = 510; }
         if (authPage == "verify" || authPage == "recovery-code") y = 500;
         if (authPage == "reset") y = 510;
-        string action = authBusy ? "처리 중…" : authPage == "login" ? "로그인" : authPage == "signup" ? "회원가입" : authPage == "recover" ? "인증번호 받기" : authPage == "reset" ? "비밀번호 변경" : "인증하기";
+        string action = authBusy ? "처리 중…" : authPage == "login" ? "로그인" : authPage == "signup" ? "회원가입" : authPage == "recover" ? "인증 메일 받기" : authPage == "reset" ? "비밀번호 변경" : "인증하기";
         Rect submit = new Rect(556,y,488,62);
         if (AuthButton(submit,action,true,29)) SubmitAuth();
         if (authPage == "login") {
