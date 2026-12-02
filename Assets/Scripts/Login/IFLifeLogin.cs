@@ -41,9 +41,13 @@ public partial class IFLifeApp {
     }
     IEnumerator PerformAuth(string page){
         authBusy=true;authMessage="처리 중입니다…";AuthResult result=null;
-        var body=new AuthBody{email=AccountIdentity.Address(authUsername),password=authPassword};
-        if(page=="signup")body.data=new AuthMetadata{display_name=authName.Trim()};
+        var body=new AuthBody{email=AccountIdentity.Address(authUsername),password=AccountIdentity.Credential(authUsername,authPassword)};
+        if(page=="signup")body.data=new AuthMetadata{display_name=authName.Trim(),credential_scheme="iflife-v1"};
         yield return auth.Request(page=="signup"?"signup":"token?grant_type=password","POST",body,false,r=>result=r);
+        // Older releases sent the original password. Retain access to those existing accounts.
+        if(page=="login"&&result!=null&&!result.ok&&result.errorCode=="invalid_credentials"&&authPassword.Length>=6){
+            yield return auth.Request("token?grant_type=password","POST",new AuthBody{email=AccountIdentity.Address(authUsername),password=authPassword},false,r=>result=r);
+        }
         authBusy=false;
         if(result==null||!result.ok){authMessage=result==null?"응답을 받지 못했습니다.":result.message;yield break;}
         if(auth.AcceptSession(result.json))EnterAccount();
@@ -71,7 +75,7 @@ public partial class IFLifeApp {
         GUI.enabled=!authBusy;float y=340;
         AuthInput(new Rect(556,y,488,52),"username","아이디 · 한글/영문/숫자/밑줄 3~20자",ref authUsername,false,20);y+=65;
         if(authPage=="signup"){AuthInput(new Rect(556,y,488,45),"name","플레이어 이름 (최대 12자)",ref authName,false,12);y+=55;}
-        AuthPassword(new Rect(556,y,488,52),"password","비밀번호 · 8자 이상",ref authPassword,ref authReveal);y+=65;
+        AuthPassword(new Rect(556,y,488,52),"password","비밀번호 · 4자 이상",ref authPassword,ref authReveal);y+=65;
         if(authPage=="signup"){AuthPassword(new Rect(556,y,488,45),"confirm","비밀번호 확인",ref authConfirm,ref authConfirmReveal);y+=55;}
         else {
             Outline(new Rect(558,472,28,28),1,gold);if(rememberUsername)Txt(new Rect(558,469,28,30),"✓",23,gold,true,TextAnchor.MiddleCenter);

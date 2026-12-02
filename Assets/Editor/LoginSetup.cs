@@ -13,7 +13,7 @@ public static class LoginSetup {
     public static void Tests() {
         Require(OnlineAuthClient.ValidEmail("player@example.com"),"valid email");
         Require(!OnlineAuthClient.ValidEmail("wrong") && !OnlineAuthClient.ValidEmail("a <b@example.com>"),"invalid email");
-        Require(OnlineAuthClient.ValidatePassword("short").Length>0 && OnlineAuthClient.ValidatePassword("Strong-password-123")=="","password rules");
+        Require(OnlineAuthClient.ValidatePassword("123").Length>0 && OnlineAuthClient.ValidatePassword("1234")=="" && OnlineAuthClient.ValidatePassword("aaaa")=="","password rules");
         Require(!new AuthConfig().Ready,"unconfigured server fails closed");
         Require(!new AuthConfig{projectUrl="http://example.com",publishableKey="key"}.Ready,"HTTPS required");
         Require(!new AuthConfig{projectUrl="https://example.com",publishableKey="sb_secret_bad"}.Ready,"secret key rejected");
@@ -27,6 +27,8 @@ public static class LoginSetup {
         Require(!AccountIdentity.Valid("a@b.com") && !AccountIdentity.Valid("ab") && !AccountIdentity.Valid("has space"),"reject email and invalid usernames");
         Require(AccountIdentity.Address(" Player_123 ")==AccountIdentity.Address("player_123"),"username canonicalization");
         Require(AccountIdentity.Address("한글아이디")!=AccountIdentity.Address("다른아이디"),"distinct account aliases");
+        Require(AccountIdentity.Credential(" PLAYER_123 ","1234")=="iflife1:30fafd4dfeddbc1a7c3f1c2567baf1e5f5cdf8e1d85454066f317d28af0402be","versioned credential test vector");
+        Require(AccountIdentity.Credential("player_123","1234")!=AccountIdentity.Credential("player_123","1235"),"wrong password distinct credential");
         ProjectSetup.Tests();
         Directory.CreateDirectory("Logs");File.WriteAllText("Logs/login-validation.txt","PASS: input validation, HTTPS/config checks, session parsing/clear, imported art/config, existing game regression checks. Live Supabase signup/login/recovery require configured server and email inbox; not tested here.");
         Debug.Log("IF LIFE LOGIN CHECKS PASSED");

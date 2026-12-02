@@ -25,7 +25,8 @@ namespace IFLife {
                 yield return req.SendWebRequest();
                 bool ok = req.result == UnityWebRequest.Result.Success;
                 string payload = req.downloadHandler.text;
-                done(new AuthResult { ok = ok, status = req.responseCode, json = ok ? payload : "", message = ok ? "" : Explain(req.responseCode, payload) });
+                string errorCode="";if(!ok){try{errorCode=JsonUtility.FromJson<AuthError>(payload).error_code;}catch{}}
+                done(new AuthResult { errorCode=errorCode, ok = ok, status = req.responseCode, json = ok ? payload : "", message = ok ? "" : Explain(req.responseCode, payload) });
             }
         }
         public bool AcceptSession(string json) {
@@ -40,7 +41,7 @@ namespace IFLife {
                 case "invalid_credentials": return "아이디 또는 비밀번호가 올바르지 않습니다.";
                 case "email_not_confirmed": return "아이디 가입 서버 설정을 확인해주세요.";
                 case "user_already_exists": case "email_exists": return "이미 사용 중인 아이디입니다. 다른 아이디를 입력해주세요.";
-                case "weak_password": return "더 안전한 비밀번호를 입력해주세요. (4자 이상)";
+                case "weak_password": return "비밀번호를 처리하지 못했습니다. 다시 시도해주세요.";
                 case "otp_expired": return "인증번호가 올바르지 않거나 만료됐습니다. 다시 요청해주세요.";
                 case "over_email_send_rate_limit": return "메일 발송 제한에 도달했습니다. 잠시 후 다시 시도해주세요.";
                 case "same_password": return "기존 비밀번호와 다른 비밀번호를 입력해주세요.";
