@@ -1,0 +1,52 @@
+using System;
+using System.Collections;
+using System.Text;
+using UnityEngine;
+using UnityEngine.Networking;
+namespace IFLife {
+    // Only the publishable client key belongs in the game. Never add a server admin key.
+    public sealed class OnlineAuthClient {
+        readonly AuthConfig config;
+        public AuthSession Session { get; private set; }
+        float expiresAt;
+        public bool SignedIn { get { return Session != null && Session.user != null && !string.IsNullOrEmpty(Session.access_token); } }
+        public bool NeedsRefresh { get { return SignedIn && Time.realtimeSinceStartup >= expiresAt - 60; } }
+        public OnlineAuthClient(AuthConfig config) { this.config = config; }
+        public static bool ValidEmail(string email) { try { var a = new System.Net.Mail.MailAddress(email); return a.Address == email && email.IndexOf('@') > 0 && email.Length <= 254; } catch { return false; } }
+        public static string ValidatePassword(string password) { return password == null || password.Length < 8 ? "비밀번호는 8자 이상 입력해주세요." : password.Length > 128 ? "비밀번호는 128자 이하로 입력해주세요." : ""; }
+        public IEnumerator Request(string path, string method, AuthBody body, bool authorized, Action<AuthResult> done) {
+            if (!config.Ready) { done(new AuthResult { message = "온라인 계정 서버 연결 준비 중입니다. 서버 설정 후 이용할 수 있습니다." }); yield break; }
+            using (var req = new UnityWebRequest(config.projectUrl.TrimEnd('/') + "/auth/v1/" + path, method)) {
+                req.timeout = 20;
+                req.downloadHandler = new DownloadHandlerBuffer();
+                if (body != null) { req.uploadHandler = new UploadHandlerRaw(Encoding.UTF8.GetBytes(JsonUtility.ToJson(body))); req.SetRequestHeader("Content-Type", "application/json"); }
+                req.SetRequestHeader("apikey", config.publishableKey);
+                if (authorized && SignedIn) req.SetRequestHeader("Authorization", "Bearer " + Session.access_token);
+                yield return req.SendWebRequest();
+                bool ok = req.result == UnityWebRequest.Result.Success;
+                string payload = req.downloadHandler.text;
+                done(new AuthResult { ok = ok, status = req.responseCode, json = ok ? payload : "", message = ok ? "" : Explain(req.responseCode, payload) });
+            }
+        }
+        public bool AcceptSession(string json) {
+            try { var s = JsonUtility.FromJson<AuthSession>(json); if (s == null || s.user == null || string.IsNullOrEmpty(s.access_token)) return false; Session = s; expiresAt = Time.realtimeSinceStartup + Math.Max(60, s.expires_in); return true; } catch { return false; }
+        }
+        public void Clear() { Session = null; expiresAt = 0; }
+        static string Explain(long status, string payload) {
+            if (status == 0) return "서버에 연결하지 못했습니다. 인터넷 연결을 확인하고 다시 시도해주세요.";
+            if (status == 429) return "요청이 많습니다. 잠시 후 다시 시도해주세요.";
+            string code = ""; try { code = JsonUtility.FromJson<AuthError>(payload).error_code; } catch { }
+            switch (code) {
+                case "invalid_credentials": return "이메일 또는 비밀번호가 올바르지 않습니다.";
+                case "email_not_confirmed": return "이메일 인증을 완료한 뒤 로그인해주세요.";
+                case "user_already_exists": case "email_exists": return "가입된 이메일입니다. 로그인 또는 비밀번호 찾기를 이용해주세요.";
+                case "weak_password": return "더 안전한 비밀번호를 입력해주세요. (8자 이상)";
+                case "otp_expired": return "인증번호가 올바르지 않거나 만료됐습니다. 다시 요청해주세요.";
+                case "over_email_send_rate_limit": return "메일 발송 제한에 도달했습니다. 잠시 후 다시 시도해주세요.";
+                case "same_password": return "기존 비밀번호와 다른 비밀번호를 입력해주세요.";
+                case "signup_disabled": return "현재 회원가입을 받을 수 없습니다. 잠시 후 다시 시도해주세요.";
+            }
+            return status >= 500 ? "인증 서버에 문제가 있습니다. 잠시 후 다시 시도해주세요." : status == 401 || status == 403 ? "인증에 실패했습니다. 입력 정보와 서버 설정을 확인해주세요." : "요청을 완료하지 못했습니다. 입력한 정보나 인증번호를 확인해주세요.";
+        }
+    }
+}

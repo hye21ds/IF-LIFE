@@ -15,12 +15,14 @@ public partial class IFLifeApp : MonoBehaviour {
     readonly string[] reactions={"박수","축하","응원","놀람","슬픔","고민"};
     public static bool BootToDemo;
     public LifeGame Game {get{return game;}}
-    void Awake(){Application.runInBackground=true;Application.targetFrameRate=60;game=new LifeGame(JsonUtility.FromJson<Content>(Resources.Load<TextAsset>("Cards/events").text));font=Font.CreateDynamicFontFromOSFont(new[]{"Malgun Gothic","맑은 고딕","Arial"},18);white=Texture2D.whiteTexture;chatOpen=false;if(BootToDemo){SetupLocal();StartGame();BootToDemo=false;} }
+    void Awake(){Application.runInBackground=true;Application.targetFrameRate=60;game=new LifeGame(JsonUtility.FromJson<Content>(Resources.Load<TextAsset>("Cards/events").text));font=Font.CreateDynamicFontFromOSFont(new[]{"Malgun Gothic","맑은 고딕","Arial"},18);white=Texture2D.whiteTexture;chatOpen=false;InitializeLogin();if(BootToDemo){SetupLocal();StartGame();BootToDemo=false;} }
     void OnDestroy(){net?.Dispose();}
     void Start(){if(System.Environment.GetCommandLineArgs().Contains("-qa-ui")){qaMode=true;StartCoroutine(ReviewScreens());}else if(System.Environment.GetCommandLineArgs().Contains("-qa-preview")){SetupLocal();StartGame();StartCoroutine(SavePreview());}}
     void SetupLocal(){net?.Dispose();net=null;network=false;client=false;me=0;game.s=new Session();for(int i=0;i<2;i++){game.Add(names[i],i,i);game.s.players[i].ready=true;}started=true;saved=false;notice="한 PC에서 현재 차례의 플레이어가 번갈아 선택합니다.";}
     void StartGame(){if(!network){for(int i=0;i<game.s.players.Count;i++){var p=game.s.players[i];if(string.IsNullOrWhiteSpace(p.name))p.name="플레이어 "+(i+1);while(game.s.players.Take(i).Any(q=>q.name==p.name))p.name+="2";}}if(game.Start()){saved=false;notice="";}}
     void Update(){
+        if(auth!=null&&auth.NeedsRefresh&&!authBusy)StartCoroutine(RefreshAccount());
+        if(LoginRequired)return;
         foreach(var p in game.s.players)p.reactionUntil=Math.Max(0,p.reactionUntil-Time.unscaledDeltaTime);
         if(net!=null){while(net.inbox.TryDequeue(out var incoming))Receive(incoming);}
         if(!client){if(!qaMode)game.Tick(Time.unscaledDeltaTime);if(network){sync+=Time.unscaledDeltaTime;if(sync>.2f){sync=0;net.Broadcast(JsonUtility.ToJson(new Packet{type="state",state=game.s}));}}}

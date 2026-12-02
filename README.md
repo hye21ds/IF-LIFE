@@ -67,3 +67,7 @@ TCP 포트는 24740입니다. PC의 방화벽이나 학교 네트워크 정책�
 `IF-LIFE.code-workspace`를 VS Code로 열어 개발합니다. [폴더별 수정 위치](Docs/PROJECT_STRUCTURE.md)를 참고하세요.
 
 [VS Code 터미널에서 커밋·업로드하는 방법](Docs/GIT_WORKFLOW.md)
+
+## 온라인 로그인
+
+로그인/회원가입/비밀번호 재설정은 `Assets/Scripts/Login` 폴더에 있습니다. 서버 최초 연결과 메일 설정은 [로그인 설정](Docs/LOGIN_SETUP.md)을 참고하세요. 서버 미설정 상태에서는 로그인할 수 없습니다.

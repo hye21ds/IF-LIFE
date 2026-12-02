@@ -55,6 +55,7 @@ public partial class IFLifeApp {
     void OnGUI(){
         if(game==null)return;InitializeArtwork();GUI.color=Color.white;GUI.backgroundColor=Color.white;GUI.contentColor=Color.white;
         Fill(new Rect(0,0,Screen.width,Screen.height),navy);uiScale=Math.Min(Screen.width/1600f,Screen.height/900f);GUI.matrix=Matrix4x4.TRS(new Vector3((Screen.width-1600*uiScale)/2,(Screen.height-900*uiScale)/2,0),Quaternion.identity,Vector3.one*uiScale);
+        if(LoginRequired){GUI.enabled=true;LoginScreen();GUI.matrix=Matrix4x4.identity;return;}
         bool modal=inventoryOpen||helpOpen||settings||showRecords||inspectedPlayer>=0||boardOnly;
         bool chatHit=chatOpen&&(Event.current.isMouse||Event.current.isKey)&&(new Rect(26,377,650,480).Contains(Event.current.mousePosition)||new Rect(700,666,462,190).Contains(Event.current.mousePosition));GUI.enabled=!modal&&!chatHit;
         if(!started)MainScreen();else if(game.s.phase=="lobby")LobbyScreen();else {Backdrop(.8f);TopBar();if(game.s.phase=="ending"){Frame(new Rect(18,100,1140,48));OneLine(new Rect(40,107,1095,32),"LIFE MEMORIES  ·  우리의 선택, 서로 다른 삶",18,gold,true,TextAnchor.MiddleCenter);EndingScreen();}else{StageBar();CityBoard();EventScreen();PlayerStrip();}}

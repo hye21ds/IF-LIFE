@@ -24,6 +24,7 @@ public partial class IFLifeApp {
         if(Button(new Rect(1030,545,482,52),"친구들과 LAN 방 만들기"))Host();
         Txt(new Rect(1036,620,470,27),"친구의 방 주소 · 같은 네트워크",15,muted);address=GUI.TextField(new Rect(1030,656,319,47),address,64,uiInput);if(Button(new Rect(1361,656,151,47),"방 참가"))Join();
         Txt(new Rect(1035,728,472,48),"2~4인 보드게임 · 개인 사건 12회 · 공동 활동 3회",14,muted,false,TextAnchor.MiddleCenter);
+        if(auth!=null&&auth.SignedIn&&Button(new Rect(1230,820,280,38),"로그아웃",false,!authBusy))StartCoroutine(LogoutAccount());
         Txt(new Rect(640,822,900,32),"IF LIFE  /  우리만의 인생 보드게임",15,cream,false,TextAnchor.MiddleRight);
     }
 
