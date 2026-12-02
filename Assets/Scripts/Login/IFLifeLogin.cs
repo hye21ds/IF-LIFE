@@ -118,7 +118,7 @@ public partial class IFLifeApp {
         GUI.enabled = true;
         if (!authConfig.Ready && string.IsNullOrEmpty(authMessage)) authMessage = "온라인 계정 서버 연결 준비 중입니다.";
         if (!string.IsNullOrEmpty(authMessage)) { Frame(new Rect(370,756,860,64)); Txt(new Rect(390,766,820,44),authMessage,18,cream,false,TextAnchor.MiddleCenter); }
-        if (!authBusy && Event.current.type == EventType.KeyDown && (Event.current.keyCode == KeyCode.Return || Event.current.keyCode == KeyCode.KeypadEnter)) { SubmitAuth(); Event.current.Use(); }
+        if (!authBusy && string.IsNullOrEmpty(Input.compositionString) && Event.current.type == EventType.KeyDown && (Event.current.keyCode == KeyCode.Return || Event.current.keyCode == KeyCode.KeypadEnter)) { SubmitAuth(); Event.current.Use(); }
     }
     bool AuthButton(Rect rect,string text,bool primary,int size) {
         if(Event.current.type==EventType.Repaint)(primary?authGoldFrame:darkFrame).Draw(rect,GUIContent.none,false,false,false,false);
@@ -128,6 +128,7 @@ public partial class IFLifeApp {
     void AuthInput(Rect rect,string control,string placeholder,ref string value,bool password,int max) {
         GUI.SetNextControlName("auth."+control);
         value = password && !authReveal ? GUI.PasswordField(rect,value,'●',max,authField) : GUI.TextField(rect,value,max,authField);
+        if(GUI.GetNameOfFocusedControl()=="auth."+control){Input.imeCompositionMode=IMECompositionMode.On;Input.compositionCursorPos=GUIUtility.GUIToScreenPoint(new Vector2(rect.x+24,rect.yMax));}
         if (value.Length == 0 && GUI.GetNameOfFocusedControl() != "auth."+control) Txt(new Rect(rect.x+24,rect.y+8,rect.width-(password?100:40),rect.height-16),placeholder,20,faint,false,TextAnchor.MiddleLeft);
     }
 }
