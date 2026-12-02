@@ -21,6 +21,7 @@ namespace IFLife
         public int money=50,knowledge=50,health=50,happiness=50,relations=50;
         public bool ready,connected=true; public string ending="";
         public List<string> history=new List<string>();
+        public List<int> items=new List<int>();
     }
     [Serializable] public class GameState
     {
@@ -48,7 +49,7 @@ namespace IFLife
         public void Start()
         {
             if(State.started||State.players.Count<2||State.players.Any(p=>!p.ready)) throw new InvalidOperationException("Need 2–4 ready players");
-            State.started=true;OpenCard();
+            State.started=true;foreach(var p in State.players)p.items.Add(random.Next(0,4));OpenCard();
         }
         void OpenCard()
         {
@@ -63,6 +64,8 @@ namespace IFLife
             var p=State.players[State.turn];var c=State.card;
             if(index<0||index>=c.choices.Length||p.money+c.choices[index].money<0)return false;
             Apply(p,c.choices[index]);p.history.Add(c.id+":"+index);
+            if(index==0&&c.id=="G03")Grant(p,4);
+            if(index==0&&c.id=="G11")Grant(p,5);
             if(c.id=="B01")p.vacation=index;
             if(c.id=="B02")p.route=index;
             if(State.round==1&&State.stage>=3&&State.stage<=5&&index==0)p.aCount++;
@@ -101,6 +104,7 @@ namespace IFLife
         {
             if(State.stage==6)
             {State.finished=true;foreach(var p in State.players)p.ending=Ending(p.route,p.aCount);State.revision++;return;}
+            if(State.stage==2||State.stage==4)foreach(var p in State.players)Grant(p,random.Next(0,4));
             State.stage++;State.round=0;
         }
         public void Timeout()
@@ -109,7 +113,9 @@ namespace IFLife
             if(State.community){FinishCommunity();return;}
             Choose(State.players[State.turn].id,State.revision,State.card.id=="B01"?1:State.card.choices.Length-1);
         }
-        public void Disconnect(string id) { var p=State.players.Find(x=>x.id==id);if(p!=null)p.connected=false; }
+        public void Disconnect(string id) { var p=State.players.Find(x=>x.id==id);if(p!=null){if(!State.started)State.players.Remove(p);else p.connected=false;State.revision++;} }
+        // Full inventory keeps existing items; new reward is declined. Selection UI can replace this policy later.
+        static void Grant(Player p,int item){if(p.items.Count<3)p.items.Add(item);}
         public void Log(string text) { State.feed.Add(text);if(State.feed.Count>30)State.feed.RemoveAt(0); }
         static void Apply(Player p,Choice c)
         {p.money+=c.money;p.knowledge=Clamp(p.knowledge+c.knowledge);p.health=Clamp(p.health+c.health);p.happiness=Clamp(p.happiness+c.happiness);p.relations=Clamp(p.relations+c.relations);}

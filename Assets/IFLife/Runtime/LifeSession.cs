@@ -15,7 +15,7 @@ namespace IFLife
         public string Status {get;private set;}="Not connected";
         public bool IsHost {get;private set;}
         public float SecondsLeft {get{return Mathf.Max(0,deadline-Time.realtimeSinceStartup);}}
-        RoomTransport transport;LifeGame game;float deadline;int lastRevision=-1;
+        RoomTransport transport;LifeGame game;float deadline,nextBroadcast;int lastRevision=-1;
         string pendingName;int pendingGoal;
         readonly Dictionary<string,float> socialTimes=new Dictionary<string,float>();
         public void Host(string name,int goal,int port)
@@ -55,7 +55,7 @@ namespace IFLife
                 var p=game.State.players[game.State.turn];
                 if(Time.realtimeSinceStartup>=deadline||(!game.State.community&&!p.connected))game.Timeout();
             }
-            if(IsHost){View=game.State;transport.Broadcast(JsonUtility.ToJson(new RoomMessage{kind="state",state=View}));}
+            if(IsHost){View=game.State;if(Time.realtimeSinceStartup>=nextBroadcast){nextBroadcast=Time.realtimeSinceStartup+0.1f;transport.Broadcast(JsonUtility.ToJson(new RoomMessage{kind="state",state=View}));}}
         }
         void Handle(string peer,RoomMessage m)
         {
