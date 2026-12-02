@@ -6,13 +6,13 @@ namespace IFLife
 {
     [Serializable] public class Choice
     {
-        public string text; public int money, knowledge, health, happiness, relations;
+        public string text; public int money, knowledge, health, happiness, relations; public int item=-1;
         public Choice(string text, int m=0, int k=0, int h=0, int happy=0, int r=0)
         { this.text=text; money=m; knowledge=k; health=h; happiness=happy; relations=r; }
     }
     [Serializable] public class Card
     {
-        public string id, title; public Choice[] choices;
+        public string id, title, kind; public int stage,route=-1,vacation=-1,defaultChoice; public Choice[] choices;
         public Card(string id,string title,params Choice[] choices) { this.id=id;this.title=title;this.choices=choices; }
     }
     [Serializable] public class Player
@@ -36,9 +36,10 @@ namespace IFLife
     {
         public readonly GameState State=new GameState();
         readonly Random random;
+        readonly Catalog catalog;
         static readonly int[] Starts={0,7,14,21,28,34};
         static readonly int[] Ends={6,13,20,27,33,39};
-        public LifeGame(int seed=1) { random=new Random(seed); }
+        public LifeGame(Catalog catalog,int seed=1) { this.catalog=catalog??throw new ArgumentNullException(nameof(catalog));random=new Random(seed); }
         public Player Join(string id,string name,int goal)
         {
             if(State.started||State.players.Count>=4||State.players.Any(p=>p.id==id)) throw new InvalidOperationException("Room unavailable");
@@ -57,7 +58,7 @@ namespace IFLife
             var p=State.players[State.turn];
             State.dice=State.round==0?random.Next(1,7):0;
             p.position=State.round==0?Math.Min(Starts[State.stage-1]+State.dice,Ends[State.stage-1]):Ends[State.stage-1];
-            State.card=Catalog.For(State.stage,State.round,p,State.dice);State.revision++;
+            State.card=catalog.For(State.stage,State.round,p,State.dice);State.revision++;
         }
         public bool Choose(string id,int revision,int index)
         {
@@ -69,8 +70,7 @@ namespace IFLife
             Apply(p,selected);p.money+=reduction;
             if(reduction>0)p.items.Remove(5);
             p.history.Add(c.id+":"+index);
-            if(index==0&&c.id=="G03")Grant(p,4);
-            if(index==0&&c.id=="G11")Grant(p,5);
+            if(selected.item>=0)Grant(p,selected.item);
             if(c.id=="B01")p.vacation=index;
             if(c.id=="B02")p.route=index;
             if(State.round==1&&State.stage>=3&&State.stage<=5&&index==0)p.aCount++;
@@ -81,7 +81,7 @@ namespace IFLife
                 State.turn=0;
                 if(State.round==0)State.round=1;
                 else if(State.stage==1||State.stage==3||State.stage==5)
-                {State.community=true;State.votes=Enumerable.Repeat(-1,State.players.Count).ToArray();State.card=Catalog.Community(State.stage);State.revision++;return true;}
+                {State.community=true;State.votes=Enumerable.Repeat(-1,State.players.Count).ToArray();State.card=catalog.Community(State.stage);State.revision++;return true;}
                 else AdvanceStage();
             }
             if(!State.finished)OpenCard();return true;
@@ -90,7 +90,7 @@ namespace IFLife
         {
             if(!State.community||revision!=State.revision||choice<0||choice>1)return false;
             int i=State.players.FindIndex(p=>p.id==id);
-            if(i<0||(choice==0&&State.stage!=3&&State.players[i].money<5))return false;
+            if(i<0||State.players[i].money+State.card.choices[choice].money<0)return false;
             State.votes[i]=choice;return true;
         }
         public void FinishCommunity()
@@ -116,7 +116,7 @@ namespace IFLife
         {
             if(!State.started||State.finished)return;
             if(State.community){FinishCommunity();return;}
-            Choose(State.players[State.turn].id,State.revision,State.card.id=="B01"?1:State.card.choices.Length-1);
+            Choose(State.players[State.turn].id,State.revision,State.card.defaultChoice);
         }
         public bool UseItem(string id,int revision,int item)
         {

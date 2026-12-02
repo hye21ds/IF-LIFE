@@ -8,9 +8,9 @@ New-Item -ItemType Directory -Path $taskOutput | Out-Null
 $taskSources = @(Get-ChildItem (Join-Path $taskRoot 'Assets\IFLife\Core') -Filter '*.cs')
 $taskSources += Get-ChildItem (Join-Path $taskRoot 'Assets\IFLife\Network') -Filter '*.cs'
 $taskExecutable = Join-Path $taskOutput 'Regression.exe'
-& $taskMono $taskCompiler /nologo "/out:$taskExecutable" @($taskSources.FullName) (Join-Path $PSScriptRoot 'Tests\Regression.cs')
+& $taskMono $taskCompiler /nologo /r:System.Runtime.Serialization.dll "/out:$taskExecutable" @($taskSources.FullName) (Join-Path $PSScriptRoot 'Tests\Regression.cs')
 if ($LASTEXITCODE -ne 0) { throw 'Regression compilation failed.' }
-& $taskMono $taskExecutable
+& $taskMono $taskExecutable (Join-Path $taskRoot 'Assets\IFLife\Resources\IFLife\Cards.json')
 if ($LASTEXITCODE -ne 0) { throw 'Regression tests failed.' }
 $taskArgs = @('/nologo','/target:library','/define:UNITY_EDITOR',('/out:"' + (Join-Path $taskOutput 'IFLife.dll') + '"'))
 $taskArgs += Get-ChildItem (Join-Path $EditorData 'Managed') -Filter 'Unity*.dll' -Recurse | ForEach-Object { '/r:"' + $_.FullName + '"' }

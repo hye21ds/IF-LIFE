@@ -4,17 +4,23 @@ using System.Net;
 using System.Net.Sockets;
 using System.Threading;
 using IFLife;
+using System.IO;
+using System.Runtime.Serialization.Json;
 static class Regression
 {
     static int checks;
     static void Check(bool condition,string message){checks++;if(!condition)throw new Exception(message);}
-    static void Main()
+    static void Main(string[] args)
     {
-        Check(Catalog.Major.Length+Catalog.General.Length+3==30,"card count");
-        Check(Catalog.Major.Sum(x=>x.choices.Length)+Catalog.General.Sum(x=>x.choices.Length)+6==62,"choice count");
+        Catalog catalog;using(var f=File.OpenRead(args[0]))catalog=new Catalog((CatalogData)new DataContractJsonSerializer(typeof(CatalogData)).ReadObject(f));
+        Check(catalog.Cards.Count()==30,"card count");
+        Check(catalog.Cards.Sum(x=>x.choices.Length)==62,"choice count");
+        var invalid=catalog.Cards.ToArray();int original=invalid[0].choices[invalid[0].defaultChoice].money;invalid[0].choices[invalid[0].defaultChoice].money=-1;
+        bool rejected=false;try{new Catalog(new CatalogData{schemaVersion=1,cards=invalid});}catch(ArgumentException){rejected=true;}
+        Check(rejected,"paid timeout defaults rejected");invalid[0].choices[invalid[0].defaultChoice].money=original;
         var endings=new System.Collections.Generic.HashSet<string>();
         for(int route=0;route<3;route++)for(int pattern=0;pattern<8;pattern++){
-            var g=new LifeGame(7);g.Join("a","A",0);g.Join("b","B",1);g.Ready("a");g.Ready("b");g.Start();
+            var g=new LifeGame(catalog,7);g.Join("a","A",0);g.Join("b","B",1);g.Ready("a");g.Ready("b");g.Start();
             Check(!g.Choose("b",g.State.revision,0),"out-of-turn rejected");
             Check(!g.Choose("a",g.State.revision-1,0),"stale request rejected");
             int guard=0;
@@ -29,9 +35,9 @@ static class Regression
             foreach(var p in g.State.players){Check(p.history.Count==15,"equal opportunities");Check(p.history.Count(x=>x.StartsWith("G05:"))==1,"guaranteed callback");Check(p.position==39,"goal position");endings.Add(p.ending);}
         }
         Check(endings.Count==6,"all six endings reachable");
-        var timeout=new LifeGame();timeout.Join("a","A",0);timeout.Join("b","B",0);timeout.Ready("a");timeout.Ready("b");timeout.Start();
+        var timeout=new LifeGame(catalog);timeout.Join("a","A",0);timeout.Join("b","B",0);timeout.Ready("a");timeout.Ready("b");timeout.Start();
         for(int i=0;i<100&&!timeout.State.finished;i++)timeout.Timeout();Check(timeout.State.finished,"AFK match completes");
-        var itemGame=new LifeGame();itemGame.Join("a","A",0);itemGame.Join("b","B",0);itemGame.Ready("a");itemGame.Ready("b");itemGame.Start();
+        var itemGame=new LifeGame(catalog);itemGame.Join("a","A",0);itemGame.Join("b","B",0);itemGame.Ready("a");itemGame.Ready("b");itemGame.Start();
         itemGame.State.players[0].items.Clear();itemGame.State.players[0].items.AddRange(new[]{0,1});
         int old=itemGame.State.revision;Check(itemGame.UseItem("a",old,0),"use item");Check(!itemGame.UseItem("a",itemGame.State.revision,1),"one item per turn");Check(!itemGame.Choose("a",old,0),"item invalidates stale input");
         // Exercise real TCP framing, UTF-8, roundtrip and cleanup on an ephemeral port.

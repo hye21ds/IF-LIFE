@@ -20,7 +20,9 @@ namespace IFLife
         readonly Dictionary<string,float> socialTimes=new Dictionary<string,float>();
         public void Host(string name,int goal,int port)
         {
-            Close();game=new LifeGame(Environment.TickCount);game.Join("host",name,goal);LocalId="host";
+            Close();var content=Resources.Load<TextAsset>("IFLife/Cards");
+            if(content==null)throw new InvalidOperationException("IFLife/Cards.json is missing.");
+            game=new LifeGame(new Catalog(JsonUtility.FromJson<CatalogData>(content.text)),Environment.TickCount);game.Join("host",name,goal);LocalId="host";
             transport=new RoomTransport();transport.Host(port);IsHost=true;View=game.State;Status="Hosting on "+port;
         }
         public void Join(string address,int port,string name,int goal)

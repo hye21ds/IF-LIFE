@@ -1,0 +1,893 @@
+{
+  "schemaVersion": 1,
+  "cards": [
+    {
+      "id": "B01",
+      "title": "첫 여름방학",
+      "stage": 1,
+      "kind": "major",
+      "route": -1,
+      "vacation": -1,
+      "defaultChoice": 1,
+      "choices": [
+        {
+          "text": "자격증 공부",
+          "money": -10,
+          "knowledge": 15,
+          "health": 0,
+          "happiness": 0,
+          "relations": 0,
+          "item": -1
+        },
+        {
+          "text": "아르바이트",
+          "money": 20,
+          "knowledge": 0,
+          "health": 0,
+          "happiness": -5,
+          "relations": 0,
+          "item": -1
+        },
+        {
+          "text": "여행",
+          "money": -20,
+          "knowledge": 0,
+          "health": 0,
+          "happiness": 15,
+          "relations": 0,
+          "item": -1
+        }
+      ]
+    },
+    {
+      "id": "B02",
+      "title": "졸업 후 진로",
+      "stage": 2,
+      "kind": "major",
+      "route": -1,
+      "vacation": -1,
+      "defaultChoice": 2,
+      "choices": [
+        {
+          "text": "취업",
+          "money": 0,
+          "knowledge": 0,
+          "health": 0,
+          "happiness": 0,
+          "relations": 0,
+          "item": -1
+        },
+        {
+          "text": "창업",
+          "money": 0,
+          "knowledge": 0,
+          "health": 0,
+          "happiness": 0,
+          "relations": 0,
+          "item": -1
+        },
+        {
+          "text": "대학원 진학",
+          "money": 0,
+          "knowledge": 0,
+          "health": 0,
+          "happiness": 0,
+          "relations": 0,
+          "item": -1
+        }
+      ]
+    },
+    {
+      "id": "B03",
+      "title": "첫 업무",
+      "stage": 3,
+      "kind": "major",
+      "route": 0,
+      "vacation": -1,
+      "defaultChoice": 1,
+      "choices": [
+        {
+          "text": "어려운 업무 도전",
+          "money": 0,
+          "knowledge": 10,
+          "health": -5,
+          "happiness": 0,
+          "relations": 0,
+          "item": -1
+        },
+        {
+          "text": "적응부터 시작",
+          "money": 0,
+          "knowledge": 0,
+          "health": 5,
+          "happiness": 5,
+          "relations": 0,
+          "item": -1
+        }
+      ]
+    },
+    {
+      "id": "B04",
+      "title": "교육 기회",
+      "stage": 4,
+      "kind": "major",
+      "route": 0,
+      "vacation": -1,
+      "defaultChoice": 1,
+      "choices": [
+        {
+          "text": "직무 교육",
+          "money": -10,
+          "knowledge": 10,
+          "health": 0,
+          "happiness": 0,
+          "relations": 0,
+          "item": -1
+        },
+        {
+          "text": "휴식 확보",
+          "money": 0,
+          "knowledge": 0,
+          "health": 10,
+          "happiness": 0,
+          "relations": 0,
+          "item": -1
+        }
+      ]
+    },
+    {
+      "id": "B05",
+      "title": "승진 제안",
+      "stage": 5,
+      "kind": "major",
+      "route": 0,
+      "vacation": -1,
+      "defaultChoice": 1,
+      "choices": [
+        {
+          "text": "책임 있는 직책",
+          "money": 15,
+          "knowledge": 0,
+          "health": -10,
+          "happiness": 0,
+          "relations": 0,
+          "item": -1
+        },
+        {
+          "text": "현재 업무 유지",
+          "money": 0,
+          "knowledge": 0,
+          "health": 0,
+          "happiness": 5,
+          "relations": 10,
+          "item": -1
+        }
+      ]
+    },
+    {
+      "id": "B06",
+      "title": "첫 손님",
+      "stage": 3,
+      "kind": "major",
+      "route": 1,
+      "vacation": -1,
+      "defaultChoice": 1,
+      "choices": [
+        {
+          "text": "홍보 확대",
+          "money": -10,
+          "knowledge": 0,
+          "health": 0,
+          "happiness": 0,
+          "relations": 10,
+          "item": -1
+        },
+        {
+          "text": "기존 손님 응대",
+          "money": 5,
+          "knowledge": 0,
+          "health": 0,
+          "happiness": 5,
+          "relations": 0,
+          "item": -1
+        }
+      ]
+    },
+    {
+      "id": "B07",
+      "title": "공간 운영",
+      "stage": 4,
+      "kind": "major",
+      "route": 1,
+      "vacation": -1,
+      "defaultChoice": 1,
+      "choices": [
+        {
+          "text": "매장 확장",
+          "money": -15,
+          "knowledge": 10,
+          "health": 0,
+          "happiness": 0,
+          "relations": 0,
+          "item": -1
+        },
+        {
+          "text": "작은 규모 유지",
+          "money": 10,
+          "knowledge": 0,
+          "health": 0,
+          "happiness": 0,
+          "relations": 5,
+          "item": -1
+        }
+      ]
+    },
+    {
+      "id": "B08",
+      "title": "새 거래",
+      "stage": 5,
+      "kind": "major",
+      "route": 1,
+      "vacation": -1,
+      "defaultChoice": 1,
+      "choices": [
+        {
+          "text": "거래 확대",
+          "money": 15,
+          "knowledge": 0,
+          "health": -10,
+          "happiness": 0,
+          "relations": 0,
+          "item": -1
+        },
+        {
+          "text": "단골 중심 운영",
+          "money": 5,
+          "knowledge": 0,
+          "health": 0,
+          "happiness": 0,
+          "relations": 10,
+          "item": -1
+        }
+      ]
+    },
+    {
+      "id": "B09",
+      "title": "연구 주제",
+      "stage": 3,
+      "kind": "major",
+      "route": 2,
+      "vacation": -1,
+      "defaultChoice": 1,
+      "choices": [
+        {
+          "text": "심화 연구",
+          "money": 0,
+          "knowledge": 15,
+          "health": -5,
+          "happiness": 0,
+          "relations": 0,
+          "item": -1
+        },
+        {
+          "text": "현장 연계 주제",
+          "money": 0,
+          "knowledge": 10,
+          "health": 0,
+          "happiness": 0,
+          "relations": 5,
+          "item": -1
+        }
+      ]
+    },
+    {
+      "id": "B10",
+      "title": "진로 경험",
+      "stage": 4,
+      "kind": "major",
+      "route": 2,
+      "vacation": -1,
+      "defaultChoice": 1,
+      "choices": [
+        {
+          "text": "학회 발표",
+          "money": -10,
+          "knowledge": 10,
+          "health": 0,
+          "happiness": 0,
+          "relations": 0,
+          "item": -1
+        },
+        {
+          "text": "기업 실습",
+          "money": 10,
+          "knowledge": 0,
+          "health": 0,
+          "happiness": 0,
+          "relations": 5,
+          "item": -1
+        }
+      ]
+    },
+    {
+      "id": "B11",
+      "title": "졸업 과제",
+      "stage": 5,
+      "kind": "major",
+      "route": 2,
+      "vacation": -1,
+      "defaultChoice": 1,
+      "choices": [
+        {
+          "text": "연구 과제",
+          "money": 0,
+          "knowledge": 10,
+          "health": -5,
+          "happiness": 0,
+          "relations": 0,
+          "item": -1
+        },
+        {
+          "text": "실무 연계 결과물",
+          "money": 15,
+          "knowledge": 0,
+          "health": 0,
+          "happiness": 0,
+          "relations": 5,
+          "item": -1
+        }
+      ]
+    },
+    {
+      "id": "B12",
+      "title": "인생 회고",
+      "stage": 6,
+      "kind": "major",
+      "route": -1,
+      "vacation": -1,
+      "defaultChoice": 1,
+      "choices": [
+        {
+          "text": "기억에 남는 기회",
+          "money": 0,
+          "knowledge": 0,
+          "health": 0,
+          "happiness": 0,
+          "relations": 0,
+          "item": -1
+        },
+        {
+          "text": "함께한 사람",
+          "money": 0,
+          "knowledge": 0,
+          "health": 0,
+          "happiness": 0,
+          "relations": 0,
+          "item": -1
+        }
+      ]
+    },
+    {
+      "id": "G01",
+      "title": "동아리 모집",
+      "stage": 1,
+      "kind": "general",
+      "route": -1,
+      "vacation": -1,
+      "defaultChoice": 1,
+      "choices": [
+        {
+          "text": "활동 참여",
+          "money": 0,
+          "knowledge": 0,
+          "health": -5,
+          "happiness": 0,
+          "relations": 10,
+          "item": -1
+        },
+        {
+          "text": "개인 공부",
+          "money": 0,
+          "knowledge": 5,
+          "health": 0,
+          "happiness": 0,
+          "relations": 0,
+          "item": -1
+        }
+      ]
+    },
+    {
+      "id": "G02",
+      "title": "팀플 준비",
+      "stage": 1,
+      "kind": "general",
+      "route": -1,
+      "vacation": -1,
+      "defaultChoice": 1,
+      "choices": [
+        {
+          "text": "발표 담당",
+          "money": 0,
+          "knowledge": 5,
+          "health": 0,
+          "happiness": 0,
+          "relations": 5,
+          "item": -1
+        },
+        {
+          "text": "자료 조사",
+          "money": 0,
+          "knowledge": 10,
+          "health": 0,
+          "happiness": 0,
+          "relations": 0,
+          "item": -1
+        }
+      ]
+    },
+    {
+      "id": "G03",
+      "title": "과제 마감",
+      "stage": 1,
+      "kind": "general",
+      "route": -1,
+      "vacation": -1,
+      "defaultChoice": 1,
+      "choices": [
+        {
+          "text": "지원 신청",
+          "money": 0,
+          "knowledge": 0,
+          "health": 0,
+          "happiness": 0,
+          "relations": 0,
+          "item": 4
+        },
+        {
+          "text": "직접 마무리",
+          "money": 0,
+          "knowledge": 5,
+          "health": 0,
+          "happiness": 0,
+          "relations": 0,
+          "item": -1
+        }
+      ]
+    },
+    {
+      "id": "G04",
+      "title": "자격을 써볼 기회 — 방학의 공부 기록",
+      "stage": 2,
+      "kind": "general",
+      "route": -1,
+      "vacation": 0,
+      "defaultChoice": 1,
+      "choices": [
+        {
+          "text": "실무 과제",
+          "money": 10,
+          "knowledge": 5,
+          "health": 0,
+          "happiness": 0,
+          "relations": 0,
+          "item": -1
+        },
+        {
+          "text": "일반 체험",
+          "money": 0,
+          "knowledge": 0,
+          "health": 0,
+          "happiness": 5,
+          "relations": 0,
+          "item": -1
+        }
+      ]
+    },
+    {
+      "id": "G05",
+      "title": "사장님의 제안 — 방학의 근무 기록",
+      "stage": 2,
+      "kind": "general",
+      "route": -1,
+      "vacation": 1,
+      "defaultChoice": 1,
+      "choices": [
+        {
+          "text": "운영 배우기",
+          "money": 0,
+          "knowledge": 10,
+          "health": 0,
+          "happiness": 0,
+          "relations": 0,
+          "item": -1
+        },
+        {
+          "text": "추가 근무",
+          "money": 10,
+          "knowledge": 0,
+          "health": -5,
+          "happiness": 0,
+          "relations": 0,
+          "item": -1
+        }
+      ]
+    },
+    {
+      "id": "G06",
+      "title": "경험 나누기 — 방학의 여행 기록",
+      "stage": 2,
+      "kind": "general",
+      "route": -1,
+      "vacation": 2,
+      "defaultChoice": 1,
+      "choices": [
+        {
+          "text": "발표 준비",
+          "money": 0,
+          "knowledge": 10,
+          "health": 0,
+          "happiness": 0,
+          "relations": 0,
+          "item": -1
+        },
+        {
+          "text": "교류",
+          "money": 0,
+          "knowledge": 0,
+          "health": 0,
+          "happiness": 0,
+          "relations": 10,
+          "item": -1
+        }
+      ]
+    },
+    {
+      "id": "G07",
+      "title": "과로 신호",
+      "stage": 3,
+      "kind": "general",
+      "route": -1,
+      "vacation": -1,
+      "defaultChoice": 1,
+      "choices": [
+        {
+          "text": "추가 업무",
+          "money": 10,
+          "knowledge": 0,
+          "health": -10,
+          "happiness": 0,
+          "relations": 0,
+          "item": -1
+        },
+        {
+          "text": "일찍 쉬기",
+          "money": 0,
+          "knowledge": 0,
+          "health": 10,
+          "happiness": 0,
+          "relations": 0,
+          "item": -1
+        }
+      ]
+    },
+    {
+      "id": "G08",
+      "title": "동료와의 약속",
+      "stage": 3,
+      "kind": "general",
+      "route": -1,
+      "vacation": -1,
+      "defaultChoice": 1,
+      "choices": [
+        {
+          "text": "만나기",
+          "money": -5,
+          "knowledge": 0,
+          "health": 0,
+          "happiness": 0,
+          "relations": 10,
+          "item": -1
+        },
+        {
+          "text": "다음에 약속",
+          "money": 0,
+          "knowledge": 0,
+          "health": 0,
+          "happiness": 5,
+          "relations": 0,
+          "item": -1
+        }
+      ]
+    },
+    {
+      "id": "G09",
+      "title": "첫 수입",
+      "stage": 3,
+      "kind": "general",
+      "route": -1,
+      "vacation": -1,
+      "defaultChoice": 1,
+      "choices": [
+        {
+          "text": "저축",
+          "money": 10,
+          "knowledge": 0,
+          "health": 0,
+          "happiness": 0,
+          "relations": 0,
+          "item": -1
+        },
+        {
+          "text": "취미",
+          "money": 0,
+          "knowledge": 0,
+          "health": 0,
+          "happiness": 10,
+          "relations": 0,
+          "item": -1
+        }
+      ]
+    },
+    {
+      "id": "G10",
+      "title": "독립 준비",
+      "stage": 4,
+      "kind": "general",
+      "route": -1,
+      "vacation": -1,
+      "defaultChoice": 1,
+      "choices": [
+        {
+          "text": "시설 좋은 집",
+          "money": -10,
+          "knowledge": 0,
+          "health": 0,
+          "happiness": 10,
+          "relations": 0,
+          "item": -1
+        },
+        {
+          "text": "지출 줄이기",
+          "money": 5,
+          "knowledge": 0,
+          "health": 0,
+          "happiness": 0,
+          "relations": 0,
+          "item": -1
+        }
+      ]
+    },
+    {
+      "id": "G11",
+      "title": "예상 못한 지출",
+      "stage": 4,
+      "kind": "general",
+      "route": -1,
+      "vacation": -1,
+      "defaultChoice": 1,
+      "choices": [
+        {
+          "text": "지원 제도 확인",
+          "money": 0,
+          "knowledge": 0,
+          "health": 0,
+          "happiness": 0,
+          "relations": 0,
+          "item": 5
+        },
+        {
+          "text": "계획 조정",
+          "money": 0,
+          "knowledge": 5,
+          "health": 0,
+          "happiness": 0,
+          "relations": 0,
+          "item": -1
+        }
+      ]
+    },
+    {
+      "id": "G12",
+      "title": "생일",
+      "stage": 5,
+      "kind": "general",
+      "route": -1,
+      "vacation": -1,
+      "defaultChoice": 1,
+      "choices": [
+        {
+          "text": "함께 보내기",
+          "money": -5,
+          "knowledge": 0,
+          "health": 0,
+          "happiness": 0,
+          "relations": 10,
+          "item": -1
+        },
+        {
+          "text": "축하 연락",
+          "money": 0,
+          "knowledge": 0,
+          "health": 0,
+          "happiness": 0,
+          "relations": 5,
+          "item": -1
+        }
+      ]
+    },
+    {
+      "id": "G13",
+      "title": "건강검진",
+      "stage": 5,
+      "kind": "general",
+      "route": -1,
+      "vacation": -1,
+      "defaultChoice": 1,
+      "choices": [
+        {
+          "text": "정밀 검진",
+          "money": -10,
+          "knowledge": 0,
+          "health": 15,
+          "happiness": 0,
+          "relations": 0,
+          "item": -1
+        },
+        {
+          "text": "생활 관리",
+          "money": 0,
+          "knowledge": 0,
+          "health": 5,
+          "happiness": 0,
+          "relations": 0,
+          "item": -1
+        }
+      ]
+    },
+    {
+      "id": "G14",
+      "title": "새 취미",
+      "stage": 6,
+      "kind": "general",
+      "route": -1,
+      "vacation": -1,
+      "defaultChoice": 1,
+      "choices": [
+        {
+          "text": "수업 등록",
+          "money": -5,
+          "knowledge": 0,
+          "health": 0,
+          "happiness": 10,
+          "relations": 0,
+          "item": -1
+        },
+        {
+          "text": "동네 활동",
+          "money": 0,
+          "knowledge": 0,
+          "health": 0,
+          "happiness": 0,
+          "relations": 5,
+          "item": -1
+        }
+      ]
+    },
+    {
+      "id": "G15",
+      "title": "노후 계획",
+      "stage": 6,
+      "kind": "general",
+      "route": -1,
+      "vacation": -1,
+      "defaultChoice": 1,
+      "choices": [
+        {
+          "text": "저축 점검",
+          "money": 10,
+          "knowledge": 0,
+          "health": 0,
+          "happiness": 0,
+          "relations": 0,
+          "item": -1
+        },
+        {
+          "text": "여유 시간",
+          "money": 0,
+          "knowledge": 0,
+          "health": 5,
+          "happiness": 5,
+          "relations": 0,
+          "item": -1
+        }
+      ]
+    },
+    {
+      "id": "C01",
+      "title": "동아리 환영 모임",
+      "stage": 1,
+      "kind": "community",
+      "route": -1,
+      "vacation": -1,
+      "defaultChoice": 1,
+      "choices": [
+        {
+          "text": "참여",
+          "money": -5,
+          "knowledge": 0,
+          "health": 0,
+          "happiness": 5,
+          "relations": 0,
+          "item": -1
+        },
+        {
+          "text": "쉬기",
+          "money": 0,
+          "knowledge": 0,
+          "health": 3,
+          "happiness": 0,
+          "relations": 0,
+          "item": -1
+        }
+      ]
+    },
+    {
+      "id": "C02",
+      "title": "동네 산책",
+      "stage": 3,
+      "kind": "community",
+      "route": -1,
+      "vacation": -1,
+      "defaultChoice": 1,
+      "choices": [
+        {
+          "text": "참여",
+          "money": 0,
+          "knowledge": 0,
+          "health": 3,
+          "happiness": 0,
+          "relations": 0,
+          "item": -1
+        },
+        {
+          "text": "쉬기",
+          "money": 0,
+          "knowledge": 0,
+          "health": 0,
+          "happiness": 3,
+          "relations": 0,
+          "item": -1
+        }
+      ]
+    },
+    {
+      "id": "C03",
+      "title": "작은 문화 모임",
+      "stage": 5,
+      "kind": "community",
+      "route": -1,
+      "vacation": -1,
+      "defaultChoice": 1,
+      "choices": [
+        {
+          "text": "참여",
+          "money": -5,
+          "knowledge": 0,
+          "health": 0,
+          "happiness": 5,
+          "relations": 0,
+          "item": -1
+        },
+        {
+          "text": "쉬기",
+          "money": 0,
+          "knowledge": 0,
+          "health": 3,
+          "happiness": 0,
+          "relations": 0,
+          "item": -1
+        }
+      ]
+    }
+  ]
+}
