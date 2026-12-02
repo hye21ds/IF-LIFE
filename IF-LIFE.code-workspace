@@ -37,7 +37,8 @@
         ]
       }
     },
-    "terminal.integrated.defaultProfile.windows": "IF LIFE PowerShell"
+    "terminal.integrated.defaultProfile.windows": "IF LIFE PowerShell",
+    "terminal.integrated.shellIntegration.enabled": false
   },
   "extensions": {
     "recommendations": [
