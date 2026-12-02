@@ -1,0 +1,125 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace IFLife
+{
+    [Serializable] public class Choice
+    {
+        public string text; public int money, knowledge, health, happiness, relations;
+        public Choice(string text, int m=0, int k=0, int h=0, int happy=0, int r=0)
+        { this.text=text; money=m; knowledge=k; health=h; happiness=happy; relations=r; }
+    }
+    [Serializable] public class Card
+    {
+        public string id, title; public Choice[] choices;
+        public Card(string id,string title,params Choice[] choices) { this.id=id;this.title=title;this.choices=choices; }
+    }
+    [Serializable] public class Player
+    {
+        public string id,name; public int goal,position,vacation=-1,route=-1,aCount;
+        public int money=50,knowledge=50,health=50,happiness=50,relations=50;
+        public bool ready,connected=true; public string ending="";
+        public List<string> history=new List<string>();
+    }
+    [Serializable] public class GameState
+    {
+        public List<Player> players=new List<Player>();
+        public int revision,stage=1,round,turn,dice;
+        public bool started,finished,community;
+        public Card card; public int[] votes;
+        public List<string> feed=new List<string>();
+    }
+    // Only the authority owns this object; clients receive snapshots, never editable authority state.
+    public sealed class LifeGame
+    {
+        public readonly GameState State=new GameState();
+        readonly Random random;
+        static readonly int[] Starts={0,7,14,21,28,34};
+        static readonly int[] Ends={6,13,20,27,33,39};
+        public LifeGame(int seed=1) { random=new Random(seed); }
+        public Player Join(string id,string name,int goal)
+        {
+            if(State.started||State.players.Count>=4||State.players.Any(p=>p.id==id)) throw new InvalidOperationException("Room unavailable");
+            if(string.IsNullOrWhiteSpace(name)||name.Length>20||goal<0||goal>2) throw new ArgumentException("Invalid player");
+            var p=new Player{id=id,name=name,goal=goal};State.players.Add(p);State.revision++;return p;
+        }
+        public void Ready(string id) { if(State.started)return;State.players.Single(p=>p.id==id).ready=true;State.revision++; }
+        public void Start()
+        {
+            if(State.started||State.players.Count<2||State.players.Any(p=>!p.ready)) throw new InvalidOperationException("Need 2–4 ready players");
+            State.started=true;OpenCard();
+        }
+        void OpenCard()
+        {
+            var p=State.players[State.turn];
+            State.dice=State.round==0?random.Next(1,7):0;
+            p.position=State.round==0?Math.Min(Starts[State.stage-1]+State.dice,Ends[State.stage-1]):Ends[State.stage-1];
+            State.card=Catalog.For(State.stage,State.round,p,State.dice);State.revision++;
+        }
+        public bool Choose(string id,int revision,int index)
+        {
+            if(!State.started||State.finished||State.community||revision!=State.revision||State.players[State.turn].id!=id)return false;
+            var p=State.players[State.turn];var c=State.card;
+            if(index<0||index>=c.choices.Length||p.money+c.choices[index].money<0)return false;
+            Apply(p,c.choices[index]);p.history.Add(c.id+":"+index);
+            if(c.id=="B01")p.vacation=index;
+            if(c.id=="B02")p.route=index;
+            if(State.round==1&&State.stage>=3&&State.stage<=5&&index==0)p.aCount++;
+            Log(p.name+": "+c.title+" / "+c.choices[index].text);
+            State.turn++;
+            if(State.turn==State.players.Count)
+            {
+                State.turn=0;
+                if(State.round==0)State.round=1;
+                else if(State.stage==1||State.stage==3||State.stage==5)
+                {State.community=true;State.votes=Enumerable.Repeat(-1,State.players.Count).ToArray();State.card=Catalog.Community(State.stage);State.revision++;return true;}
+                else AdvanceStage();
+            }
+            if(!State.finished)OpenCard();return true;
+        }
+        public bool Vote(string id,int revision,int choice)
+        {
+            if(!State.community||revision!=State.revision||choice<0||choice>1)return false;
+            int i=State.players.FindIndex(p=>p.id==id);
+            if(i<0||(choice==0&&State.stage!=3&&State.players[i].money<5))return false;
+            State.votes[i]=choice;return true;
+        }
+        public void FinishCommunity()
+        {
+            if(!State.community)return;
+            int count=State.votes.Count(v=>v==0);
+            for(int i=0;i<State.players.Count;i++)
+            {
+                int v=State.votes[i]<0?1:State.votes[i];var p=State.players[i];
+                Apply(p,State.card.choices[v]);if(v==0&&count>=2)p.relations=Math.Min(100,p.relations+3);
+                p.history.Add(State.card.id+":"+v);
+            }
+            Log(State.card.title+": "+count+" participants");State.community=false;AdvanceStage();if(!State.finished)OpenCard();
+        }
+        void AdvanceStage()
+        {
+            if(State.stage==6)
+            {State.finished=true;foreach(var p in State.players)p.ending=Ending(p.route,p.aCount);State.revision++;return;}
+            State.stage++;State.round=0;
+        }
+        public void Timeout()
+        {
+            if(!State.started||State.finished)return;
+            if(State.community){FinishCommunity();return;}
+            Choose(State.players[State.turn].id,State.revision,State.card.id=="B01"?1:State.card.choices.Length-1);
+        }
+        public void Disconnect(string id) { var p=State.players.Find(x=>x.id==id);if(p!=null)p.connected=false; }
+        public void Log(string text) { State.feed.Add(text);if(State.feed.Count>30)State.feed.RemoveAt(0); }
+        static void Apply(Player p,Choice c)
+        {p.money+=c.money;p.knowledge=Clamp(p.knowledge+c.knowledge);p.health=Clamp(p.health+c.health);p.happiness=Clamp(p.happiness+c.happiness);p.relations=Clamp(p.relations+c.relations);}
+        static int Clamp(int x){return Math.Max(0,Math.Min(100,x));}
+        public static string Ending(int route,int a)
+        {
+            if(route<0||route>2||a<0||a>3)throw new ArgumentException("Incomplete route");
+            return new[]{"전문성을 쌓은 삶","일과 생활을 함께 지킨 삶","가게를 키운 삶","단골과 함께한 작은 가게","연구를 이어간 삶","배움을 현장으로 옮긴 삶"}[route*2+(a>=2?0:1)];
+        }
+        public static bool GoalMet(Player p)
+        {return p.goal==0?p.money>=90:p.goal==1?p.happiness>=70&&p.relations>=60:p.money>=40&&p.health>=60&&p.knowledge>=50&&p.happiness>=50&&p.relations>=50;}
+    }
+}
