@@ -31,7 +31,7 @@ namespace IFLife
             else {
                 GUILayout.Label("단계 "+s.stage+" / "+(s.round+1)+"라운드 / 주사위 "+s.dice);
                 GUILayout.Label(s.card.title);
-                bool allowed=s.community||s.players[s.turn].id==session.LocalId;
+                bool allowed=!session.ConnectionLost&&(s.community||s.players[s.turn].id==session.LocalId);
                 GUI.enabled=allowed;
                 if(!s.community){var owner=s.players[s.turn];foreach(int item in owner.items.ToArray())if(GUILayout.Button("아이템 사용: "+new[]{"교재","헬스","취미","모임 초대","생활비","비용 할인"}[item]))session.Command("item",item);}
                 for(int i=0;i<s.card.choices.Length;i++){
@@ -40,11 +40,13 @@ namespace IFLife
                 }
                 GUI.enabled=true;
                 if(s.community)for(int i=0;i<s.players.Count;i++)GUILayout.Label(s.players[i].name+" : "+(s.votes[i]<0?"선택 중":s.votes[i]==0?"참여":"쉬기"));
-                if(session.IsHost)GUILayout.Label("남은 시간 "+Mathf.CeilToInt(session.SecondsLeft));
+                GUILayout.Label("남은 시간 "+Mathf.CeilToInt(session.SecondsLeft));
             }
             GUILayout.BeginHorizontal();foreach(var emote in LifeSession.Emotes)if(GUILayout.Button(emote))session.Command("emote",0,emote);GUILayout.EndHorizontal();
             chat=GUILayout.TextField(chat,60);if(GUILayout.Button("채팅 보내기")){session.Command("chat",0,chat);chat="";}
             foreach(var entry in s.feed)GUILayout.Label(entry);
+            if(session.Snapshot.chat!=null)foreach(var entry in session.Snapshot.chat)GUILayout.Label(entry.name+": "+entry.text);
+            if(session.Snapshot.emotes!=null)foreach(var emote in session.Snapshot.emotes)GUILayout.Label(emote.playerId+": "+emote.text+" ("+Mathf.CeilToInt(emote.secondsLeft)+"초)");
             if(GUILayout.Button("연결 종료"))session.Close();
         }
     }

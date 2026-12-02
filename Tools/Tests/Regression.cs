@@ -45,12 +45,13 @@ static class Regression
         using(var server=new RoomTransport())using(var client=new RoomTransport()){
             server.Host(port);client.Connect("127.0.0.1",port);RoomTransport.Incoming incoming;string peer=null;
             var until=DateTime.UtcNow.AddSeconds(5);
-            while(DateTime.UtcNow<until&&peer==null){if(server.Inbox.TryDequeue(out incoming)&&incoming.text=="!connected")peer=incoming.peer;Thread.Sleep(5);}
+            while(DateTime.UtcNow<until&&peer==null){if(server.Inbox.TryDequeue(out incoming)&&incoming.kind==IncomingKind.Connected)peer=incoming.peer;Thread.Sleep(5);}
             Check(peer!=null,"TCP connects");server.Send(peer,"안녕");bool got=false;until=DateTime.UtcNow.AddSeconds(5);
             while(DateTime.UtcNow<until&&!got){if(client.Inbox.TryDequeue(out incoming))got=incoming.text=="안녕";Thread.Sleep(5);}Check(got,"UTF8 frame roundtrip");
             client.Send("server","choice");got=false;until=DateTime.UtcNow.AddSeconds(5);
             while(DateTime.UtcNow<until&&!got){if(server.Inbox.TryDequeue(out incoming))got=incoming.peer==peer&&incoming.text=="choice";Thread.Sleep(5);}Check(got,"server binds sender identity");
         }
+        NetworkIntegration.Run(catalog);
         Console.WriteLine("PASS "+checks+" checks; 24 complete matches; 6 endings; TCP roundtrip");
     }
 }

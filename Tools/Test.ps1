@@ -8,7 +8,7 @@ New-Item -ItemType Directory -Path $taskOutput | Out-Null
 $taskSources = @(Get-ChildItem (Join-Path $taskRoot 'Assets\IFLife\Core') -Filter '*.cs')
 $taskSources += Get-ChildItem (Join-Path $taskRoot 'Assets\IFLife\Network') -Filter '*.cs'
 $taskExecutable = Join-Path $taskOutput 'Regression.exe'
-& $taskMono $taskCompiler /nologo /r:System.Runtime.Serialization.dll "/out:$taskExecutable" @($taskSources.FullName) (Join-Path $PSScriptRoot 'Tests\Regression.cs')
+& $taskMono $taskCompiler /nologo /r:System.Runtime.Serialization.dll "/out:$taskExecutable" @($taskSources.FullName) @((Get-ChildItem (Join-Path $PSScriptRoot 'Tests') -Filter '*.cs').FullName)
 if ($LASTEXITCODE -ne 0) { throw 'Regression compilation failed.' }
 & $taskMono $taskExecutable (Join-Path $taskRoot 'Assets\IFLife\Resources\IFLife\Cards.json')
 if ($LASTEXITCODE -ne 0) { throw 'Regression tests failed.' }

@@ -43,7 +43,8 @@ namespace IFLife
         public Player Join(string id,string name,int goal)
         {
             if(State.started||State.players.Count>=4||State.players.Any(p=>p.id==id)) throw new InvalidOperationException("Room unavailable");
-            if(string.IsNullOrWhiteSpace(name)||name.Length>20||goal<0||goal>2) throw new ArgumentException("Invalid player");
+            name=(name??"").Trim();
+            if(string.IsNullOrWhiteSpace(id)||id.Length>64||string.IsNullOrWhiteSpace(name)||name.Length>20||name.Any(char.IsControl)||goal<0||goal>2) throw new ArgumentException("Invalid player");
             var p=new Player{id=id,name=name,goal=goal};State.players.Add(p);State.revision++;return p;
         }
         public void Ready(string id) { if(State.started)return;State.players.Single(p=>p.id==id).ready=true;State.revision++; }

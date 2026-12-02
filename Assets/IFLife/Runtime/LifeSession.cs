@@ -1,86 +1,90 @@
 using System;
-using System.Collections.Generic;
+using System.Security.Cryptography;
+using System.Text;
 using UnityEngine;
-
 namespace IFLife
 {
-    [Serializable] public class RoomMessage
-    {
-        public string kind,id,name,text;public int goal,revision,choice;public GameState state;
-    }
     public sealed class LifeSession : MonoBehaviour
     {
-        public GameState View {get;private set;}
+        public GameState View { get { return Snapshot==null?null:Snapshot.state; } }
+        public RoomMessage Snapshot {get;private set;}
         public string LocalId {get;private set;}="";
-        public string Status {get;private set;}="Not connected";
+        public string Status {get;private set;}="연결 안 됨";
         public bool IsHost {get;private set;}
+        public bool ConnectionLost {get;private set;}
         public float SecondsLeft {get{return Mathf.Max(0,deadline-Time.realtimeSinceStartup);}}
-        RoomTransport transport;LifeGame game;float deadline,nextBroadcast;string timedPhase="";
-        string pendingName;int pendingGoal;
-        readonly Dictionary<string,float> socialTimes=new Dictionary<string,float>();
+        public static readonly string[] Emotes=RoomAuthority.Emotes;
+        RoomTransport transport;RoomAuthority authority;
+        float deadline,nextBroadcast;string pendingName,version,roomId;int pendingGoal;
+        static Catalog LoadCatalog(out string version)
+        {
+            var asset=Resources.Load<TextAsset>("IFLife/Cards");
+            if(asset==null)throw new InvalidOperationException("IFLife/Cards.json is missing.");
+            string text=asset.text.Replace("\r\n","\n");
+            using(var hash=SHA256.Create())version=BitConverter.ToString(hash.ComputeHash(Encoding.UTF8.GetBytes(text))).Replace("-","");
+            return new Catalog(JsonUtility.FromJson<CatalogData>(text));
+        }
         public void Host(string name,int goal,int port)
         {
-            Close();var content=Resources.Load<TextAsset>("IFLife/Cards");
-            if(content==null)throw new InvalidOperationException("IFLife/Cards.json is missing.");
-            game=new LifeGame(new Catalog(JsonUtility.FromJson<CatalogData>(content.text)),Environment.TickCount);game.Join("host",name,goal);LocalId="host";
-            transport=new RoomTransport();transport.Host(port);IsHost=true;View=game.State;Status="Hosting on "+port;
+            Close();var catalog=LoadCatalog(out version);
+            authority=new RoomAuthority(catalog,version,()=>Time.realtimeSinceStartup,name,goal,Environment.TickCount);
+            transport=new RoomTransport();
+            try{transport.Host(port);}catch{Close();throw;}
+            IsHost=true;LocalId="host";roomId=authority.RoomId;
+            authority.Reply=(peer,message)=>{if(peer=="host")Status=message.text;else transport.Send(peer,JsonUtility.ToJson(message));};
+            Snapshot=authority.Snapshot();Status="방 생성 완료 / TCP "+port;
         }
         public void Join(string address,int port,string name,int goal)
-        {Close();pendingName=name;pendingGoal=goal;transport=new RoomTransport();transport.Connect(address,port);Status="Connecting";}
+        {
+            Close();LoadCatalog(out version);pendingName=name;pendingGoal=goal;
+            transport=new RoomTransport();transport.Connect(address,port);Status="접속 중";
+        }
         public void Command(string kind,int choice=0,string text="")
         {
-            var m=new RoomMessage{kind=kind,choice=choice,text=text,revision=View==null?0:View.revision};
-            if(IsHost)Handle("host",m);else if(transport!=null)transport.Send("server",JsonUtility.ToJson(m));
+            if(transport==null||ConnectionLost)return;
+            var message=new RoomMessage{kind=kind,choice=choice,text=text,revision=View==null?0:View.revision,protocol=RoomAuthority.Protocol,roomId=roomId};
+            if(IsHost)authority.Handle("host",message);else transport.Send("server",JsonUtility.ToJson(message));
         }
-        void Update()
+        void Update(){Pump();}
+        public void Pump()
         {
             if(transport==null)return;
-            RoomTransport.Incoming incoming;int processed=0;
-            while(processed++<64&&transport.Inbox.TryDequeue(out incoming))
-            {
-                if(incoming.text=="!connected"){transport.Send(incoming.peer,JsonUtility.ToJson(new RoomMessage{kind="welcome",id=incoming.peer}));continue;}
-                if(incoming.text.StartsWith("!")){
-                    if(IsHost)game.Disconnect(incoming.peer);else {Status=incoming.text;LocalId="";}
+            RoomTransport.Incoming incoming;int count=0;
+            while(count++<64&&transport.Inbox.TryDequeue(out incoming)){
+                if(incoming.kind==IncomingKind.Connected){authority.Connected(incoming.peer);continue;}
+                if(incoming.kind!=IncomingKind.Message){
+                    if(IsHost)authority.Disconnected(incoming.peer);
+                    else {Status=incoming.kind==IncomingKind.Error?incoming.text:"호스트와 연결이 종료됐습니다.";ConnectionLost=true;transport.Dispose();transport=null;return;}
                     continue;
                 }
                 try{
-                    var m=JsonUtility.FromJson<RoomMessage>(incoming.text);if(m==null)continue;
-                    if(IsHost)Handle(incoming.peer,m);
-                    else if(m.kind=="welcome"){
-                        LocalId=m.id;transport.Send("server",JsonUtility.ToJson(new RoomMessage{kind="join",name=pendingName,goal=pendingGoal}));
-                    }else if(m.kind=="state"){View=m.state;Status="Connected";}
-                }catch(Exception e){Status="Rejected message: "+e.GetType().Name;}
-            }
-            if(IsHost&&game.State.started&&!game.State.finished)
-            {
-                string phase=game.State.stage+":"+game.State.round+":"+game.State.turn+":"+game.State.community;
-                if(phase!=timedPhase){timedPhase=phase;deadline=Time.realtimeSinceStartup+(game.State.community?15:20);}
-                var p=game.State.players[game.State.turn];
-                if(Time.realtimeSinceStartup>=deadline||(!game.State.community&&!p.connected))game.Timeout();
-            }
-            if(IsHost){View=game.State;if(Time.realtimeSinceStartup>=nextBroadcast){nextBroadcast=Time.realtimeSinceStartup+0.1f;transport.Broadcast(JsonUtility.ToJson(new RoomMessage{kind="state",state=View}));}}
-        }
-        void Handle(string peer,RoomMessage m)
-        {
-            try{
-                if(m.kind=="join"){game.Join(peer,m.name,m.goal);return;}
-                var p=game.State.players.Find(x=>x.id==peer);if(p==null||!p.connected)return;
-                switch(m.kind){
-                    case "ready":game.Ready(peer);break;
-                    case "start":if(peer=="host")game.Start();break;
-                    case "choose":game.Choose(peer,m.revision,m.choice);break;
-                    case "vote":game.Vote(peer,m.revision,m.choice);break;
-                    case "item":game.UseItem(peer,m.revision,m.choice);break;
-                    case "chat":case "emote":
-                        if(string.IsNullOrWhiteSpace(m.text)||m.text.Length>60)return;
-                        if(m.kind=="emote"&&Array.IndexOf(Emotes,m.text)<0)return;
-                        float previous;if(socialTimes.TryGetValue(peer,out previous)&&Time.realtimeSinceStartup-previous<2)return;
-                        socialTimes[peer]=Time.realtimeSinceStartup;game.Log(p.name+": "+m.text);break;
+                    var message=JsonUtility.FromJson<RoomMessage>(incoming.text);if(message==null)continue;
+                    if(IsHost)authority.Handle(incoming.peer,message);
+                    else if(message.kind=="welcome"){
+                        if(message.protocol!=RoomAuthority.Protocol||message.contentVersion!=version)throw new InvalidOperationException("호스트와 프로그램/사건 데이터 버전이 다릅니다.");
+                        LocalId=message.id;roomId=message.roomId;
+                        transport.Send("server",JsonUtility.ToJson(new RoomMessage{kind="join",name=pendingName,goal=pendingGoal,protocol=RoomAuthority.Protocol,roomId=roomId,contentVersion=version}));
+                    }else if(message.kind=="state"&&message.protocol==RoomAuthority.Protocol&&message.roomId==roomId){
+                        Snapshot=message;deadline=Time.realtimeSinceStartup+message.secondsLeft;Status="연결됨";
+                    }else if(message.kind=="error")Status=message.text;
+                }catch(Exception e){
+                    Status="메시지 처리 오류: "+e.Message;
+                    if(!IsHost){ConnectionLost=true;transport.Dispose();transport=null;return;}
                 }
-            }catch(Exception e){Status=e.Message;}
+            }
+            if(!IsHost)return;
+            foreach(var peer in authority.ExpiredHandshakes()){transport.Disconnect(peer);authority.Disconnected(peer);}
+            authority.Tick();Snapshot=authority.Snapshot();deadline=Time.realtimeSinceStartup+Snapshot.secondsLeft;
+            if(Time.realtimeSinceStartup>=nextBroadcast){
+                nextBroadcast=Time.realtimeSinceStartup+0.1f;string frame=JsonUtility.ToJson(Snapshot);
+                foreach(var player in View.players)if(player.id!="host"&&player.connected)transport.Send(player.id,frame);
+            }
         }
-        public static readonly string[] Emotes={"박수","축하","응원","놀람","슬픔","고민"};
-        public void Close(){if(transport!=null)transport.Dispose();transport=null;game=null;View=null;IsHost=false;LocalId="";timedPhase="";socialTimes.Clear();}
+        public void Close()
+        {
+            if(transport!=null)transport.Dispose();transport=null;authority=null;Snapshot=null;
+            IsHost=false;ConnectionLost=false;LocalId="";roomId="";deadline=0;nextBroadcast=0;Status="연결 안 됨";
+        }
         void OnDestroy(){Close();}
     }
 }
