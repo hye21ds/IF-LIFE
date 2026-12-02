@@ -27,7 +27,17 @@
     "terminal.integrated.cwd": "${workspaceFolder}",
     "git.defaultBranchName": "main",
     "editor.wordWrap": "on",
-    "git.openRepositoryInParentFolders": "never"
+    "git.openRepositoryInParentFolders": "never",
+    "terminal.integrated.profiles.windows": {
+      "IF LIFE PowerShell": {
+        "path": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+        "args": [
+          "-NoLogo",
+          "-NoProfile"
+        ]
+      }
+    },
+    "terminal.integrated.defaultProfile.windows": "IF LIFE PowerShell"
   },
   "extensions": {
     "recommendations": [
