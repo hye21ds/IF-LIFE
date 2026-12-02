@@ -8,26 +8,6 @@ using UnityEngine;
 namespace IFLife {
 // 메인, 로비, 안내와 설정 화면
 public partial class IFLifeApp {
-    void MainScreen(){
-        Backdrop(.26f);Frame(new Rect(35,30,565,803));Fill(new Rect(52,47,531,769),new Color(.02f,.035f,.065f,.4f));
-        Txt(new Rect(85,72,465,40),"CHOOSE · EXPERIENCE · LOOK BACK",15,gold,false,TextAnchor.MiddleCenter);Brand(new Rect(65,119,505,115));Rule(115,250,405);
-        Txt(new Rect(85,280,465,108),"당신의 선택이\n하나의 인생이 됩니다",32,cream,true,TextAnchor.MiddleCenter);
-        Txt(new Rect(102,414,430,80),"첫 여름방학부터 은퇴 이후까지.\n같은 도시에서, 서로 다른 이야기를 만들어보세요.",17,faint,false,TextAnchor.MiddleCenter);
-        for(int i=0;i<3;i++){float x=84+i*163;Frame(new Rect(x,531,148,104));Txt(new Rect(x,541,148,39),new[]{"40","3","6"}[i],30,gold,true,TextAnchor.MiddleCenter,true);Txt(new Rect(x,586,148,28),new[]{"인생의 칸","진로의 갈림길","대표 엔딩"}[i],15,cream,false,TextAnchor.MiddleCenter);}
-        if(Button(new Rect(95,680,445,58),"지난 인생 기록 보기")){showRecords=true;ReadRecords();}
-        if(Button(new Rect(95,750,216,45),"게임 안내"))helpOpen=true;if(Button(new Rect(324,750,216,45),"설정"))settings=true;
-        Frame(new Rect(986,66,570,746),true);Txt(new Rect(1027,97,490,50),"우리의 다음 이야기",31,ink,true,TextAnchor.MiddleCenter);Rule(1030,163,480);
-        Txt(new Rect(1035,185,470,25),"플레이어 이름",16,muted,true);playerName=GUI.TextField(new Rect(1030,219,482,48),playerName,12,uiInput);
-        Txt(new Rect(1035,287,470,27),"함께할 캐릭터",16,muted,true);
-        for(int i=0;i<4;i++){float x=1031+i*123;Medallion(x+53,352,32,i);if(Button(new Rect(x,397,112,40),(previewAvatar==i?"✓ ":"")+avatarNames[i],previewAvatar==i))previewAvatar=i;}
-        if(Button(new Rect(1030,466,482,63),"한 PC에서 함께 시작하기  →",true)){SetupLocal();game.s.players[0].name=string.IsNullOrWhiteSpace(playerName)?"혜나":playerName;game.s.players[0].avatar=previewAvatar;}
-        if(Button(new Rect(1030,545,482,52),"친구들과 LAN 방 만들기"))Host();
-        Txt(new Rect(1036,620,470,27),"친구의 방 주소 · 같은 네트워크",15,muted);address=GUI.TextField(new Rect(1030,656,319,47),address,64,uiInput);if(Button(new Rect(1361,656,151,47),"방 참가"))Join();
-        Txt(new Rect(1035,728,472,48),"2~4인 보드게임 · 개인 사건 12회 · 공동 활동 3회",14,muted,false,TextAnchor.MiddleCenter);
-        if(auth!=null&&(auth.SignedIn||isGuest)&&Button(new Rect(1230,820,280,38),"로그아웃",false,!authBusy))StartCoroutine(LogoutAccount());
-        Txt(new Rect(640,822,550,32),"IF LIFE  /  우리만의 인생 보드게임",15,cream,false,TextAnchor.MiddleRight);
-    }
-
     void LobbyScreen(){
         Backdrop(.57f);TopBar();Txt(new Rect(200,114,1200,55),"같은 도시, 서로 다른 시작",34,cream,true,TextAnchor.MiddleCenter);Txt(new Rect(200,179,1200,30),"캐릭터와 인생 목표를 선택하고 준비해주세요. 모두 같은 능력치로 시작합니다.",18,faint,false,TextAnchor.MiddleCenter);Rule(420,229,760);
         for(int i=0;i<4;i++){
@@ -39,7 +19,7 @@ public partial class IFLifeApp {
             if(Button(new Rect(x+33,562,294,48),"목표 · "+LifeGame.Goals[p.goal],false,editable))Send("goal",(p.goal+1)%3,player:i);
             if(Button(new Rect(x+33,637,294,46),p.ready?"✓  준비 완료":"준비하기",p.ready,editable))Send("ready",player:i);
         }
-        Txt(new Rect(75,755,930,50),network?"방 주소  "+(client?address:LocalIP())+"  ·  TCP 24740":"로컬 플레이 · 각자의 차례에 번갈아 선택합니다.",18,cream);
+        Txt(new Rect(75,755,930,50),network?"방 주소  "+(client?address:LocalIP())+"  ·  방 코드 "+RoomCodeForAddress(client?address:LocalIP())+" · 같은 Wi-Fi/LAN":"로컬 플레이 · 각자의 차례에 번갈아 선택합니다.",18,cream);
         if(Button(new Rect(1085,751,455,66),client?"방장의 시작을 기다리는 중":"우리의 인생 시작하기  →",true,!client&&game.s.players.Count>=2&&game.s.players.All(p=>p.ready)))StartGame();
     }
 

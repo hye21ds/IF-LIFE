@@ -29,6 +29,11 @@ public static class LoginSetup {
         Require(AccountIdentity.Address("한글아이디")!=AccountIdentity.Address("다른아이디"),"distinct account aliases");
         Require(AccountIdentity.Credential(" PLAYER_123 ","1234")=="iflife1:30fafd4dfeddbc1a7c3f1c2567baf1e5f5cdf8e1d85454066f317d28af0402be","versioned credential test vector");
         Require(AccountIdentity.Credential("player_123","1234")!=AccountIdentity.Credential("player_123","1235"),"wrong password distinct credential");
+        string roomAddress;
+        Require(IFLifeApp.RoomCodeForAddress("192.168.0.25")=="IF-C0A80019","room code generation");
+        Require(IFLifeApp.TryRoomAddress("if-c0a80019",out roomAddress)&&roomAddress=="192.168.0.25","room code decoding");
+        Require(!IFLifeApp.TryRoomAddress("IF-invalid",out roomAddress),"bad room code rejected");
+        Require(Resources.Load<Texture2D>("MainMenu/lobby-reference")!=null,"reference lobby art imported");
         ProjectSetup.Tests();
         Directory.CreateDirectory("Logs");File.WriteAllText("Logs/login-validation.txt","PASS: input validation, HTTPS/config checks, session parsing/clear, imported art/config, existing game regression checks. Live Supabase signup/login/recovery require configured server and email inbox; not tested here.");
         Debug.Log("IF LIFE LOGIN CHECKS PASSED");
