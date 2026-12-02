@@ -13,7 +13,7 @@ namespace IFLife {
         public bool NeedsRefresh { get { return SignedIn && Time.realtimeSinceStartup >= expiresAt - 60; } }
         public OnlineAuthClient(AuthConfig config) { this.config = config; }
         public static bool ValidEmail(string email) { try { var a = new System.Net.Mail.MailAddress(email); return a.Address == email && email.IndexOf('@') > 0 && email.Length <= 254; } catch { return false; } }
-        public static string ValidatePassword(string password) { return password == null || password.Length < 8 ? "비밀번호는 8자 이상 입력해주세요." : password.Length > 128 ? "비밀번호는 128자 이하로 입력해주세요." : ""; }
+        public static string ValidatePassword(string password) { return password == null || password.Length < 4 ? "비밀번호는 4자 이상 입력해주세요." : password.Length > 128 ? "비밀번호는 128자 이하로 입력해주세요." : ""; }
         public IEnumerator Request(string path, string method, AuthBody body, bool authorized, Action<AuthResult> done) {
             if (!config.Ready) { done(new AuthResult { message = "온라인 계정 서버 연결 준비 중입니다. 서버 설정 후 이용할 수 있습니다." }); yield break; }
             using (var req = new UnityWebRequest(config.projectUrl.TrimEnd('/') + "/auth/v1/" + path, method)) {
@@ -40,7 +40,7 @@ namespace IFLife {
                 case "invalid_credentials": return "아이디 또는 비밀번호가 올바르지 않습니다.";
                 case "email_not_confirmed": return "아이디 가입 서버 설정을 확인해주세요.";
                 case "user_already_exists": case "email_exists": return "이미 사용 중인 아이디입니다. 다른 아이디를 입력해주세요.";
-                case "weak_password": return "더 안전한 비밀번호를 입력해주세요. (8자 이상)";
+                case "weak_password": return "더 안전한 비밀번호를 입력해주세요. (4자 이상)";
                 case "otp_expired": return "인증번호가 올바르지 않거나 만료됐습니다. 다시 요청해주세요.";
                 case "over_email_send_rate_limit": return "메일 발송 제한에 도달했습니다. 잠시 후 다시 시도해주세요.";
                 case "same_password": return "기존 비밀번호와 다른 비밀번호를 입력해주세요.";
