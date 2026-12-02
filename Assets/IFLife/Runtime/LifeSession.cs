@@ -15,7 +15,7 @@ namespace IFLife
         public string Status {get;private set;}="Not connected";
         public bool IsHost {get;private set;}
         public float SecondsLeft {get{return Mathf.Max(0,deadline-Time.realtimeSinceStartup);}}
-        RoomTransport transport;LifeGame game;float deadline,nextBroadcast;int lastRevision=-1;
+        RoomTransport transport;LifeGame game;float deadline,nextBroadcast;string timedPhase="";
         string pendingName;int pendingGoal;
         readonly Dictionary<string,float> socialTimes=new Dictionary<string,float>();
         public void Host(string name,int goal,int port)
@@ -51,7 +51,8 @@ namespace IFLife
             }
             if(IsHost&&game.State.started&&!game.State.finished)
             {
-                if(game.State.revision!=lastRevision){lastRevision=game.State.revision;deadline=Time.realtimeSinceStartup+(game.State.community?15:20);}
+                string phase=game.State.stage+":"+game.State.round+":"+game.State.turn+":"+game.State.community;
+                if(phase!=timedPhase){timedPhase=phase;deadline=Time.realtimeSinceStartup+(game.State.community?15:20);}
                 var p=game.State.players[game.State.turn];
                 if(Time.realtimeSinceStartup>=deadline||(!game.State.community&&!p.connected))game.Timeout();
             }
@@ -67,6 +68,7 @@ namespace IFLife
                     case "start":if(peer=="host")game.Start();break;
                     case "choose":game.Choose(peer,m.revision,m.choice);break;
                     case "vote":game.Vote(peer,m.revision,m.choice);break;
+                    case "item":game.UseItem(peer,m.revision,m.choice);break;
                     case "chat":case "emote":
                         if(string.IsNullOrWhiteSpace(m.text)||m.text.Length>60)return;
                         if(m.kind=="emote"&&Array.IndexOf(Emotes,m.text)<0)return;
@@ -76,7 +78,7 @@ namespace IFLife
             }catch(Exception e){Status=e.Message;}
         }
         public static readonly string[] Emotes={"박수","축하","응원","놀람","슬픔","고민"};
-        public void Close(){if(transport!=null)transport.Dispose();transport=null;game=null;View=null;IsHost=false;LocalId="";lastRevision=-1;socialTimes.Clear();}
+        public void Close(){if(transport!=null)transport.Dispose();transport=null;game=null;View=null;IsHost=false;LocalId="";timedPhase="";socialTimes.Clear();}
         void OnDestroy(){Close();}
     }
 }

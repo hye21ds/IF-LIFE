@@ -27,7 +27,7 @@ namespace IFLife
     {
         public List<Player> players=new List<Player>();
         public int revision,stage=1,round,turn,dice;
-        public bool started,finished,community;
+        public bool started,finished,community,itemUsed,discount;
         public Card card; public int[] votes;
         public List<string> feed=new List<string>();
     }
@@ -53,6 +53,7 @@ namespace IFLife
         }
         void OpenCard()
         {
+            State.itemUsed=false;State.discount=false;
             var p=State.players[State.turn];
             State.dice=State.round==0?random.Next(1,7):0;
             p.position=State.round==0?Math.Min(Starts[State.stage-1]+State.dice,Ends[State.stage-1]):Ends[State.stage-1];
@@ -62,8 +63,12 @@ namespace IFLife
         {
             if(!State.started||State.finished||State.community||revision!=State.revision||State.players[State.turn].id!=id)return false;
             var p=State.players[State.turn];var c=State.card;
-            if(index<0||index>=c.choices.Length||p.money+c.choices[index].money<0)return false;
-            Apply(p,c.choices[index]);p.history.Add(c.id+":"+index);
+            if(index<0||index>=c.choices.Length)return false;
+            var selected=c.choices[index];int reduction=State.discount&&selected.money<0?Math.Min(5,-selected.money):0;
+            if(p.money+selected.money+reduction<0)return false;
+            Apply(p,selected);p.money+=reduction;
+            if(reduction>0)p.items.Remove(5);
+            p.history.Add(c.id+":"+index);
             if(index==0&&c.id=="G03")Grant(p,4);
             if(index==0&&c.id=="G11")Grant(p,5);
             if(c.id=="B01")p.vacation=index;
@@ -112,6 +117,14 @@ namespace IFLife
             if(!State.started||State.finished)return;
             if(State.community){FinishCommunity();return;}
             Choose(State.players[State.turn].id,State.revision,State.card.id=="B01"?1:State.card.choices.Length-1);
+        }
+        public bool UseItem(string id,int revision,int item)
+        {
+            if(!State.started||State.finished||State.community||State.itemUsed||State.discount||revision!=State.revision)return false;
+            var p=State.players[State.turn];if(p.id!=id||!p.items.Contains(item)||item<0||item>5)return false;
+            if(item==5){State.discount=true;State.revision++;return true;}
+            var effects=new[]{new Choice("교재",0,10),new Choice("헬스",0,0,10),new Choice("취미",0,0,0,10),new Choice("모임",0,0,0,0,10),new Choice("생활비",10)};
+            Apply(p,effects[item]);p.items.Remove(item);State.itemUsed=true;State.revision++;return true;
         }
         public void Disconnect(string id) { var p=State.players.Find(x=>x.id==id);if(p!=null){if(!State.started)State.players.Remove(p);else p.connected=false;State.revision++;} }
         // Full inventory keeps existing items; new reward is declined. Selection UI can replace this policy later.

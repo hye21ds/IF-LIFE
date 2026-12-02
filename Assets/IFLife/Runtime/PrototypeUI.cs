@@ -33,6 +33,7 @@ namespace IFLife
                 GUILayout.Label(s.card.title);
                 bool allowed=s.community||s.players[s.turn].id==session.LocalId;
                 GUI.enabled=allowed;
+                if(!s.community){var owner=s.players[s.turn];foreach(int item in owner.items.ToArray())if(GUILayout.Button("아이템 사용: "+new[]{"교재","헬스","취미","모임 초대","생활비","비용 할인"}[item]))session.Command("item",item);}
                 for(int i=0;i<s.card.choices.Length;i++){
                     var c=s.card.choices[i];
                     if(GUILayout.Button(c.text+" | 돈 "+c.money+" 지식 "+c.knowledge+" 건강 "+c.health+" 행복 "+c.happiness+" 관계 "+c.relations))session.Command(s.community?"vote":"choose",i);

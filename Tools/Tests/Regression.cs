@@ -1,0 +1,50 @@
+using System;
+using System.Linq;
+using System.Net;
+using System.Net.Sockets;
+using System.Threading;
+using IFLife;
+static class Regression
+{
+    static int checks;
+    static void Check(bool condition,string message){checks++;if(!condition)throw new Exception(message);}
+    static void Main()
+    {
+        Check(Catalog.Major.Length+Catalog.General.Length+3==30,"card count");
+        Check(Catalog.Major.Sum(x=>x.choices.Length)+Catalog.General.Sum(x=>x.choices.Length)+6==62,"choice count");
+        var endings=new System.Collections.Generic.HashSet<string>();
+        for(int route=0;route<3;route++)for(int pattern=0;pattern<8;pattern++){
+            var g=new LifeGame(7);g.Join("a","A",0);g.Join("b","B",1);g.Ready("a");g.Ready("b");g.Start();
+            Check(!g.Choose("b",g.State.revision,0),"out-of-turn rejected");
+            Check(!g.Choose("a",g.State.revision-1,0),"stale request rejected");
+            int guard=0;
+            while(!g.State.finished&&guard++<200){
+                var s=g.State;if(s.community){g.Vote("a",s.revision,0);g.FinishCommunity();continue;}
+                string id=s.players[s.turn].id;int revision=s.revision;
+                int choice=s.card.id=="B01"?1:s.card.id=="B02"?route:s.round==1&&s.stage>=3&&s.stage<=5?(pattern>>(s.stage-3))&1:s.card.choices.Length-1;
+                Check(g.Choose(id,revision,choice),"legal choice accepted");
+                Check(!g.Choose(id,revision,choice),"duplicate request rejected");
+            }
+            Check(g.State.finished,"complete match");
+            foreach(var p in g.State.players){Check(p.history.Count==15,"equal opportunities");Check(p.history.Count(x=>x.StartsWith("G05:"))==1,"guaranteed callback");Check(p.position==39,"goal position");endings.Add(p.ending);}
+        }
+        Check(endings.Count==6,"all six endings reachable");
+        var timeout=new LifeGame();timeout.Join("a","A",0);timeout.Join("b","B",0);timeout.Ready("a");timeout.Ready("b");timeout.Start();
+        for(int i=0;i<100&&!timeout.State.finished;i++)timeout.Timeout();Check(timeout.State.finished,"AFK match completes");
+        var itemGame=new LifeGame();itemGame.Join("a","A",0);itemGame.Join("b","B",0);itemGame.Ready("a");itemGame.Ready("b");itemGame.Start();
+        itemGame.State.players[0].items.Clear();itemGame.State.players[0].items.AddRange(new[]{0,1});
+        int old=itemGame.State.revision;Check(itemGame.UseItem("a",old,0),"use item");Check(!itemGame.UseItem("a",itemGame.State.revision,1),"one item per turn");Check(!itemGame.Choose("a",old,0),"item invalidates stale input");
+        // Exercise real TCP framing, UTF-8, roundtrip and cleanup on an ephemeral port.
+        var reservation=new TcpListener(IPAddress.Loopback,0);reservation.Start();int port=((IPEndPoint)reservation.LocalEndpoint).Port;reservation.Stop();
+        using(var server=new RoomTransport())using(var client=new RoomTransport()){
+            server.Host(port);client.Connect("127.0.0.1",port);RoomTransport.Incoming incoming;string peer=null;
+            var until=DateTime.UtcNow.AddSeconds(5);
+            while(DateTime.UtcNow<until&&peer==null){if(server.Inbox.TryDequeue(out incoming)&&incoming.text=="!connected")peer=incoming.peer;Thread.Sleep(5);}
+            Check(peer!=null,"TCP connects");server.Send(peer,"안녕");bool got=false;until=DateTime.UtcNow.AddSeconds(5);
+            while(DateTime.UtcNow<until&&!got){if(client.Inbox.TryDequeue(out incoming))got=incoming.text=="안녕";Thread.Sleep(5);}Check(got,"UTF8 frame roundtrip");
+            client.Send("server","choice");got=false;until=DateTime.UtcNow.AddSeconds(5);
+            while(DateTime.UtcNow<until&&!got){if(server.Inbox.TryDequeue(out incoming))got=incoming.peer==peer&&incoming.text=="choice";Thread.Sleep(5);}Check(got,"server binds sender identity");
+        }
+        Console.WriteLine("PASS "+checks+" checks; 24 complete matches; 6 endings; TCP roundtrip");
+    }
+}
