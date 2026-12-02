@@ -16,7 +16,7 @@ public partial class IFLifeApp {
         if(s.phase=="social"){SocialScreen(x,w);return;}
         if(s.phase=="reward"){RewardScreen(x,w);return;}
         if(s.phase=="roll"){
-            Txt(new Rect(x,249,w,52),"어떤 하루가 기다릴까요?",25,ink,true,TextAnchor.MiddleCenter);Txt(new Rect(x+8,315,w-16,72),"주사위를 굴려 도시를 걸어보세요.\n도착한 칸에서 새로운 선택을 만납니다.",17,muted,false,TextAnchor.MiddleCenter);Dice(new Rect(x+130,410,98,98),s.dice==0?5:s.dice);
+            Txt(new Rect(x,249,w,52),"어떤 하루가 기다릴까요?",25,ink,true,TextAnchor.MiddleCenter);Txt(new Rect(x+8,315,w-16,72),"주사위를 굴려 도시를 걸어보세요.\n도착한 칸에서 새로운 선택을 만납니다.",17,muted,false,TextAnchor.MiddleCenter);GoldDice(new Rect(x+74,389,210,158));
             if(Button(new Rect(x,546,w,59),MyTurn?"주사위 굴리기  →":"친구의 차례를 기다리는 중",true,MyTurn))Send("roll");
             Stats(game.s.players[FocusPlayer],new Rect(x+2,635,w-4,78));
             Txt(new Rect(x+2,743,w-4,38),LifeGame.Goals[game.s.players[FocusPlayer].goal]+"을 향한 여정",15,muted,false,TextAnchor.MiddleCenter);return;

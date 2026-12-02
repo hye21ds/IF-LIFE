@@ -22,11 +22,12 @@ public partial class IFLifeApp : MonoBehaviour {
     void SetupLocal(){net?.Dispose();net=null;network=false;client=false;me=0;game.s=new Session();for(int i=0;i<2;i++){game.Add(names[i],i,i);game.s.players[i].ready=true;}started=true;saved=false;notice="한 PC에서 현재 차례의 플레이어가 번갈아 선택합니다.";}
     void StartGame(){if(!network){for(int i=0;i<game.s.players.Count;i++){var p=game.s.players[i];if(string.IsNullOrWhiteSpace(p.name))p.name="플레이어 "+(i+1);while(game.s.players.Take(i).Any(q=>q.name==p.name))p.name+="2";}}if(game.Start()){saved=false;notice="";}}
     void Update(){
+        ObserveDiceRoll();
         if(auth!=null&&auth.NeedsRefresh&&!authBusy)StartCoroutine(RefreshAccount());
         if(LoginRequired)return;
         foreach(var p in game.s.players)p.reactionUntil=Math.Max(0,p.reactionUntil-Time.unscaledDeltaTime);
         if(net!=null){while(net.inbox.TryDequeue(out var incoming))Receive(incoming);}
-        if(!client){if(!qaMode)game.Tick(Time.unscaledDeltaTime);if(network){sync+=Time.unscaledDeltaTime;if(sync>.2f){sync=0;net.Broadcast(JsonUtility.ToJson(new Packet{type="state",state=game.s}));}}}
+        if(!client){if(!qaMode&&!DiceVisible)game.Tick(Time.unscaledDeltaTime);if(network){sync+=Time.unscaledDeltaTime;if(sync>.2f){sync=0;net.Broadcast(JsonUtility.ToJson(new Packet{type="state",state=game.s}));}}}
         if(game.s.phase=="ending"&&!saved&&!qaMode){saved=true;try{Directory.CreateDirectory(RecordsPath);var record=JsonUtility.FromJson<Session>(JsonUtility.ToJson(game.s));record.chat.Clear();File.WriteAllText(Path.Combine(RecordsPath,DateTime.Now.ToString("yyyyMMdd-HHmmss")+".json"),JsonUtility.ToJson(record,true));notice="이번 인생의 기록을 저장했습니다.";}catch(Exception e){notice="기록 저장 실패: "+e.Message;}}
     }
     public static string RecordsPath {get{return Path.Combine(Application.persistentDataPath,"Records");}}

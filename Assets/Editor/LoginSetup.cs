@@ -35,6 +35,15 @@ public static class LoginSetup {
         Require(!IFLifeApp.TryRoomAddress("IF-invalid",out roomAddress),"bad room code rejected");
         Require(Resources.Load<Texture2D>("MainMenu/lobby-reference")!=null,"reference lobby art imported");
         Require(Resources.Load<Texture2D>("Rules/rules-overview")!=null,"rules overview and icons imported");
+        Require(Resources.Load<Texture2D>("Dice/dice-gold")!=null,"gold dice image imported");
+        Require(Mathf.Abs(IFLifeApp.DiceSpinAngle(0))<.001f && Mathf.Abs(IFLifeApp.DiceSpinAngle(1)-1080)<.001f,"dice spin settles at full turns");
+        Require(Mathf.Abs(IFLifeApp.DiceBounce(1))<.001f,"dice bounce settles");
+        var diceContent=JsonUtility.FromJson<Content>(Resources.Load<TextAsset>("Cards/events").text);
+        for(int face=1;face<=6;face++){
+            var g=new LifeGame(diceContent);g.Add("A",0,0);g.Add("B",1,1);foreach(var player in g.s.players)player.ready=true;g.Start();g.Roll(face);
+            Require(g.s.dice==face&&g.Current.position==face&&g.s.phase=="choice","dice result controls movement and event");
+            g.Roll(7-face);Require(g.s.dice==face&&g.Current.position==face,"duplicate roll ignored");
+        }
         ProjectSetup.Tests();
         Directory.CreateDirectory("Logs");File.WriteAllText("Logs/login-validation.txt","PASS: input validation, HTTPS/config checks, session parsing/clear, imported art/config, existing game regression checks. Live Supabase signup/login/recovery require configured server and email inbox; not tested here.");
         Debug.Log("IF LIFE LOGIN CHECKS PASSED");
