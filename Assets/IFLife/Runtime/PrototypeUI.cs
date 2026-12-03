@@ -25,7 +25,7 @@ namespace IFLife
         };
 
         LifeSession session;
-        Action pendingCommand;
+        Action pendingAction;
         string playerName = "Player", address = "127.0.0.1", chat = "", error = "", inspectedId = "";
         string displayedRoom, previousActivity;
         int goal, avatar, displayedStage, activityStage;
@@ -100,10 +100,10 @@ namespace IFLife
                 GUILayout.EndArea();
                 GUI.skin.font = previousFont;
             }
-            // Apply host commands after drawing so this GUI pass sees one consistent snapshot.
-            var command = pendingCommand;
-            pendingCommand = null;
-            command?.Invoke();
+            // Apply input after drawing so this GUI pass keeps the same layout and snapshot.
+            var action = pendingAction;
+            pendingAction = null;
+            action?.Invoke();
         }
 
         void EnsureStyles()
@@ -185,8 +185,11 @@ namespace IFLife
             DrawSocial(state);
             if (GUILayout.Button("연결 종료"))
             {
-                session.Close();
-                inspectedId = "";
+                pendingAction = () =>
+                {
+                    session.Close();
+                    inspectedId = "";
+                };
             }
         }
 
@@ -255,7 +258,9 @@ namespace IFLife
                     GUI.Label(new Rect(rect.x + 58, rect.y + 9, rect.width - 60, 24),
                         "P" + (i + 1) + " " + p.name + (p.id == session.LocalId ? " (나)" : ""), label);
                     GUI.Label(new Rect(rect.x + 58, rect.y + 34, rect.width - 60, 36), status, detail);
-                    DrawIcons(p, state.stage, rect.xMax - 26, rect.y + 3, 22, false);
+                    CharacterArt.Draw(new Rect(rect.x + 5, rect.y + 4, 20, 20), PlayerReaction(p));
+                    if (state.stage >= 3)
+                        CharacterArt.Draw(new Rect(rect.x + 36, rect.y + 45, 20, 20), CharacterArt.Career(p.route));
                 }
                 GUILayout.Space(gap);
             }
@@ -332,32 +337,26 @@ namespace IFLife
                 CharacterArt.Draw(new Rect(feet.x - width * 0.43f, feet.y - width * 0.18f, width * 0.86f, width * 0.35f), CharacterArt.Shadow);
                 CharacterArt.Draw(body, CharacterArt.Board(p.avatar, state.stage));
                 GUI.Label(new Rect(hit.x, rect.yMax - 18, hit.width, 18), "P" + (i + 1), current ? centeredGold : centered);
-                DrawIcons(p, state.stage, Mathf.Min(hit.xMax - 19, feet.x + width * 0.2f),
-                    Mathf.Max(rect.y + 2, feet.y - width * 0.92f), 19, true);
+                float iconX = Mathf.Min(hit.xMax - 19, feet.x + width * 0.2f);
+                float iconY = Mathf.Max(rect.y + 2, feet.y - width * 0.92f);
+                var reaction = PlayerReaction(p);
+                CharacterArt.Draw(new Rect(iconX, iconY, 19, 19), reaction);
+                if (state.stage >= 3)
+                    CharacterArt.Draw(new Rect(iconX, iconY + (reaction == null ? 0 : 19), 19, 19), CharacterArt.Career(p.route));
                 slot++;
             }
         }
 
-        void DrawIcons(Player player, int stage, float x, float y, float size, bool above)
+        Texture2D PlayerReaction(Player player)
         {
             var emotes = session.Snapshot.emotes;
             var emote = emotes?.FirstOrDefault(e => e.playerId == player.id && e.secondsLeft > 0);
-            var icon = emote == null ? null : CharacterArt.Reaction(emote.text);
-            if (icon != null)
-            {
-                CharacterArt.Draw(new Rect(x, y, size, size), icon);
-                if (above)
-                    y += size;
-                else
-                    x -= size;
-            }
-            if (stage >= 3)
-                CharacterArt.Draw(new Rect(x, y, size, size), CharacterArt.Career(player.route));
+            return emote == null ? null : CharacterArt.Reaction(emote.text);
         }
 
         void Inspect(string id)
         {
-            inspectedId = inspectedId == id ? "" : id;
+            pendingAction = () => inspectedId = inspectedId == id ? "" : id;
         }
 
         void DrawLifeCard(GameState state)
@@ -513,9 +512,12 @@ namespace IFLife
                 Connect(() => session.Join(address, 7777, playerName, goal, avatar));
             if (GUILayout.Button("이전 결과 보기"))
             {
-                showRecords = !showRecords;
-                if (showRecords)
-                    records = LifeSession.LoadRecords(out error);
+                pendingAction = () =>
+                {
+                    showRecords = !showRecords;
+                    if (showRecords)
+                        records = LifeSession.LoadRecords(out error);
+                };
             }
             if (!showRecords)
                 return;
@@ -540,7 +542,7 @@ namespace IFLife
 
         void QueueCommand(string kind, int choice = 0, string text = "")
         {
-            pendingCommand = () => session.Command(kind, choice, text);
+            pendingAction = () => session.Command(kind, choice, text);
         }
 
         void Connect(Action connect)
