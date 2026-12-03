@@ -10,7 +10,12 @@ namespace IFLife {
 public partial class LifeGame {
     void BeginTurn() { s.serial++;s.itemUsed=false;s.discount=false;s.remaining=20;s.result="";if(s.round==0){s.phase="roll";s.card="";} else {Current.position=Ends[s.stage];Open(Major(Current));} }
 
-    public void Roll(int forced=0) { if(s.phase!="roll")return;s.dice=forced==0?rng.Next(1,7):forced;Current.position=Math.Min(Ends[s.stage],Current.position+s.dice); Open(General(Current)); }
+    public void Roll(int first=0,int second=0) {
+        if(s.phase!="roll"&&s.phase!="rolling")return;
+        s.diceA=first==0?rng.Next(1,7):Math.Max(1,Math.Min(6,first));
+        s.diceB=second==0?rng.Next(1,7):Math.Max(1,Math.Min(6,second));
+        s.dice=s.diceA+s.diceB;Current.position=Math.Min(Ends[s.stage],Current.position+s.dice);Open(General(Current));
+    }
 
     public void Next() {
         if(s.phase!="result"||pendingItem>=0)return;

@@ -58,7 +58,7 @@ public partial class IFLifeApp {
         if(LoginRequired){GUI.enabled=true;LoginScreen();GUI.matrix=Matrix4x4.identity;return;}
         bool modal=DiceVisible||showAchievements||inventoryOpen||helpOpen||settings||showRecords||inspectedPlayer>=0||boardOnly;
         bool chatHit=chatOpen&&(Event.current.isMouse||Event.current.isKey)&&(new Rect(26,377,650,480).Contains(Event.current.mousePosition)||new Rect(700,666,462,190).Contains(Event.current.mousePosition));GUI.enabled=!modal&&!chatHit;
-        if(!started)MainScreen();else if(game.s.phase=="lobby")LobbyScreen();else {Backdrop(.8f);TopBar();if(!started||game.s.players.Count==0){GUI.matrix=Matrix4x4.identity;return;}if(game.s.phase=="ending"){Frame(new Rect(18,100,1140,48));OneLine(new Rect(40,107,1095,32),"LIFE MEMORIES  ·  우리의 선택, 서로 다른 삶",18,gold,true,TextAnchor.MiddleCenter);EndingScreen();}else{StageBar();CityBoard();EventScreen();PlayerStrip();}}
+        if(!started)MainScreen();else if(game.s.phase=="lobby")LobbyScreen();else {Fill(new Rect(0,0,1600,900),navy);TopBar();if(!started||game.s.players.Count==0){GUI.matrix=Matrix4x4.identity;return;}if(game.s.phase=="ending"){Frame(new Rect(18,100,1140,48));OneLine(new Rect(40,107,1095,32),"LIFE MEMORIES  ·  우리의 선택, 서로 다른 삶",18,gold,true,TextAnchor.MiddleCenter);EndingScreen();}else{StageBar();CityBoard();EventScreen();PlayerStrip();}}
         GUI.enabled=true;
         if(boardOnly){Fill(new Rect(0,0,1600,900),navy);Image(new Rect(5,0,1591,900),boardArt);if(Button(new Rect(1352,28,214,48),"게임으로 돌아가기"))boardOnly=false;}
         if(started&&game.s.phase!="lobby"&&chatOpen)ChatScreen();
@@ -69,15 +69,8 @@ public partial class IFLifeApp {
         if(DiceVisible)DiceAnimationScreen();
         GUI.matrix=Matrix4x4.identity;
     }
-    void ReturnHome(){net?.Dispose();net=null;network=false;client=false;started=false;diceStartedAt=-100;observedDiceSerial=-1;showAchievements=false;game.s=new Session();inventoryOpen=false;chatOpen=false;inspectedPlayer=-1;notice="";}
-    void TopBar(){
-        Frame(new Rect(14,10,1572,76));Brand(new Rect(35,18,180,55),true);Txt(new Rect(225,31,330,28),"CHOOSE · EXPERIENCE · LOOK BACK",12,gold,false,TextAnchor.MiddleLeft);
-        if(started&&game.s.players.Count>0){string title=game.s.phase=="lobby"?"우리의 시작을 준비하는 공간":game.s.phase=="ending"?"우리의 인생 회고":game.s.phase=="social"?"함께하는 동네 모임":game.Current.name+"의 차례";OneLine(new Rect(550,29,430,35),title,22,cream,true,TextAnchor.MiddleCenter);}
-        if(Button(new Rect(1012,27,122,41),"아이템 카드"))inventoryOpen=true;
-        if(Button(new Rect(1142,27,102,41),"게임 안내")){rulesPage=0;helpOpen=true;}
-        if(Button(new Rect(1252,27,90,41),"설정"))settings=true;
-        if(Button(new Rect(1350,27,208,41),"처음으로 돌아가기"))ReturnHome();
-    }
+    void ReturnHome(){net?.Dispose();net=null;network=false;client=false;started=false;ResetPhysicalDice();showAchievements=false;game.s=new Session();inventoryOpen=false;chatOpen=false;inspectedPlayer=-1;notice="";}
+
     bool boardOnly;
     bool MyTurn {get{return !network||game.s.turn==me;}}
     int FocusPlayer {get{return network?Mathf.Clamp(me,0,game.s.players.Count-1):game.s.turn;}}

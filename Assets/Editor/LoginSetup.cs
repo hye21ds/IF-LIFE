@@ -36,13 +36,24 @@ public static class LoginSetup {
         Require(Resources.Load<Texture2D>("MainMenu/lobby-reference")!=null,"reference lobby art imported");
         Require(Resources.Load<Texture2D>("Rules/rules-overview")!=null,"rules overview and icons imported");
         Require(Resources.Load<Texture2D>("Dice/dice-gold")!=null,"gold dice image imported");
-        Require(Mathf.Abs(IFLifeApp.DiceSpinAngle(0))<.001f && Mathf.Abs(IFLifeApp.DiceSpinAngle(1)-1080)<.001f,"dice spin settles at full turns");
-        Require(Mathf.Abs(IFLifeApp.DiceBounce(1))<.001f,"dice bounce settles");
+        Require(Resources.Load<Material>("Dice/physical-dice-material")!=null,"physical dice material included");
+        Require(Resources.Load<Texture2D>("Events/event-reference")!=null,"event reference icons imported");
         var diceContent=JsonUtility.FromJson<Content>(Resources.Load<TextAsset>("Cards/events").text);
-        for(int face=1;face<=6;face++){
-            var g=new LifeGame(diceContent);g.Add("A",0,0);g.Add("B",1,1);foreach(var player in g.s.players)player.ready=true;g.Start();g.Roll(face);
-            Require(g.s.dice==face&&g.Current.position==face&&g.s.phase=="choice","dice result controls movement and event");
-            g.Roll(7-face);Require(g.s.dice==face&&g.Current.position==face,"duplicate roll ignored");
+        for(int first=1;first<=6;first++)for(int second=1;second<=6;second++){
+            var g=new LifeGame(diceContent);g.Add("A",0,0);g.Add("B",1,1);foreach(var player in g.s.players)player.ready=true;g.Start();g.Roll(first,second);
+            Require(g.s.diceA==first&&g.s.diceB==second&&g.s.dice==first+second,"two independent faces and sum");
+            Require(g.Current.position==Math.Min(6,first+second)&&g.s.phase=="choice","sum controls bounded board movement");
+            g.Roll(1,1);Require(g.s.dice==first+second,"duplicate roll rejected");
+        }
+        Require(PhysicalDiceTable.UpperFace(Quaternion.identity)==1,"physical top face");
+        Require(PhysicalDiceTable.UpperFace(Quaternion.Euler(180,0,0))==6,"physical opposite face");
+        for(int seed=1;seed<=8;seed++)using(var tray=new PhysicalDiceTable(false)){
+            tray.Throw(seed);bool moved=false;Vector3 initial=tray.Position(0);Quaternion rotation=tray.Rotation(0);
+            for(int step=0;step<900&&!tray.Settled;step++){tray.Step();moved|=Vector3.Distance(initial,tray.Position(0))>.2f&&Quaternion.Angle(rotation,tray.Rotation(0))>10;}
+            Require(tray.Settled&&moved,"rigidbodies really move rotate and settle");
+            Require(tray.First>=1&&tray.First<=6&&tray.Second>=1&&tray.Second<=6,"physical faces in range");
+            Require(tray.Position(0).y>.35f&&tray.Position(1).y>.35f,"both dice collide with floor");
+            Require(PhysicalDiceTable.FaceAlignment(tray.Rotation(0))>.96f&&PhysicalDiceTable.FaceAlignment(tray.Rotation(1))>.96f,"both dice settle on faces");
         }
         ProjectSetup.Tests();
         Directory.CreateDirectory("Logs");File.WriteAllText("Logs/login-validation.txt","PASS: input validation, HTTPS/config checks, session parsing/clear, imported art/config, existing game regression checks. Live Supabase signup/login/recovery require configured server and email inbox; not tested here.");
@@ -55,3 +66,4 @@ public static class LoginSetup {
     }
     static void Require(bool ok,string name){if(!ok)throw new Exception("Login check failed: "+name);}
 }
+

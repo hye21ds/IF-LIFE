@@ -16,13 +16,13 @@ public partial class IFLifeApp : MonoBehaviour {
     public static bool BootToDemo;
     public LifeGame Game {get{return game;}}
     void Awake(){Input.imeCompositionMode=IMECompositionMode.On;Application.runInBackground=true;Application.targetFrameRate=60;game=new LifeGame(JsonUtility.FromJson<Content>(Resources.Load<TextAsset>("Cards/events").text));font=Font.CreateDynamicFontFromOSFont(new[]{"Malgun Gothic","맑은 고딕","Arial"},18);white=Texture2D.whiteTexture;chatOpen=false;InitializeLogin();if(BootToDemo){SetupLocal();StartGame();BootToDemo=false;} }
-    void OnDestroy(){net?.Dispose();Input.imeCompositionMode=IMECompositionMode.Auto;}
+    void OnDestroy(){net?.Dispose();ResetPhysicalDice();Input.imeCompositionMode=IMECompositionMode.Auto;}
     void OnApplicationFocus(bool focused){if(focused)Input.imeCompositionMode=IMECompositionMode.On;}
     void Start(){if(System.Environment.GetCommandLineArgs().Contains("-qa-ui")){qaMode=true;StartCoroutine(ReviewScreens());}else if(System.Environment.GetCommandLineArgs().Contains("-qa-preview")){SetupLocal();StartGame();StartCoroutine(SavePreview());}}
     void SetupLocal(){net?.Dispose();net=null;network=false;client=false;me=0;game.s=new Session();for(int i=0;i<2;i++){game.Add(names[i],i,i);game.s.players[i].ready=true;}started=true;saved=false;notice="한 PC에서 현재 차례의 플레이어가 번갈아 선택합니다.";}
     void StartGame(){if(!network){for(int i=0;i<game.s.players.Count;i++){var p=game.s.players[i];if(string.IsNullOrWhiteSpace(p.name))p.name="플레이어 "+(i+1);while(game.s.players.Take(i).Any(q=>q.name==p.name))p.name+="2";}}if(game.Start()){saved=false;notice="";}}
     void Update(){
-        ObserveDiceRoll();
+        UpdatePhysicalDice();
         if(auth!=null&&auth.NeedsRefresh&&!authBusy)StartCoroutine(RefreshAccount());
         if(LoginRequired)return;
         foreach(var p in game.s.players)p.reactionUntil=Math.Max(0,p.reactionUntil-Time.unscaledDeltaTime);
@@ -50,7 +50,7 @@ public partial class IFLifeApp : MonoBehaviour {
         if(p.serial!=s.serial)return;
         if(p.type=="vote"){game.Vote(p.player,p.value);return;}
         if(p.player!=s.turn)return;
-        if(p.type=="roll")game.Roll();if(p.type=="choose")game.Choose(p.value);if(p.type=="next")game.Next();if(p.type=="item")game.UseItem(p.value);if(p.type=="reward")game.ResolveReward(p.value);
+        if(p.type=="roll")BeginPhysicalRoll();if(p.type=="choose")game.Choose(p.value);if(p.type=="next")game.Next();if(p.type=="item")game.UseItem(p.value);if(p.type=="reward")game.ResolveReward(p.value);
     }
     void Host(){try{net?.Dispose();net=new NetworkSessionManager();net.Host();game.s=new Session();game.Add(playerName,previewAvatar,previewGoal);network=true;client=false;me=0;started=true;notice="같은 Wi-Fi / LAN에서 접속할 수 있습니다. 방 주소: "+LocalIP()+":24740";}catch(Exception e){notice="방 생성 실패: "+e.Message;}}
     void Join(){try{net?.Dispose();net=new NetworkSessionManager();net.Connect(address.Trim());network=true;client=true;me=0;net.Send(net.server,JsonUtility.ToJson(new Packet{type="join",text=playerName,value=previewAvatar}));notice="방에 연결 중입니다.";}catch(Exception e){notice="연결 실패: "+e.Message;net?.Dispose();net=null;client=false;network=false;}}

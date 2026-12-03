@@ -10,31 +10,7 @@ namespace IFLife {
 public partial class IFLifeApp {
     readonly Rect[] cardCrops={new Rect(197,110,350,380),new Rect(558,110,343,382),new Rect(914,109,354,385),new Rect(165,502,380,438),new Rect(550,501,370,442),new Rect(925,500,386,442)};
 
-    void EventScreen(){
-        Frame(new Rect(1168,159,408,649),true);var s=game.s;float x=1193,w=358;
-        Frame(new Rect(1182,173,380,53));Txt(new Rect(1191,183,362,34),s.phase=="social"?"함께하는 동네 모임":s.phase=="reward"?"새로운 인생의 선물":"IF LIFE  ·  "+game.Current.name+"의 이야기",19,cream,true,TextAnchor.MiddleCenter);
-        if(s.phase=="social"){SocialScreen(x,w);return;}
-        if(s.phase=="reward"){RewardScreen(x,w);return;}
-        if(s.phase=="roll"){
-            Txt(new Rect(x,249,w,52),"어떤 하루가 기다릴까요?",25,ink,true,TextAnchor.MiddleCenter);Txt(new Rect(x+8,315,w-16,72),"주사위를 굴려 도시를 걸어보세요.\n도착한 칸에서 새로운 선택을 만납니다.",17,muted,false,TextAnchor.MiddleCenter);GoldDice(new Rect(x+74,389,210,158));
-            if(Button(new Rect(x,546,w,59),MyTurn?"주사위 굴리기  →":"친구의 차례를 기다리는 중",true,MyTurn))Send("roll");
-            Stats(game.s.players[FocusPlayer],new Rect(x+2,635,w-4,78));
-            Txt(new Rect(x+2,743,w-4,38),LifeGame.Goals[game.s.players[FocusPlayer].goal]+"을 향한 여정",15,muted,false,TextAnchor.MiddleCenter);return;
-        }
-        if(s.phase=="result"){
-            Txt(new Rect(x,252,w,40),"선택이 기록되었습니다",25,ink,true,TextAnchor.MiddleCenter);Rule(x+12,309,w-24);Txt(new Rect(x+12,338,w-24,157),s.result,20,ink,true,TextAnchor.MiddleCenter);
-            if(game.pendingItem>=0){RewardScreen(x,w,true);return;}Stats(game.Current,new Rect(x+2,537,w-4,80));if(Button(new Rect(x,682,w,61),"확인 · 다음 이야기  →",true,MyTurn))Send("next");return;
-        }
-        var card=game.content.Get(s.card);Txt(new Rect(x,245,w,53),card.title,26,ink,true,TextAnchor.MiddleCenter);
-        float y=312;if(!string.IsNullOrEmpty(card.cause)){Frame(new Rect(x,y,w,46));Txt(new Rect(x+12,y+10,w-24,30),"첫 방학의 기억 · "+game.Current.vacation,15,gold,true,TextAnchor.MiddleCenter);y+=60;}
-        Txt(new Rect(x+6,y,w-12,91),card.description,17,muted);y+=110;
-        for(int i=0;i<card.choices.Length;i++){
-            var choice=card.choices[i];bool affordable=game.Affordable(game.Current,choice,s.discount);float h=card.choices.Length==3?87:107;
-            if(Button(new Rect(x,y,w,49),choice.text,i==0,MyTurn&&affordable))Send("choose",i);
-            Txt(new Rect(x+9,y+55,w-18,h-56),LifeGame.Effect(choice,s.discount)+(affordable?"":" · 돈 부족"),13,affordable?muted:itemTints[1]);y+=h;
-        }
-        Fill(new Rect(x,761,w,5),new Color(.8f,.74f,.61f));Fill(new Rect(x,761,w*Mathf.Clamp01(s.remaining/20f),5),new Color(.64f,.37f,.12f));Txt(new Rect(x,775,w,23),Mathf.CeilToInt(s.remaining)+"초 남음 · 미선택 시 무료 기본 선택",13,muted,false,TextAnchor.MiddleCenter);
-    }
+
 
     void RewardScreen(float x,float w,bool inResult=false){
         float y=inResult?491:253;Txt(new Rect(x,y,w,75),"새 보상 · "+LifeGame.ItemNames[Mathf.Clamp(game.pendingItem,0,5)],21,ink,true,TextAnchor.MiddleCenter);y+=80;

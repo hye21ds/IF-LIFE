@@ -10,12 +10,7 @@ namespace IFLife {
 public partial class IFLifeApp {
     readonly string[] avatarNames={"새싹","햇살","구름","꽃잎"};
 
-    void PlayerStrip(){
-        int count=game.s.players.Count;float width=1138f/count;
-        for(int i=0;i<count;i++){var p=game.s.players[i];float x=18+i*width;Frame(new Rect(x,817,width-8,65),false,i==game.s.turn);Medallion(x+32,849,21,p.avatar);OneLine(new Rect(x+65,824,width-155,25),p.name+" · "+(p.route==""?"진로 미정":p.route),17,cream,true);OneLine(new Rect(x+65,853,width-155,21),p.connected?LifeGame.Goals[p.goal]:"연결 끊김",12,faint);if(Button(new Rect(x+width-82,833,62,34),"보기"))inspectedPlayer=i;}
-        if(Button(new Rect(1170,817,191,49),chatOpen?"대화 닫기":"도시의 대화"))chatOpen=!chatOpen;
-        if(Button(new Rect(1372,817,201,49),"나의 가방  "+game.s.players[FocusPlayer].items.Count+" / 3",true))inventoryOpen=true;
-    }
+
 
     void Medallion(float x,float y,float size,int avatar){
         Circle(x+2,y+4,size+2,new Color(0,0,0,.35f));Circle(x,y,size,gold);Circle(x,y,size-3,navy);Circle(x,y,size-7,itemTints[avatar]);
