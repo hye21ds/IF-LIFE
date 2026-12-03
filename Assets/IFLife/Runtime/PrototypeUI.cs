@@ -2,124 +2,558 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
+
 namespace IFLife
 {
     [RequireComponent(typeof(LifeSession))]
     public sealed class PrototypeUI : MonoBehaviour
     {
-        static readonly string[] ItemNames={"교재","헬스","취미","모임 초대","생활비","비용 할인"};
-        static readonly string[] Routes={"취업","창업","대학원 진학"};
-        LifeSession session;string playerName="Player",address="127.0.0.1",chat="",error="";int goal,expanded=-1;
-        Vector2 scroll;Font font;bool showRecords;List<MatchRecord> records=new List<MatchRecord>();
-        void Awake(){session=GetComponent<LifeSession>();font=Font.CreateDynamicFontFromOSFont("Malgun Gothic",16);}
+        static readonly string[] ItemNames = { "교재", "헬스", "취미", "모임 초대", "생활비", "비용 할인" };
+        static readonly string[] Routes = { "취업", "창업", "대학원 진학" };
+        static readonly string[] Stages = { "대학생활", "진로 준비", "진로 첫걸음", "자립과 생활", "관계와 안정", "은퇴 이후" };
+        static readonly string[] AvatarNames = { "파랑", "빨강", "보라", "초록" };
+        static readonly Color Navy = new Color32(23, 39, 52, 255);
+        static readonly Color Panel = new Color32(34, 51, 65, 255);
+        static readonly Color Raised = new Color32(47, 66, 81, 255);
+        static readonly Color Gold = new Color32(232, 189, 110, 255);
+        static readonly Color Cream = new Color32(246, 239, 222, 255);
+        static readonly Color Muted = new Color32(188, 202, 211, 255);
+        static readonly Color[] TileColors = {
+            new Color32(44, 72, 89, 255), new Color32(52, 70, 92, 255),
+            new Color32(61, 65, 94, 255), new Color32(65, 77, 77, 255),
+            new Color32(60, 82, 67, 255), new Color32(80, 72, 61, 255)
+        };
+
+        LifeSession session;
+        Action pendingCommand;
+        string playerName = "Player", address = "127.0.0.1", chat = "", error = "", inspectedId = "";
+        string displayedRoom, previousActivity;
+        int goal, avatar, displayedStage, activityStage;
+        float growthEnds, activityEnds;
+        Vector2 scroll;
+        Font font;
+        GUIStyle label, title, detail, centered, centeredGold, choiceButton;
+        bool showRecords;
+        List<MatchRecord> records = new List<MatchRecord>();
+
+        void Awake()
+        {
+            session = GetComponent<LifeSession>();
+            font = Font.CreateDynamicFontFromOSFont("Malgun Gothic", 16);
+        }
+
+        void Update()
+        {
+            var state = session.View;
+            string roomId = session.Snapshot?.roomId;
+            if (state == null || !state.started || roomId != displayedRoom)
+            {
+                displayedRoom = roomId;
+                displayedStage = state == null ? 0 : state.stage;
+                previousActivity = null;
+                growthEnds = activityEnds = 0;
+                return;
+            }
+            if (state.stage == displayedStage)
+                return;
+
+            float now = Time.unscaledTime;
+            if (state.stage == displayedStage + 1)
+            {
+                growthEnds = now + 1f;
+                if (displayedStage == 1 || displayedStage == 3 || displayedStage == 5)
+                {
+                    activityStage = displayedStage;
+                    previousActivity = session.Content.Community(displayedStage).id;
+                    activityEnds = now + 4f;
+                }
+            }
+            displayedStage = state.stage;
+        }
+
         void OnGUI()
         {
-            GUI.skin.font=font;
-            GUILayout.BeginArea(new Rect(20,20,Mathf.Min(Screen.width-40,1050),Screen.height-40),GUI.skin.box);
-            scroll=GUILayout.BeginScrollView(scroll);
-            GUILayout.Label("IF LIFE / "+session.Status);
-            if(error!="")GUILayout.Label(error);
-            if(session.LastError!="")GUILayout.Label(session.LastError);
-            try{Draw();}catch(Exception e){error=e.Message;}
-            finally{GUI.enabled=true;}
-            GUILayout.EndScrollView();GUILayout.EndArea();
+            EnsureStyles();
+            GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0f, Navy, 0f, 0f);
+            float width = Mathf.Min(Screen.width - 24, 1120);
+            if (width <= 0 || Screen.height <= 24)
+                return;
+
+            Font previousFont = GUI.skin.font;
+            if (font != null)
+                GUI.skin.font = font;
+            GUILayout.BeginArea(new Rect((Screen.width - width) * 0.5f, 12, width, Screen.height - 24));
+            scroll = GUILayout.BeginScrollView(scroll);
+            try
+            {
+                DrawHeading("IF LIFE", session.Status);
+                if (error.Length > 0)
+                    GUILayout.Label(error, detail);
+                if (session.LastError.Length > 0)
+                    GUILayout.Label(session.LastError, detail);
+                Draw(width - 20);
+            }
+            finally
+            {
+                GUI.enabled = true;
+                GUILayout.EndScrollView();
+                GUILayout.EndArea();
+                GUI.skin.font = previousFont;
+            }
+            // Apply host commands after drawing so this GUI pass sees one consistent snapshot.
+            var command = pendingCommand;
+            pendingCommand = null;
+            command?.Invoke();
         }
-        void Draw()
+
+        void EnsureStyles()
         {
-            if(session.View==null){DrawLobby();return;}
-            var state=session.View;
-            for(int i=0;i<state.players.Count;i++){
-                var p=state.players[i];string emote="";
-                if(session.Snapshot.emotes!=null){var shown=session.Snapshot.emotes.FirstOrDefault(e=>e.playerId==p.id);if(shown!=null)emote=" / "+shown.text;}
-                GUILayout.Label("P"+(i+1)+" "+p.name+(p.id==session.LocalId?" (나)":"")+" / "+(p.connected?(p.ready?"준비 완료":"준비 중"):"연결 끊김")+(p.route>=0?" / "+Routes[p.route]:"")+emote);
-                GUILayout.Label("돈 "+p.money+" | 지식 "+p.knowledge+" | 건강 "+p.health+" | 행복 "+p.happiness+" | 관계 "+p.relations);
-            }
-            if(!state.started){
-                GUI.enabled=!session.ConnectionLost;
-                if(GUILayout.Button("준비 완료"))session.Command("ready");
-                if(session.IsHost&&GUILayout.Button("게임 시작"))session.Command("start");
-            }else if(state.finished){
-                for(int i=0;i<state.players.Count;i++){
-                    var p=state.players[i];
-                    if(GUILayout.Button(p.name+" : "+p.ending+" / 목표 "+(LifeGame.GoalMet(p)?"달성":"미달성")))expanded=expanded==i?-1:i;
-                    if(expanded==i)foreach(var decision in p.history)GUILayout.Label(session.DescribeDecision(decision));
-                }
-                GUILayout.Label(session.SavedPath==""?"결과 저장 대기 또는 실패":"이 PC에 결과를 저장했습니다.");
-                if(session.SavedPath==""&&GUILayout.Button("결과 저장 다시 시도"))session.RetrySave();
-            }else{
-                GUILayout.Label("단계 "+state.stage+" / "+(state.round+1)+"라운드 / 주사위 "+state.dice+" / 남은 시간 "+Mathf.CeilToInt(session.SecondsLeft));
-                DrawBoard(state);
-                if(state.rewardOwner!="")DrawReward(state);
-                else DrawChoices(state);
-            }
-            GUI.enabled=!session.ConnectionLost;
-            GUILayout.BeginHorizontal();foreach(var emote in LifeSession.Emotes)if(GUILayout.Button(emote))session.Command("emote",0,emote);GUILayout.EndHorizontal();
-            chat=GUILayout.TextField(chat,60);
-            if(GUILayout.Button("채팅 보내기")){session.Command("chat",0,chat);chat="";}
-            GUI.enabled=true;
-            GUILayout.Label("최근 선택");foreach(var entry in state.feed.Skip(Math.Max(0,state.feed.Count-5)))GUILayout.Label(entry);
-            GUILayout.Label("방 채팅");if(session.Snapshot.chat!=null)foreach(var entry in session.Snapshot.chat)GUILayout.Label(entry.name+": "+entry.text);
-            if(GUILayout.Button("연결 종료")){session.Close();expanded=-1;}
+            if (label != null)
+                return;
+            label = new GUIStyle(GUI.skin.label) { font = font, fontSize = 15, wordWrap = true };
+            label.normal.textColor = Cream;
+            title = new GUIStyle(label) { fontSize = 25, fontStyle = FontStyle.Bold };
+            title.normal.textColor = Gold;
+            detail = new GUIStyle(label) { fontSize = 13 };
+            detail.normal.textColor = Muted;
+            centered = new GUIStyle(label) { alignment = TextAnchor.MiddleCenter, wordWrap = false, clipping = TextClipping.Clip };
+            centeredGold = new GUIStyle(centered) { fontStyle = FontStyle.Bold };
+            centeredGold.normal.textColor = Gold;
+            choiceButton = new GUIStyle(GUI.skin.button) { font = font, fontSize = 14, wordWrap = true };
         }
+
+        void Draw(float width)
+        {
+            var state = session.View;
+            if (state == null)
+            {
+                DrawLobby();
+                return;
+            }
+
+            DrawProfiles(state, width);
+            if (!state.started)
+            {
+                GUILayout.Label("내 캐릭터", label);
+                var local = state.players.Find(p => p.id == session.LocalId);
+                if (local != null)
+                {
+                    int selected = DrawAvatarPicker(local.avatar);
+                    if (selected != local.avatar && !session.ConnectionLost)
+                        QueueCommand("avatar", selected);
+                }
+                GUI.enabled = !session.ConnectionLost;
+                if (GUILayout.Button("준비 완료"))
+                    QueueCommand("ready");
+                if (session.IsHost && GUILayout.Button("게임 시작"))
+                    QueueCommand("start");
+                GUI.enabled = true;
+            }
+            else if (state.finished)
+            {
+                DrawHeading("인생 회고", "은퇴 이후 · 참가자 카드를 눌러 남긴 선택을 펼쳐 보세요.");
+                DrawLifeCard(state);
+                GUILayout.Label(session.SavedPath.Length == 0 ? "결과 저장 대기 또는 실패" : "이 PC에 결과를 저장했습니다.", detail);
+                if (session.SavedPath.Length == 0 && GUILayout.Button("결과 저장 다시 시도"))
+                    session.RetrySave();
+            }
+            else
+            {
+                DrawStage(state);
+                bool sideBySide = width >= 900;
+                if (sideBySide)
+                {
+                    GUILayout.BeginHorizontal();
+                    GUILayout.BeginVertical(GUILayout.Width(width * 0.62f));
+                }
+                DrawBoard(state);
+                DrawLifeCard(state);
+                if (sideBySide)
+                {
+                    GUILayout.EndVertical();
+                    GUILayout.Space(12);
+                    GUILayout.BeginVertical();
+                }
+                DrawCurrentAction(state);
+                if (sideBySide)
+                {
+                    GUILayout.EndVertical();
+                    GUILayout.EndHorizontal();
+                }
+            }
+
+            DrawSocial(state);
+            if (GUILayout.Button("연결 종료"))
+            {
+                session.Close();
+                inspectedId = "";
+            }
+        }
+
+        void DrawCurrentAction(GameState state)
+        {
+            if (state.community)
+                DrawActivity(state.stage, "공동 활동 광장", state.players.Where((p, i) => state.votes[i] == 0));
+            else if (Time.unscaledTime < activityEnds && previousActivity != null)
+                DrawActivity(activityStage, session.Content.Community(activityStage).title + " · 모임 기록",
+                    state.players.Where(p => p.history.Contains(previousActivity + ":0")));
+
+            if (state.rewardOwner.Length > 0)
+                DrawReward(state);
+            else
+                DrawChoices(state);
+        }
+
+        void DrawHeading(string heading, string text)
+        {
+            GUILayout.Label(heading, title);
+            GUILayout.Label(text, detail);
+            GUILayout.Space(8);
+        }
+
+        int DrawAvatarPicker(int selected)
+        {
+            const float gap = 6;
+            Rect area = GUILayoutUtility.GetRect(0, 104, GUILayout.ExpandWidth(true));
+            float width = (area.width - gap * 3) / 4;
+            for (int i = 0; i < AvatarCatalog.Count; i++)
+            {
+                var rect = new Rect(area.x + i * (width + gap), area.y, width, area.height);
+                if (GUI.Button(rect, GUIContent.none, GUIStyle.none))
+                    selected = i;
+                Fill(rect, selected == i ? Gold : Raised);
+                Fill(new Rect(rect.x + 2, rect.y + 2, rect.width - 4, rect.height - 4), Panel);
+                float size = Mathf.Min(76, width - 6);
+                if (size > 0)
+                    CharacterArt.Draw(new Rect(rect.center.x - size * 0.5f, rect.y + 5, size, size), CharacterArt.Portrait(i, 1));
+                GUI.Label(new Rect(rect.x, rect.yMax - 24, rect.width, 22), AvatarNames[i], selected == i ? centeredGold : centered);
+            }
+            return selected;
+        }
+
+        void DrawProfiles(GameState state, float width)
+        {
+            int columns = width < 640 ? 2 : 4;
+            const float gap = 7;
+            for (int first = 0; first < state.players.Count; first += columns)
+            {
+                Rect row = GUILayoutUtility.GetRect(0, 75, GUILayout.ExpandWidth(true));
+                float cardWidth = (row.width - (columns - 1) * gap) / columns;
+                for (int i = first; i < Mathf.Min(first + columns, state.players.Count); i++)
+                {
+                    var p = state.players[i];
+                    var rect = new Rect(row.x + (i - first) * (cardWidth + gap), row.y, cardWidth, row.height);
+                    bool current = state.started && !state.finished && !state.community && state.rewardOwner.Length == 0 && i == state.turn;
+                    if (state.started && GUI.Button(rect, GUIContent.none, GUIStyle.none))
+                        Inspect(p.id);
+                    Fill(rect, current || inspectedId == p.id ? Raised : Panel);
+                    if (current)
+                        Fill(new Rect(rect.x, rect.y, 3, rect.height), Gold);
+                    CharacterArt.Draw(new Rect(rect.x + 6, rect.y + 9, 51, 51), CharacterArt.Portrait(p.avatar, state.stage));
+                    string status = state.finished ? p.ending : !p.connected ? "연결 끊김" : !state.started
+                        ? (p.ready ? "준비 완료" : "준비 중") : (current ? "현재 차례" : Stages[state.stage - 1]);
+                    GUI.Label(new Rect(rect.x + 58, rect.y + 9, rect.width - 60, 24),
+                        "P" + (i + 1) + " " + p.name + (p.id == session.LocalId ? " (나)" : ""), label);
+                    GUI.Label(new Rect(rect.x + 58, rect.y + 34, rect.width - 60, 36), status, detail);
+                    DrawIcons(p, state.stage, rect.xMax - 26, rect.y + 3, 22, false);
+                }
+                GUILayout.Space(gap);
+            }
+        }
+
+        void DrawStage(GameState state)
+        {
+            Rect area = GUILayoutUtility.GetRect(0, 63, GUILayout.ExpandWidth(true));
+            Fill(area, Panel);
+            float now = Time.unscaledTime;
+            bool growing = now < growthEnds && state.stage > 1;
+            string heading = growing ? Stages[state.stage - 2] + " → " + Stages[state.stage - 1] : Stages[state.stage - 1];
+            GUI.Label(new Rect(area.x + 12, area.y + 4, area.width - 70, 32), heading, title);
+            string phase = state.rewardOwner.Length > 0 ? "보상 정리" : state.community ? "공동 활동" : (state.round + 1) + "라운드";
+            string dice = state.dice > 0 && !state.community ? "   주사위 " + state.dice : "";
+            GUI.Label(new Rect(area.x + 12, area.y + 36, area.width - 70, 23),
+                "S0" + state.stage + "   " + phase + dice + "   남은 시간 " + Mathf.CeilToInt(session.SecondsLeft) + "초", detail);
+            var effect = growing ? CharacterArt.StageEffect : null;
+            if (effect != null)
+            {
+                int frame = Mathf.Clamp(Mathf.FloorToInt((1f - (growthEnds - now)) * 8), 0, 7);
+                GUI.DrawTextureWithTexCoords(new Rect(area.xMax - 65, area.y + 2, 58, 58), effect, new Rect(frame / 8f, 0, 1f / 8f, 1));
+            }
+            GUILayout.Space(8);
+        }
+
+        void DrawBoard(GameState state)
+        {
+            const int rows = 5, columns = 8;
+            const float rowHeight = 81, gap = 3;
+            Rect board = GUILayoutUtility.GetRect(0, rows * rowHeight, GUILayout.ExpandWidth(true));
+            float colWidth = board.width / columns;
+            for (int row = 0; row < rows; row++)
+            {
+                for (int col = 0; col < columns; col++)
+                {
+                    int tile = row * columns + (row % 2 == 0 ? col : columns - 1 - col);
+                    var rect = new Rect(board.x + col * colWidth, board.y + row * rowHeight, colWidth - gap, rowHeight - gap);
+                    Fill(rect, TileColors[TileStage(tile)]);
+                    string number = tile == 0 ? "START" : (tile + 1).ToString();
+                    GUI.Label(new Rect(rect.x + 3, rect.y + 1, rect.width - 5, 19), number, detail);
+                    DrawTilePlayers(state, tile, rect);
+                }
+            }
+            GUILayout.Space(10);
+        }
+
+        static int TileStage(int tile)
+        {
+            // The six stage boundaries on the 40-cell board.
+            return tile < 28 ? tile / 7 : tile < 34 ? 4 : 5;
+        }
+
+        void DrawTilePlayers(GameState state, int tile, Rect rect)
+        {
+            int count = state.players.Count(p => p.position == tile);
+            int slot = 0;
+            for (int i = 0; i < state.players.Count; i++)
+            {
+                var p = state.players[i];
+                if (p.position != tile)
+                    continue;
+
+                float slotWidth = rect.width / count;
+                float width = Mathf.Min(60f, slotWidth * 1.2f);
+                var feet = new Vector2(rect.x + (slot + 0.5f) * slotWidth, rect.yMax - 17);
+                var body = CharacterArt.BoardRect(feet, width);
+                var hit = new Rect(rect.x + slot * slotWidth, rect.y + 15, slotWidth, rect.height - 15);
+                if (GUI.Button(hit, GUIContent.none, GUIStyle.none))
+                    Inspect(p.id);
+                bool current = !state.community && state.rewardOwner.Length == 0 && i == state.turn;
+                if (current || inspectedId == p.id)
+                    Fill(new Rect(hit.x + 1, rect.yMax - 3, Mathf.Max(0, hit.width - 2), 2), Gold);
+                CharacterArt.Draw(new Rect(feet.x - width * 0.43f, feet.y - width * 0.18f, width * 0.86f, width * 0.35f), CharacterArt.Shadow);
+                CharacterArt.Draw(body, CharacterArt.Board(p.avatar, state.stage));
+                GUI.Label(new Rect(hit.x, rect.yMax - 18, hit.width, 18), "P" + (i + 1), current ? centeredGold : centered);
+                DrawIcons(p, state.stage, Mathf.Min(hit.xMax - 19, feet.x + width * 0.2f),
+                    Mathf.Max(rect.y + 2, feet.y - width * 0.92f), 19, true);
+                slot++;
+            }
+        }
+
+        void DrawIcons(Player player, int stage, float x, float y, float size, bool above)
+        {
+            var emotes = session.Snapshot.emotes;
+            var emote = emotes?.FirstOrDefault(e => e.playerId == player.id && e.secondsLeft > 0);
+            var icon = emote == null ? null : CharacterArt.Reaction(emote.text);
+            if (icon != null)
+            {
+                CharacterArt.Draw(new Rect(x, y, size, size), icon);
+                if (above)
+                    y += size;
+                else
+                    x -= size;
+            }
+            if (stage >= 3)
+                CharacterArt.Draw(new Rect(x, y, size, size), CharacterArt.Career(player.route));
+        }
+
+        void Inspect(string id)
+        {
+            inspectedId = inspectedId == id ? "" : id;
+        }
+
+        void DrawLifeCard(GameState state)
+        {
+            var p = state.players.Find(player => player.id == inspectedId);
+            if (p == null && state.finished && state.players.Count > 0)
+                p = state.players[0];
+            if (p == null)
+                return;
+
+            Rect card = GUILayoutUtility.GetRect(0, 102, GUILayout.ExpandWidth(true));
+            Fill(card, Panel);
+            CharacterArt.Draw(new Rect(card.x + 8, card.y + 6, 88, 88), CharacterArt.Portrait(p.avatar, state.stage));
+            if (state.stage >= 3)
+                CharacterArt.Draw(new Rect(card.x + 74, card.y + 65, 24, 24), CharacterArt.Career(p.route));
+            float x = card.x + 110;
+            GUI.Label(new Rect(x, card.y + 7, card.xMax - x - 6, 32), p.name + "의 인생 카드", title);
+            string route = p.route >= 0 && p.route < Routes.Length ? Routes[p.route] : "진로 선택 전";
+            string summary = state.finished ? p.ending + "   ·   목표 " + (LifeGame.GoalMet(p) ? "달성" : "미달성")
+                : Stages[state.stage - 1] + "   ·   " + route;
+            GUI.Label(new Rect(x, card.y + 39, card.xMax - x - 6, 24), summary, label);
+            GUI.Label(new Rect(x, card.y + 65, card.xMax - x - 6, 33),
+                $"돈 {p.money}   지식 {p.knowledge}   건강 {p.health}   행복 {p.happiness}   인간관계 {p.relations}", detail);
+            if (state.finished)
+            {
+                foreach (string decision in p.history)
+                    GUILayout.Label(session.DescribeDecision(decision), detail);
+            }
+            else if (p.history.Count > 0)
+                GUILayout.Label("최근 선택  ·  " + session.DescribeDecision(p.history[p.history.Count - 1]), detail);
+            GUILayout.Space(8);
+        }
+
+        void DrawActivity(int stage, string activity, IEnumerable<Player> players)
+        {
+            var participants = players.ToArray();
+            GUILayout.Label(activity, label);
+            if (participants.Length == 0)
+            {
+                GUILayout.Label("광장에 모인 참가자가 없습니다.", detail);
+                return;
+            }
+            Rect plaza = GUILayoutUtility.GetRect(0, 113, GUILayout.ExpandWidth(true));
+            Fill(plaza, Panel);
+            for (int i = 0; i < participants.Length; i++)
+            {
+                float x = plaza.x + plaza.width * (i + 0.5f) / participants.Length;
+                var feet = new Vector2(x, plaza.y + 89);
+                var p = participants[i];
+                CharacterArt.Draw(new Rect(x - 28, feet.y - 11, 56, 20), CharacterArt.Shadow);
+                CharacterArt.Draw(CharacterArt.BoardRect(feet, 72), CharacterArt.Board(p.avatar, stage));
+                float labelWidth = plaza.width / participants.Length;
+                GUI.Label(new Rect(x - labelWidth * 0.5f, feet.y + 1, labelWidth, 20), p.name, centered);
+            }
+        }
+
         void DrawChoices(GameState state)
         {
-            GUILayout.Label(state.card.title);
-            bool owner=!session.ConnectionLost&&(state.community||state.players[state.turn].id==session.LocalId);
-            var player=state.players.Find(p=>p.id==session.LocalId);
-            if(!state.community){
-                var current=state.players[state.turn];GUILayout.Label("현재 차례: "+current.name);
-                for(int i=0;i<current.items.Count;i++){
-                    int item=current.items[i];GUI.enabled=owner&&!state.itemUsed&&!state.discount;
-                    if(GUILayout.Button("아이템 사용: "+ItemNames[item]))session.Command("item",item);
+            GUILayout.Label(state.card.title, title);
+            bool owner = !session.ConnectionLost && (state.community || state.players[state.turn].id == session.LocalId);
+            var player = state.players.Find(p => p.id == session.LocalId);
+            if (!state.community)
+            {
+                var current = state.players[state.turn];
+                GUILayout.Label("현재 차례  ·  " + current.name, detail);
+                foreach (int item in current.items)
+                {
+                    GUI.enabled = owner && !state.itemUsed && !state.discount;
+                    if (GUILayout.Button("아이템 사용  ·  " + ItemNames[item]))
+                        QueueCommand("item", item);
                 }
             }
-            for(int i=0;i<state.card.choices.Length;i++){
-                var choice=state.card.choices[i];int cost=choice.money;
-                if(!state.community&&state.discount&&cost<0)cost+=Math.Min(5,-cost);
-                GUI.enabled=owner&&player!=null&&player.money+cost>=0;
-                string text=choice.text+" | 돈 "+cost+" 지식 "+choice.knowledge+" 건강 "+choice.health+" 행복 "+choice.happiness+" 관계 "+choice.relations;
-                if(GUILayout.Button(text))session.Command(state.community?"vote":"choose",i);
+            for (int i = 0; i < state.card.choices.Length; i++)
+            {
+                var c = state.card.choices[i];
+                int cost = c.money;
+                if (!state.community && state.discount && cost < 0)
+                    cost += Mathf.Min(5, -cost);
+                GUI.enabled = owner && player != null && player.money + cost >= 0;
+                if (GUILayout.Button($"{c.text}\n돈 {cost}  지식 {c.knowledge}  건강 {c.health}  행복 {c.happiness}  관계 {c.relations}",
+                    choiceButton, GUILayout.MinHeight(44)))
+                    QueueCommand(state.community ? "vote" : "choose", i);
             }
-            GUI.enabled=true;
-            if(state.community)for(int i=0;i<state.players.Count;i++)GUILayout.Label(state.players[i].name+" : "+(state.votes[i]<0?"선택 중":state.votes[i]==0?"참여":"쉬기"));
+            GUI.enabled = true;
+            if (state.community)
+            {
+                for (int i = 0; i < state.players.Count; i++)
+                    GUILayout.Label(state.players[i].name + "  ·  " + (state.votes[i] < 0 ? "선택 중" : state.votes[i] == 0 ? "참여" : "쉬기"), detail);
+            }
         }
+
         void DrawReward(GameState state)
         {
-            var p=state.players.Find(x=>x.id==state.rewardOwner);
-            GUILayout.Label(p.name+"의 인벤토리가 가득 찼습니다. 새 보상: "+ItemNames[p.pendingRewards[0]]);
-            GUI.enabled=!session.ConnectionLost&&p.id==session.LocalId;
-            for(int i=0;i<p.items.Count;i++)if(GUILayout.Button(ItemNames[p.items[i]]+" 대신 받기"))session.Command("replaceItem",i);
-            if(GUILayout.Button("새 보상 포기"))session.Command("replaceItem",-1);
-            GUI.enabled=true;
+            var p = state.players.Find(x => x.id == state.rewardOwner);
+            GUILayout.Label(p.name + "의 가방이 가득 찼습니다. 새 보상  ·  " + ItemNames[p.pendingRewards[0]], label);
+            GUI.enabled = !session.ConnectionLost && p.id == session.LocalId;
+            for (int i = 0; i < p.items.Count; i++)
+                if (GUILayout.Button(ItemNames[p.items[i]] + " 대신 받기"))
+                    QueueCommand("replaceItem", i);
+            if (GUILayout.Button("새 보상 포기"))
+                QueueCommand("replaceItem", -1);
+            GUI.enabled = true;
         }
-        static void DrawBoard(GameState state)
+
+        void DrawSocial(GameState state)
         {
-            float width=Mathf.Max(35,(Mathf.Min(Screen.width-80,1000)-32)/8);
-            for(int row=0;row<5;row++){
-                GUILayout.BeginHorizontal();
-                for(int col=0;col<8;col++){
-                    int tile=row*8+col;string occupants="";
-                    for(int i=0;i<state.players.Count;i++)if(state.players[i].position==tile)occupants+="P"+(i+1)+" ";
-                    GUILayout.Box((tile+1)+"\n"+occupants,GUILayout.Width(width),GUILayout.Height(45));
-                }
-                GUILayout.EndHorizontal();
+            GUILayout.Space(10);
+            GUILayout.Label("도시의 이야기", title);
+            GUI.enabled = !session.ConnectionLost;
+            Rect row = GUILayoutUtility.GetRect(0, 57, GUILayout.ExpandWidth(true));
+            float width = row.width / LifeSession.Emotes.Length;
+            for (int i = 0; i < LifeSession.Emotes.Length; i++)
+            {
+                string emote = LifeSession.Emotes[i];
+                var rect = new Rect(row.x + i * width, row.y, width - 3, row.height);
+                if (GUI.Button(rect, GUIContent.none))
+                    QueueCommand("emote", 0, emote);
+                CharacterArt.Draw(new Rect(rect.center.x - 15, rect.y + 4, 30, 30), CharacterArt.Reaction(emote));
+                GUI.Label(new Rect(rect.x, rect.yMax - 21, rect.width, 19), emote, centered);
+            }
+            chat = GUILayout.TextField(chat, 60);
+            if (GUILayout.Button("채팅 보내기"))
+            {
+                QueueCommand("chat", 0, chat);
+                chat = "";
+            }
+            GUI.enabled = true;
+            GUILayout.Label("최근 선택", label);
+            foreach (var entry in state.feed.Skip(Math.Max(0, state.feed.Count - 5)))
+                GUILayout.Label(entry, detail);
+            GUILayout.Label("방 채팅", label);
+            if (session.Snapshot.chat != null)
+            {
+                foreach (var entry in session.Snapshot.chat)
+                    GUILayout.Label(entry.name + "  ·  " + entry.text, detail);
             }
         }
+
         void DrawLobby()
         {
-            GUILayout.Label("이름 (1~20자)");playerName=GUILayout.TextField(playerName,20);
-            goal=GUILayout.SelectionGrid(goal,new[]{"경제적 안정","행복한 일상","균형 있는 생활"},3);
-            address=GUILayout.TextField(address,100);
-            if(GUILayout.Button("방 만들기 (TCP 7777)")){error="";session.Host(playerName,goal,7777);}
-            if(GUILayout.Button("IP로 참가")){error="";session.Join(address,7777,playerName,goal);}
-            if(GUILayout.Button("이전 결과 보기")){showRecords=!showRecords;if(showRecords)records=LifeSession.LoadRecords(out error);}
-            if(showRecords){
-                if(records.Count==0)GUILayout.Label("저장된 결과가 없습니다.");
-                foreach(var record in records){
-                    GUILayout.Label(record.completedUtc);
-                    foreach(var p in record.players){GUILayout.Label(p.name+": "+p.ending+" / 목표 "+(p.goalMet?"달성":"미달성"));foreach(var d in p.decisions)GUILayout.Label("  "+d.title+" → "+d.choice);}
+            GUILayout.Label("이름 (1~20자)", label);
+            playerName = GUILayout.TextField(playerName, 20);
+            GUILayout.Label("캐릭터 선택", label);
+            avatar = DrawAvatarPicker(avatar);
+            GUILayout.Label("인생 목표", label);
+            goal = GUILayout.SelectionGrid(goal, new[] { "경제적 안정", "행복한 일상", "균형 있는 생활" }, 3);
+            GUILayout.Space(8);
+            GUILayout.Label("호스트 IPv4 주소", label);
+            address = GUILayout.TextField(address, 100);
+            if (GUILayout.Button("방 만들기 (TCP 7777)"))
+                Connect(() => session.Host(playerName, goal, 7777, avatar));
+            if (GUILayout.Button("IP로 참가"))
+                Connect(() => session.Join(address, 7777, playerName, goal, avatar));
+            if (GUILayout.Button("이전 결과 보기"))
+            {
+                showRecords = !showRecords;
+                if (showRecords)
+                    records = LifeSession.LoadRecords(out error);
+            }
+            if (!showRecords)
+                return;
+
+            if (records.Count == 0)
+                GUILayout.Label("저장된 결과가 없습니다.", detail);
+            foreach (var record in records)
+            {
+                GUILayout.Label(record.completedUtc, detail);
+                foreach (var p in record.players)
+                {
+                    GUILayout.BeginHorizontal();
+                    Rect frame = GUILayoutUtility.GetRect(58, 58, GUILayout.Width(58));
+                    CharacterArt.Draw(frame, CharacterArt.Portrait(p.avatar, 6));
+                    GUILayout.Label(p.name + "  ·  " + p.ending + "  /  목표 " + (p.goalMet ? "달성" : "미달성"), label);
+                    GUILayout.EndHorizontal();
+                    foreach (var d in p.decisions)
+                        GUILayout.Label("  " + d.title + " → " + d.choice, detail);
                 }
             }
+        }
+
+        void QueueCommand(string kind, int choice = 0, string text = "")
+        {
+            pendingCommand = () => session.Command(kind, choice, text);
+        }
+
+        void Connect(Action connect)
+        {
+            error = "";
+            try { connect(); }
+            catch (Exception exception) { error = exception.Message; }
+        }
+
+        static void Fill(Rect rect, Color color)
+        {
+            if (Event.current.type == EventType.Repaint)
+                GUI.DrawTexture(rect, Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0f, color, 0f, 0f);
         }
     }
 }
