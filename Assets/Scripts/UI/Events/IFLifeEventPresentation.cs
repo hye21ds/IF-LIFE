@@ -22,7 +22,7 @@ public partial class IFLifeApp {
     void StageBar(){for(int i=0;i<6;i++){float x=30+i*258;bool active=game.s.stage==i;Frame(new Rect(x,78,246,46),false,active);EventIcon(i==0?4:i<3?5:i==3?6:i==4?7:8,new Rect(x+17,90,29,25));OneLine(new Rect(x+51,87,185,29),(i+1)+"단계  "+LifeGame.Stages[i],17,cream,active,TextAnchor.MiddleCenter);}}
 
     void EventScreen(){
-        var s=game.s;float x=1161,w=402;Frame(new Rect(1140,138,448,576),true);
+        var s=game.s;if(s.phase=="result"){ResultScreen();return;}float x=1161,w=402;Frame(new Rect(1140,138,448,576),true);
         Frame(new Rect(1152,149,423,49));EventIcon(1,new Rect(1176,162,29,25));OneLine(new Rect(1215,158,346,34),"IF LIFE · "+game.Current.name+"의 이야기",20,cream,true,TextAnchor.MiddleCenter);
         if(s.phase=="social"){EventSocial(x,w);return;}if(s.phase=="reward"){EventReward(x,w);return;}
         if(s.phase=="roll"||s.phase=="rolling"){
@@ -32,12 +32,7 @@ public partial class IFLifeApp {
             if(EventAction(new Rect(x,551,w,58),MyTurn?"주사위 두 개 굴리기":"친구의 차례를 기다리는 중",4,true,MyTurn&&s.phase=="roll"))Send("roll");
             OneLine(new Rect(x,644,w,29),"두 주사위의 합계만큼 이동합니다 · 2~12칸",16,muted,false,TextAnchor.MiddleCenter);return;
         }
-        if(s.phase=="result"){
-            Txt(new Rect(x,230,w,45),"선택이 기록되었습니다",27,ink,true,TextAnchor.MiddleCenter);Rule(x+30,289,w-60);
-            Txt(new Rect(x+14,320,w-28,139),s.result,21,ink,true,TextAnchor.MiddleCenter);
-            if(game.pendingItem>=0){EventReward(x,w);return;}
-            Stats(game.Current,new Rect(x+5,478,w-10,79));if(Button(new Rect(x,608,w,57),"확인 · 다음 이야기  →",true,MyTurn))Send("next");return;
-        }
+
         var card=game.content.Get(s.card);OneLine(new Rect(x,211,w,43),card.title,28,navy,true,TextAnchor.MiddleCenter);Rule(x+51,261,w-102);
         string description=card.description;if(!string.IsNullOrEmpty(card.cause))description="첫 방학의 기억 · "+game.Current.vacation+"\n"+description;
         Txt(new Rect(x+9,280,w-18,91),description,18,ink);
