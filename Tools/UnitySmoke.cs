@@ -19,16 +19,23 @@ public static class IFLifeSmoke
             var content=Resources.Load<TextAsset>("IFLife/Cards");
             var catalog=new Catalog(JsonUtility.FromJson<CatalogData>(content.text));
             if(catalog.Cards.Count()!=30)throw new Exception("Native content load failed.");
+            CheckCharacterTextures();
             var reserve=new TcpListener(IPAddress.Loopback,0);reserve.Start();int port=((IPEndPoint)reserve.LocalEndpoint).Port;reserve.Stop();
             var sessions=new LifeSession[4];
             for(int i=0;i<4;i++){objects[i]=new GameObject("Smoke "+i);sessions[i]=objects[i].AddComponent<LifeSession>();}
-            sessions[0].Host("호스트",0,port);
-            for(int i=1;i<4;i++)sessions[i].Join("127.0.0.1",port,"참가자 "+i,i%3);
-            bool ready=false,started=false;var sent=new[]{-1,-1,-1,-1};var elapsed=Stopwatch.StartNew();
+            sessions[0].Host("호스트",0,port,3);
+            for(int i=1;i<4;i++)sessions[i].Join("127.0.0.1",port,"참가자 "+i,i%3,i);
+            int[] expectedAvatars={3,1,2,0};
+            bool changedAvatar=false,ready=false,started=false;var sent=new[]{-1,-1,-1,-1};var elapsed=Stopwatch.StartNew();
             while(elapsed.Elapsed.TotalSeconds<45){
                 foreach(var session in sessions)session.Pump();
                 if(sessions.Any(s=>s.ConnectionLost))throw new Exception("Unexpected disconnect: "+string.Join(" / ",sessions.Select(s=>s.Status).ToArray()));
-                if(!ready&&sessions.All(s=>s.View!=null&&s.View.players.Count==4)){
+                if(!changedAvatar&&sessions.All(s=>s.View!=null&&s.View.players.Count==4)){
+                    AssertAvatars(sessions,new[]{3,1,2,3});
+                    sessions[3].Command("avatar",expectedAvatars[3]);changedAvatar=true;
+                }
+                if(changedAvatar&&!ready&&sessions.All(s=>s.View.players.Any(p=>p.id==sessions[3].LocalId&&p.avatar==0))){
+                    AssertAvatars(sessions,expectedAvatars);
                     foreach(var session in sessions)session.Command("ready");ready=true;
                 }
                 if(ready&&!started&&sessions[0].View.players.All(p=>p.ready)){sessions[0].Command("start");started=true;}
@@ -46,6 +53,7 @@ public static class IFLifeSmoke
                 Thread.Sleep(5);
             }
             if(!sessions.All(s=>s.View!=null&&s.View.finished))throw new Exception("Native runtime did not finish in 45 seconds.");
+            AssertAvatars(sessions,expectedAvatars);
             foreach(var session in sessions){
                 session.Pump();
                 if(session.View.players.Any(p=>p.history.Count!=15))throw new Exception("Decision count differs.");
@@ -53,16 +61,61 @@ public static class IFLifeSmoke
                 if(string.IsNullOrEmpty(session.SavedPath)||!File.Exists(session.SavedPath))throw new Exception("Native result save failed: "+session.LastError);
                 var record=MatchFiles.Load(session.SavedPath,json=>JsonUtility.FromJson<MatchRecord>(json));
                 if(record.players.Length!=4)throw new Exception("Native record load failed.");
+                for(int i=0;i<sessions.Length;i++)
+                {
+                    var player=session.View.players.Single(p=>p.id==sessions[i].LocalId);
+                    if(record.players.Single(p=>p.name==player.name).avatar!=expectedAvatars[i])
+                        throw new Exception("Saved avatar differs.");
+                }
             }
             // Exercise the actual scene factory in the scratch project, without touching the team's SampleScene.
             IFLife.Editor.PrototypeScene.Create();
             if(!File.Exists("Assets/Scenes/IFLifePrototype.unity"))throw new Exception("Scene factory failed.");
-            UnityEngine.Debug.Log("IFLIFE_NATIVE_SMOKE_PASS: four runtime sessions, native JSON, TCP match, result persistence, scene factory.");
+            UnityEngine.Debug.Log("IFLIFE_NATIVE_SMOKE_PASS: 59 textures, four runtime sessions, avatar sync, TCP match, result persistence, scene factory.");
             File.WriteAllText(Path.Combine(Directory.GetCurrentDirectory(),"SmokeResult.txt"),"PASS in "+elapsed.Elapsed.TotalSeconds.ToString("F2")+" seconds");
             foreach(var obj in objects)if(obj!=null)UnityEngine.Object.DestroyImmediate(obj);
             EditorApplication.Exit(0);
         }catch(Exception e){
             UnityEngine.Debug.LogException(e);foreach(var obj in objects)if(obj!=null)UnityEngine.Object.DestroyImmediate(obj);EditorApplication.Exit(1);
         }
+    }
+
+    static void AssertAvatars(LifeSession[] sessions,int[] avatars)
+    {
+        foreach(var session in sessions)
+        for(int i=0;i<sessions.Length;i++)
+        {
+            var player=session.View.players.Single(p=>p.id==sessions[i].LocalId);
+            if(player.avatar!=avatars[i])
+                throw new Exception("Avatar differs across room snapshots.");
+        }
+    }
+
+    static void CheckCharacterTextures()
+    {
+        for(int i=0;i<AvatarCatalog.Count;i++)
+        {
+            string id=AvatarCatalog.Id(i);
+            for(int stage=1;stage<=6;stage++)
+            {
+                string stem=id.ToLowerInvariant()+"_s0"+stage;
+                CheckTexture($"Board/{id}/{stem}_idle",256,384);
+                CheckTexture($"Portraits/{id}/{stem}_portrait",512,512);
+            }
+        }
+        foreach(string name in new[]{"clap","celebrate","cheer","surprised","sad","think"})
+            CheckTexture("Reactions/reaction_"+name,128,128);
+        foreach(string name in new[]{"employee","founder","graduate"})
+            CheckTexture("Careers/career_"+name,128,128);
+        CheckTexture("Effects/character_shadow",128,64);
+        CheckTexture("Effects/stage_up_8frames",2048,256);
+    }
+
+    static void CheckTexture(string path,int width,int height)
+    {
+        var texture=Resources.Load<Texture2D>("Characters/"+path);
+        if(texture==null||texture.width!=width||texture.height!=height||
+            !UnityEngine.Experimental.Rendering.GraphicsFormatUtility.HasAlphaChannel(texture.graphicsFormat))
+            throw new Exception("Invalid character texture: "+path);
     }
 }
