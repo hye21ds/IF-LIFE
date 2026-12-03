@@ -8,12 +8,12 @@ public partial class IFLifeApp {
     Rect LifeCardRect(float x,float y,float w,float h){return new Rect(lifeCardCanvas.x+x/1536f*lifeCardCanvas.width,lifeCardCanvas.y+y/1024f*lifeCardCanvas.height,w/1536f*lifeCardCanvas.width,h/1024f*lifeCardCanvas.height);}
     void LifeCardCrop(Rect source,float x,float y,float w,float h){Crop(LifeCardRect(x,y,w,h),lifeCardReference,source);}
     void LifeCardBlank(float x,float y,float w,float h,bool dark=false){LifeCardCrop(dark?new Rect(502,91,3,66):new Rect(800,535,8,8),x,y,w,h);}
-    void LifeCardText(float x,float y,float w,float h,string text,int size,Color color,bool bold=true){OneLine(LifeCardRect(x,y,w,h),text,size,color,bold,TextAnchor.MiddleCenter);}
+    void LifeCardText(float x,float y,float w,float h,string text,int size,Color color,bool bold=true){OneLine(LifeCardRect(x,y,w,h),text,Mathf.Max(12,Mathf.RoundToInt(size*lifeCardCanvas.width/1350f)),color,bold,TextAnchor.MiddleCenter);}
     void PlayerDetails(){
         if(inspectedPlayer<0||inspectedPlayer>=game.s.players.Count){inspectedPlayer=-1;return;}
         var p=game.s.players[inspectedPlayer];if(lifeCardReference==null)lifeCardReference=Resources.Load<Texture2D>("LifeCards/life-card-reference");
-        Fill(new Rect(0,0,1600,900),navy);lifeCardCanvas=new Rect(125,0,1350,900);
-        if(lifeCardReference==null){Frame(new Rect(125,0,1350,900),true);Txt(new Rect(320,180,960,120),p.name+"의 인생 카드",40,ink,true);Stats(p,new Rect(300,400,1000,90));if(Button(new Rect(500,720,600,80),"도시로 돌아가기",true))inspectedPlayer=-1;return;}
+        Fill(new Rect(0,0,1600,900),new Color(0,0,0,.65f));lifeCardCanvas=new Rect(350,150,900,600);
+        if(lifeCardReference==null){Frame(lifeCardCanvas,true);Txt(new Rect(430,230,740,80),p.name+"의 인생 카드",29,ink,true);Stats(p,new Rect(410,400,780,90));if(Button(new Rect(570,640,460,60),"도시로 돌아가기",true))inspectedPlayer=-1;return;}
         Image(lifeCardCanvas,lifeCardReference);
         LifeCardBlank(502,91,529,66,true);LifeCardText(505,89,524,70,p.name+"의 인생 카드",44,cream);
         LifeCardCrop(new Rect(507,207,3,48),508,207,315,48);LifeCardText(510,207,312,48,string.IsNullOrEmpty(p.route)?"아직 정하지 않은 길":p.route,29,navy);
@@ -34,4 +34,5 @@ public partial class IFLifeApp {
     }
 }
 }
+
 
