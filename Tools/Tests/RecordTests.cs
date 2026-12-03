@@ -3,6 +3,7 @@ using System.IO;
 using System.Linq;
 using System.Runtime.Serialization.Json;
 using System.Text;
+using System.Text.RegularExpressions;
 using IFLife;
 
 public static class RecordTests
@@ -12,7 +13,7 @@ public static class RecordTests
     static MatchRecord Decode(string value){using(var stream=new MemoryStream(Encoding.UTF8.GetBytes(value)))return (MatchRecord)new DataContractJsonSerializer(typeof(MatchRecord)).ReadObject(stream);}
     public static void Run(Catalog catalog)
     {
-        var game=new LifeGame(catalog,7);game.Join("a","기록 A",0);game.Join("b","기록 B",1);game.Ready("a");game.Ready("b");game.Start();
+        var game=new LifeGame(catalog,7);game.Join("a","기록 A",0,3);game.Join("b","기록 B",1,2);game.Ready("a");game.Ready("b");game.Start();
         for(int i=0;i<100&&!game.State.finished;i++)game.Timeout();Check(game.State.finished,"completed source match");
         game.Log("CHAT_SHOULD_NOT_BE_SAVED");
         var record=MatchRecord.Capture(Guid.NewGuid().ToString("N"),"content",game.State,catalog);
@@ -21,6 +22,11 @@ public static class RecordTests
         Check(!File.ReadAllText(path).Contains("CHAT_SHOULD_NOT_BE_SAVED"),"chat/feed excluded");
         var read=MatchFiles.Load(path,Decode);
         Check(read.players.Length==2&&read.players.All(p=>p.decisions.Length==15),"record roundtrip");
+        Check(read.players.Select(p=>p.avatar).SequenceEqual(new[]{3,2}),"selected avatars preserved");
+        var legacy=Regex.Replace(File.ReadAllText(path),"\"avatar\":[0-9]+,","");
+        Check(!legacy.Contains("\"avatar\""),"older record lacks avatar property");
+        var legacyRecord=Decode(legacy);legacyRecord.Validate();
+        Check(legacyRecord.players.All(p=>p.avatar==0),"legacy records use the default avatar");
         Check(read.players[0].ending==record.players[0].ending&&read.players[0].decisions[0].title==record.players[0].decisions[0].title,"labels preserved");
         var before=File.ReadAllText(path);MatchFiles.Save(directory,record,Encode);Check(File.ReadAllText(path)==before,"duplicate save preserves existing file");
         bool rejected=false;try{MatchFiles.Load(path,s=>new MatchRecord());}catch(ArgumentException){rejected=true;}Check(rejected,"malformed record rejected");

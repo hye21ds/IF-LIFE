@@ -41,7 +41,7 @@ public static class NetworkIntegration
                         if(input.kind!=IncomingKind.Message)continue;
                         var packet=decode(input.text);
                         if(packet.kind=="welcome"){
-                            ids[i]=packet.id;var join=Command(room,"join");join.name="참가자"+i;join.goal=i%3;join.contentVersion="test-content";
+                            ids[i]=packet.id;var join=Command(room,"join");join.name="참가자"+i;join.goal=i%3;join.avatar=i+1;join.contentVersion="test-content";
                             Require(clients[i].Send("server",encode(join)),"join queued");
                         }else if(packet.kind=="state")views[i]=packet;
                         else if(packet.kind=="error")throw new Exception(packet.text);
@@ -83,13 +83,25 @@ public static class NetworkIntegration
                 Require(room.Game.State.finished,"four-player room reaches ending within timeout");
                 Require(views.All(v=>v!=null&&v.state.finished),"all clients see final snapshot");
                 foreach(var view in views){Require(view.state.revision==room.Game.State.revision,"matching final revisions");Require(view.state.players.All(p=>p.history.Count==15),"15 decisions per player");
+                    Require(view.state.players.Single(p=>p.id=="host").avatar==0,"host avatar remains selected");
+                    for(int i=0;i<ids.Length;i++)Require(view.state.players.Single(p=>p.id==ids[i]).avatar==i+1,"remote avatar synchronized through ending");
                     for(int i=0;i<4;i++)Require(view.state.players[i].ending==room.Game.State.players[i].ending&&view.state.players[i].money==room.Game.State.players[i].money,"matching player results");}
             }finally{foreach(var client in clients)client.Dispose();}
         }
         // The host clock must not restart when items/social messages change revision or feed.
         double now=0;var timed=new RoomAuthority(catalog,"v",()=>now,"host",0,1);timed.Connected("remote");
-        var register=Command(timed,"join");register.name="remote";register.contentVersion="v";Require(timed.Handle("remote",register),"registered peer");
-        timed.Handle("host",Command(timed,"ready"));timed.Handle("remote",Command(timed,"ready"));timed.Handle("host",Command(timed,"start"));
+        var register=Command(timed,"join");register.name="remote";register.contentVersion="v";register.avatar=AvatarCatalog.Count;
+        Require(!timed.Handle("remote",register)&&timed.Game.State.players.Count==1,"invalid avatar rejected at join");
+        register.avatar=2;Require(timed.Handle("remote",register),"registered peer");
+        var remotePlayer=timed.Game.State.players[1];
+        Require(remotePlayer.avatar==2,"avatar selected before join");
+        timed.Handle("host",Command(timed,"ready"));timed.Handle("remote",Command(timed,"ready"));
+        Require(!timed.Handle("remote",Command(timed,"avatar",choice:-1))&&remotePlayer.ready,"invalid selection leaves ready status intact");
+        Require(timed.Handle("remote",Command(timed,"avatar",choice:2))&&remotePlayer.ready,"same avatar leaves ready status intact");
+        Require(timed.Handle("remote",Command(timed,"avatar",choice:3))&&remotePlayer.avatar==3&&!remotePlayer.ready,"valid change clears own ready status");
+        Require(timed.Game.State.players[0].ready&&!timed.Handle("host",Command(timed,"start")),"changed player needs to ready again");
+        timed.Handle("remote",Command(timed,"ready"));timed.Handle("host",Command(timed,"start"));
+        Require(!timed.Handle("remote",Command(timed,"avatar",choice:1))&&remotePlayer.avatar==3,"avatar locked during gameplay");
         int revision=timed.Game.State.revision;now=10;
         var item=timed.Game.State.players[0].items[0];Require(timed.Handle("host",Command(timed,"item",revision,item)),"item accepted");
         Require(Math.Abs(timed.Snapshot().secondsLeft-10)<0.01,"item does not restart timer");
@@ -98,7 +110,7 @@ public static class NetworkIntegration
         var emote=Command(timed,"emote");emote.text="응원";Require(timed.Handle("host",emote),"emote accepted");Require(timed.Snapshot().emotes.Length==1,"emote visible");
         now=25;Require(timed.Snapshot().emotes.Length==0,"emote expires after three seconds");
         timed.Disconnected("remote");timed.Tick();Require(timed.Game.State.turn==0,"disconnected player auto-selects");
-        Console.WriteLine("PASS: four-player TCP complete match, consistent snapshots, protocol, timers, emotes and disconnect.");
+        Console.WriteLine("PASS: four-player TCP complete match, consistent snapshots, avatars, protocol, timers, emotes and disconnect.");
     }
     static int Choose(GameState state,int player)
     {return state.card.id=="B01"?player%3:state.card.id=="B02"?player%3:state.card.defaultChoice;}

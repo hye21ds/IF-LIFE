@@ -9,7 +9,7 @@ namespace IFLife
     [Serializable] public class RoomMessage
     {
         public string kind,id,name,text,roomId,contentVersion;
-        public int protocol,goal,revision,choice;
+        public int protocol,goal,avatar,revision,choice;
         public float secondsLeft;
         public GameState state;
         public ChatEntry[] chat;
@@ -19,7 +19,7 @@ namespace IFLife
     /// <summary>Single-threaded host authority. Supply a monotonic clock for timers and repeatable tests.</summary>
     public sealed class RoomAuthority
     {
-        public const int Protocol=1;
+        public const int Protocol=2;
         public static readonly string[] Emotes={"박수","축하","응원","놀람","슬픔","고민"};
         public readonly LifeGame Game;
         public readonly string RoomId=Guid.NewGuid().ToString("N");
@@ -33,10 +33,10 @@ namespace IFLife
         readonly Dictionary<string,double> emoteExpiry=new Dictionary<string,double>();
         readonly List<ChatEntry> chat=new List<ChatEntry>();
         string phase="";double deadline;int chatSequence;
-        public RoomAuthority(Catalog catalog,string version,Func<double> clock,string hostName,int goal,int seed)
+        public RoomAuthority(Catalog catalog,string version,Func<double> clock,string hostName,int goal,int seed,int avatar=0)
         {
             this.clock=clock??throw new ArgumentNullException(nameof(clock));contentVersion=version;
-            Game=new LifeGame(catalog,seed);Game.Join("host",hostName,goal);
+            Game=new LifeGame(catalog,seed);Game.Join("host",hostName,goal,avatar);
         }
         public void Connected(string peer)
         {
@@ -56,13 +56,17 @@ namespace IFLife
             try {
                 if(message.kind=="join"){
                     if(peer=="host"||message.contentVersion!=contentVersion)return Reject(peer,"사건 데이터 버전이 다릅니다. 같은 커밋으로 맞춰 주세요.");
-                    Game.Join(peer,message.name,message.goal);handshakes.Remove(peer);return true;
+                    Game.Join(peer,message.name,message.goal,message.avatar);handshakes.Remove(peer);return true;
                 }
                 var player=Game.State.players.Find(p=>p.id==peer);
                 if(player==null||!player.connected)return Reject(peer,"참가 등록이 필요합니다.");
                 bool success;
                 switch(message.kind){
                     case "ready":Game.Ready(peer);success=true;break;
+                    case "avatar":
+                        if (!AvatarCatalog.IsValid(message.choice)) return Reject(peer,"선택할 수 없는 캐릭터입니다.");
+                        if (!Game.SelectAvatar(peer,message.choice)) return Reject(peer,"캐릭터는 게임 시작 전에 고를 수 있습니다.");
+                        success=true;break;
                     case "start":if(peer!="host")return Reject(peer,"방장만 시작할 수 있습니다.");Game.Start();success=true;break;
                     case "choose":success=Game.Choose(peer,message.revision,message.choice);break;
                     case "vote":success=Game.Vote(peer,message.revision,message.choice);break;

@@ -21,7 +21,7 @@ namespace IFLife
         public float SecondsLeft {get{return Mathf.Max(0,deadline-Time.realtimeSinceStartup);}}
         public static readonly string[] Emotes=RoomAuthority.Emotes;
         RoomTransport transport;RoomAuthority authority;
-        float deadline,nextBroadcast;string pendingName,version,roomId;int pendingGoal;bool saveAttempted;
+        float deadline,nextBroadcast;string pendingName,version,roomId;int pendingGoal,pendingAvatar;bool saveAttempted;
         static Catalog LoadCatalog(out string version)
         {
             var asset=Resources.Load<TextAsset>("IFLife/Cards");
@@ -30,19 +30,21 @@ namespace IFLife
             using(var hash=SHA256.Create())version=BitConverter.ToString(hash.ComputeHash(Encoding.UTF8.GetBytes(text))).Replace("-","");
             return new Catalog(JsonUtility.FromJson<CatalogData>(text));
         }
-        public void Host(string name,int goal,int port)
+        public void Host(string name,int goal,int port,int avatar=0)
         {
+            if (!AvatarCatalog.IsValid(avatar)) throw new ArgumentException("선택할 수 없는 캐릭터입니다.");
             Close();Content=LoadCatalog(out version);
-            authority=new RoomAuthority(Content,version,()=>Time.realtimeSinceStartup,name,goal,Environment.TickCount);
+            authority=new RoomAuthority(Content,version,()=>Time.realtimeSinceStartup,name,goal,Environment.TickCount,avatar);
             transport=new RoomTransport();
             try{transport.Host(port);}catch{Close();throw;}
             IsHost=true;LocalId="host";roomId=authority.RoomId;
             authority.Reply=(peer,message)=>{if(peer=="host")LastError=message.text;else transport.Send(peer,JsonUtility.ToJson(message));};
             Snapshot=authority.Snapshot();Status="방 생성 완료 / TCP "+port;
         }
-        public void Join(string address,int port,string name,int goal)
+        public void Join(string address,int port,string name,int goal,int avatar=0)
         {
-            Close();Content=LoadCatalog(out version);pendingName=name;pendingGoal=goal;
+            if (!AvatarCatalog.IsValid(avatar)) throw new ArgumentException("선택할 수 없는 캐릭터입니다.");
+            Close();Content=LoadCatalog(out version);pendingName=name;pendingGoal=goal;pendingAvatar=avatar;
             transport=new RoomTransport();transport.Connect(address,port);Status="접속 중";
         }
         public void Command(string kind,int choice=0,string text="")
@@ -70,7 +72,7 @@ namespace IFLife
                     else if(message.kind=="welcome"){
                         if(message.protocol!=RoomAuthority.Protocol||message.contentVersion!=version)throw new InvalidOperationException("호스트와 프로그램/사건 데이터 버전이 다릅니다.");
                         LocalId=message.id;roomId=message.roomId;
-                        transport.Send("server",JsonUtility.ToJson(new RoomMessage{kind="join",name=pendingName,goal=pendingGoal,protocol=RoomAuthority.Protocol,roomId=roomId,contentVersion=version}));
+                        transport.Send("server",JsonUtility.ToJson(new RoomMessage{kind="join",name=pendingName,goal=pendingGoal,avatar=pendingAvatar,protocol=RoomAuthority.Protocol,roomId=roomId,contentVersion=version}));
                     }else if(message.kind=="state"&&message.protocol==RoomAuthority.Protocol&&message.roomId==roomId){
                         Snapshot=message;deadline=Time.realtimeSinceStartup+message.secondsLeft;Status="연결됨";
                     }else if(message.kind=="error")LastError=message.text;

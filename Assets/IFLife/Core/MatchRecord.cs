@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Runtime.Serialization;
 
 namespace IFLife
 {
@@ -9,6 +10,7 @@ namespace IFLife
     [Serializable] public class PlayerRecord
     {
         public string name,ending; public int goal,route,money,knowledge,health,happiness,relations;
+        [OptionalField] public int avatar;
         public bool goalMet; public DecisionRecord[] decisions;
     }
     [Serializable] public class MatchRecord
@@ -21,7 +23,7 @@ namespace IFLife
             if(state==null||!state.finished)throw new InvalidOperationException("Only completed matches can be saved.");
             var cards=catalog.Cards.ToDictionary(c=>c.id);
             var record=new MatchRecord{roomId=roomId,contentVersion=contentVersion,completedUtc=DateTime.UtcNow.ToString("o"),players=state.players.Select(p=>new PlayerRecord{
-                name=p.name,ending=p.ending,goal=p.goal,route=p.route,goalMet=LifeGame.GoalMet(p),money=p.money,knowledge=p.knowledge,health=p.health,happiness=p.happiness,relations=p.relations,
+                name=p.name,ending=p.ending,goal=p.goal,avatar=p.avatar,route=p.route,goalMet=LifeGame.GoalMet(p),money=p.money,knowledge=p.knowledge,health=p.health,happiness=p.happiness,relations=p.relations,
                 decisions=p.history.Select(h=>{
                     var parts=h.Split(':');int index=int.Parse(parts[1]);var card=cards[parts[0]];
                     return new DecisionRecord{cardId=card.id,title=card.title,choice=card.choices[index].text};
@@ -34,7 +36,7 @@ namespace IFLife
             if(schemaVersion!=1||!Guid.TryParseExact(roomId,"N",out id)||string.IsNullOrWhiteSpace(contentVersion)||!DateTime.TryParse(completedUtc,out when)||players==null||players.Length<2||players.Length>4)
                 throw new ArgumentException("Invalid match record header.");
             foreach(var p in players){
-                if(p==null||string.IsNullOrWhiteSpace(p.name)||p.name.Length>20||p.route<0||p.route>2||p.goal<0||p.goal>2||p.money<0||string.IsNullOrWhiteSpace(p.ending)||p.decisions==null||p.decisions.Length!=15||
+                if(p==null||string.IsNullOrWhiteSpace(p.name)||p.name.Length>20||p.route<0||p.route>2||p.goal<0||p.goal>2||!AvatarCatalog.IsValid(p.avatar)||p.money<0||string.IsNullOrWhiteSpace(p.ending)||p.decisions==null||p.decisions.Length!=15||
                     new[]{p.knowledge,p.health,p.happiness,p.relations}.Any(x=>x<0||x>100))throw new ArgumentException("Invalid player record.");
                 foreach(var d in p.decisions)if(d==null||string.IsNullOrWhiteSpace(d.cardId)||string.IsNullOrWhiteSpace(d.title)||string.IsNullOrWhiteSpace(d.choice)||d.title.Length>300||d.choice.Length>300)throw new ArgumentException("Invalid decision record.");
             }

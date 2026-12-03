@@ -17,7 +17,7 @@ namespace IFLife
     }
     [Serializable] public class Player
     {
-        public string id,name; public int goal,position,vacation=-1,route=-1,aCount;
+        public string id,name; public int goal,avatar,position,vacation=-1,route=-1,aCount;
         public int money=50,knowledge=50,health=50,happiness=50,relations=50;
         public bool ready,connected=true; public string ending="";
         public List<string> history=new List<string>();
@@ -42,12 +42,24 @@ namespace IFLife
         static readonly int[] Starts={0,7,14,21,28,34};
         static readonly int[] Ends={6,13,20,27,33,39};
         public LifeGame(Catalog catalog,int seed=1) { this.catalog=catalog??throw new ArgumentNullException(nameof(catalog));random=new Random(seed); }
-        public Player Join(string id,string name,int goal)
+        public Player Join(string id,string name,int goal,int avatar=0)
         {
             if(State.started||State.players.Count>=4||State.players.Any(p=>p.id==id)) throw new InvalidOperationException("Room unavailable");
             name=(name??"").Trim();
             if(string.IsNullOrWhiteSpace(id)||id.Length>64||string.IsNullOrWhiteSpace(name)||name.Length>20||name.Any(char.IsControl)||goal<0||goal>2) throw new ArgumentException("Invalid player");
-            var p=new Player{id=id,name=name,goal=goal};State.players.Add(p);State.revision++;return p;
+            if (!AvatarCatalog.IsValid(avatar)) throw new ArgumentException("선택할 수 없는 캐릭터입니다.");
+            var p=new Player{id=id,name=name,goal=goal,avatar=avatar};State.players.Add(p);State.revision++;return p;
+        }
+        public bool SelectAvatar(string id, int avatar)
+        {
+            if (State.started || !AvatarCatalog.IsValid(avatar)) return false;
+            var player = State.players.Find(p => p.id == id && p.connected);
+            if (player == null) return false;
+            if (player.avatar == avatar) return true;
+            player.avatar = avatar;
+            player.ready = false;
+            State.revision++;
+            return true;
         }
         public void Ready(string id) { if(State.started)return;State.players.Single(p=>p.id==id).ready=true;State.revision++; }
         public void Start()
