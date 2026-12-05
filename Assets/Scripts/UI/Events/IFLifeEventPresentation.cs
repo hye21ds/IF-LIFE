@@ -49,7 +49,7 @@ public partial class IFLifeApp {
         int count=game.s.players.Count;float width=1114f/count;
         for(int i=0;i<count;i++){
             var p=game.s.players[i];float x=16+i*width;bool active=i==game.s.turn;Frame(new Rect(x,740,width-10,142),false,active);
-            if(p.avatar<2)Crop(new Rect(x+22,754,60,60),eventReference,new Rect(p.avatar==0?44:627,p.avatar==0?791:788,62,62));else Medallion(x+49,784,30,p.avatar);OneLine(new Rect(x+105,752,width-201,30),p.name+"  ·  "+(p.route==""?"진로 미정":p.route),21,cream,true);
+            Medallion(x+49,784,30,p.avatar);OneLine(new Rect(x+105,752,width-201,30),p.name+"  ·  "+(p.route==""?"진로 미정":p.route),21,cream,true);
             OneLine(new Rect(x+105,786,width-125,24),"인생 목표  "+LifeGame.Goals[p.goal],14,cream);
             if(Button(new Rect(x+width-88,754,66,33),"보기"))inspectedPlayer=i;
             Fill(new Rect(x+16,817,width-43,1),gold);

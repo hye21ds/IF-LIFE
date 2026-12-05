@@ -19,18 +19,15 @@ public partial class IFLifeApp {
     void CityBoard(){
         Frame(new Rect(12,138,1118,576));Image(new Rect(19,145,1104,562),boardArt);
         for(int i=0;i<game.s.players.Count;i++){
-            var p=game.s.players[i];Vector2 target=BoardPoint(p.position)+new Vector2((i%2)*19-9,(i/2)*15-8);
+            var p=game.s.players[i];int count=game.s.players.Count(q=>q.position==p.position),slot=game.s.players.Take(i).Count(q=>q.position==p.position);
+            Vector2 offset=count>1?new Vector2((slot%2==0?-28:28),slot/2*38-7):Vector2.zero;
+            Vector2 target=BoardPoint(p.position)+offset;
             if(displayedPositions[i]==Vector2.zero)displayedPositions[i]=target;
             if(Event.current.type==EventType.Repaint)displayedPositions[i]=Vector2.Lerp(displayedPositions[i],target,Mathf.Clamp01(Time.unscaledDeltaTime*9));
-            var pos=displayedPositions[i];bool active=game.s.turn==i&&game.s.phase!="social";
-            if(active){float pulse=28+Mathf.Sin(Time.unscaledTime*3)*3;Circle(pos.x,pos.y,pulse,new Color(1,.8f,.4f,.32f));}
-            Circle(pos.x+2,pos.y+5,19,new Color(0,0,0,.5f));Circle(pos.x,pos.y,19,gold);Circle(pos.x,pos.y,16,itemTints[p.avatar]);Txt(new Rect(pos.x-15,pos.y-14,30,29),(i+1).ToString(),19,Color.white,true,TextAnchor.MiddleCenter);
-            float nameX=pos.x+(i%2==0?-48:48),nameY=pos.y-48-(i/2)*31;Frame(new Rect(nameX-42,nameY,84,27));OneLine(new Rect(nameX-37,nameY+4,74,20),p.name,12,cream,true,TextAnchor.MiddleCenter);
-            if(GUI.Button(new Rect(pos.x-30,pos.y-27,60,54),GUIContent.none,GUIStyle.none))inspectedPlayer=i;
-            if(p.reactionUntil>0){Frame(new Rect(pos.x-40,pos.y-81,80,28));Txt(new Rect(pos.x-36,pos.y-77,72,22),p.reaction,14,gold,true,TextAnchor.MiddleCenter);}
+            DrawBoardCharacter(p,i,displayedPositions[i],count>1);
         }
         Frame(new Rect(31,151,296,42));OneLine(new Rect(43,157,272,30),"40칸 도시 보드 · "+(game.s.round+1)+" / 2 라운드",14,cream,true,TextAnchor.MiddleCenter);
-        if(EventAction(new Rect(914,657,198,42),"보드 자세히 보기",19)){boardOnly=true;}
+        if(EventAction(new Rect(914,657,198,42),"보드 자세히 보기",19))boardOnly=true;
     }
 
     void Dice(Rect r,int value){

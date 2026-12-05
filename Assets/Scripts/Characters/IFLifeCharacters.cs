@@ -12,12 +12,7 @@ public partial class IFLifeApp {
 
 
 
-    void Medallion(float x,float y,float size,int avatar){
-        Circle(x+2,y+4,size+2,new Color(0,0,0,.35f));Circle(x,y,size,gold);Circle(x,y,size-3,navy);Circle(x,y,size-7,itemTints[avatar]);
-        Circle(x,y-size*.17f,size*.24f,new Color(1,.87f,.65f));Circle(x,y+size*.34f,size*.36f,new Color(.95f,.92f,.82f));
-        Circle(x-size*.07f,y-size*.2f,size*.025f,ink);Circle(x+size*.07f,y-size*.2f,size*.025f,ink);
-        if(avatar==0){Fill(new Rect(x-size*.27f,y-size*.4f,size*.54f,size*.09f),navy);Fill(new Rect(x-size*.2f,y-size*.55f,size*.4f,size*.2f),navy);}else if(avatar==1){Circle(x,y-size*.38f,size*.25f,new Color(.47f,.28f,.10f));}else if(avatar==2){Fill(new Rect(x-size*.28f,y-size*.39f,size*.56f,size*.12f),new Color(.75f,.78f,.88f));}else{Circle(x+size*.25f,y-size*.28f,size*.12f,new Color(.95f,.51f,.65f));}
-    }
+    void Medallion(float x,float y,float size,int avatar){DrawCharacterPortrait(new Rect(x-size,y-size,size*2,size*2),avatar,CharacterStage);}
 
     void Stats(Player p,Rect r,bool light=true){
         float step=r.width/5;

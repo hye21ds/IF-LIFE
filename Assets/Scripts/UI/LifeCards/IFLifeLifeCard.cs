@@ -18,10 +18,8 @@ public partial class IFLifeApp {
         LifeCardBlank(502,91,529,66,true);LifeCardText(505,89,524,70,p.name+"의 인생 카드",44,cream);
         LifeCardCrop(new Rect(507,207,3,48),508,207,315,48);LifeCardText(510,207,312,48,string.IsNullOrEmpty(p.route)?"아직 정하지 않은 길":p.route,29,navy);
         LifeCardCrop(new Rect(1027,207,3,48),1027,207,236,48);LifeCardText(1028,207,233,48,LifeGame.Goals[Mathf.Clamp(p.goal,0,LifeGame.Goals.Length-1)],29,navy);
-        if(p.avatar!=0){
-            // 원본의 월계관과 금테를 유지하고 선택한 캐릭터를 안쪽에 표시합니다.
-            Rect face=LifeCardRect(130,64,188,188);Medallion(face.center.x,face.center.y,face.width/2,p.avatar);
-        }
+        Rect face=LifeCardRect(130,64,188,188);DrawCharacterPortrait(face,p.avatar,CharacterStage);
+
         for(int i=0;i<5;i++){
             float x=97+i*281.5f;LifeCardBlank(x,421,224,62);LifeCardText(x,420,224,62,p.stats[i].ToString(),46,navy);
             LifeCardCrop(new Rect(222,490,92,16),x,490,224,16);

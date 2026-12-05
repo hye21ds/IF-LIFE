@@ -26,6 +26,7 @@ public partial class IFLifeApp {
         if(GUI.GetNameOfFocusedControl()=="menu.playerName")Input.compositionCursorPos=GUIUtility.GUIToScreenPoint(new Vector2(MenuRect(1072,168,488,35).x,MenuRect(1072,168,488,35).yMax));
         for(int i=0;i<4;i++){
             float x=1078+i*126;
+            DrawCharacterPortrait(MenuRect(x+20,270,68,65),i,0);
             // Redraw only label interiors so the baked default checkmark follows the actual selection.
             if(mainMenuArt!=null)Crop(MenuRect(x+3,340,102,29),mainMenuArt,new Rect(1210,340,4,29));
             Txt(MenuRect(x+1,339,106,32),(previewAvatar==i?"✓ ":"")+avatarNames[i],19,cream,true,TextAnchor.MiddleCenter);
