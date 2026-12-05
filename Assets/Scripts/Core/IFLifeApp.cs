@@ -30,7 +30,7 @@ public partial class IFLifeApp : MonoBehaviour {
         UpdateCharacterPresentation();
         if(!client){if(!qaMode&&!DiceVisible&&!CharacterGrowthVisible)game.Tick(Time.unscaledDeltaTime);if(network){sync+=Time.unscaledDeltaTime;if(sync>.2f){sync=0;net.Broadcast(JsonUtility.ToJson(new Packet{type="state",state=game.s}));}}}
         UpdateCharacterPresentation();
-        if(game.s.phase=="ending"&&!saved&&!qaMode){saved=true;try{Directory.CreateDirectory(RecordsPath);var record=JsonUtility.FromJson<Session>(JsonUtility.ToJson(game.s));record.chat.Clear();File.WriteAllText(Path.Combine(RecordsPath,DateTime.Now.ToString("yyyyMMdd-HHmmss")+".json"),JsonUtility.ToJson(record,true));notice="이번 인생의 기록을 저장했습니다.";}catch(Exception e){notice="기록 저장 실패: "+e.Message;}}
+        if(game.s.phase=="ending"&&!saved&&!qaMode){saved=true;try{Directory.CreateDirectory(RecordsPath);var record=JsonUtility.FromJson<Session>(JsonUtility.ToJson(game.s));record.chat.Clear();record.conversation?.Clear();File.WriteAllText(Path.Combine(RecordsPath,DateTime.Now.ToString("yyyyMMdd-HHmmss")+".json"),JsonUtility.ToJson(record,true));notice="이번 인생의 기록을 저장했습니다.";}catch(Exception e){notice="기록 저장 실패: "+e.Message;}}
     }
     public static string RecordsPath {get{return Path.Combine(Application.persistentDataPath,"Records");}}
     void Receive(NetworkSessionManager.Incoming incoming){
@@ -47,8 +47,8 @@ public partial class IFLifeApp : MonoBehaviour {
         if(p.type=="ready"&&s.phase=="lobby"){who.ready=!who.ready;return;}
         if(p.type=="goal"&&s.phase=="lobby"){who.goal=Mathf.Clamp(p.value,0,2);return;}
         if(p.type=="avatar"&&s.phase=="lobby"){who.avatar=Mathf.Clamp(p.value,0,3);return;}
-        if(p.type=="chat"){if(string.IsNullOrWhiteSpace(p.text))return;s.chat.Add(who.name+"  "+p.text.Substring(0,Math.Min(60,p.text.Length)));if(s.chat.Count>30)s.chat.RemoveAt(0);return;}
-        if(p.type=="reaction"){who.reaction=reactions[Mathf.Clamp(p.value,0,5)];who.reactionUntil=3;game.Log(who.name+" · "+who.reaction);return;}
+        if(p.type=="chat"){if(string.IsNullOrWhiteSpace(p.text))return;s.chat.Add(who.name+"  "+p.text.Substring(0,Math.Min(60,p.text.Length)));if(s.chat.Count>30)s.chat.RemoveAt(0);game.RecordConversation("chat",who,p.text.Substring(0,Math.Min(60,p.text.Length)));return;}
+        if(p.type=="reaction"){who.reaction=reactions[Mathf.Clamp(p.value,0,5)];who.reactionUntil=3;game.RecordConversation("reaction",who,who.reaction);return;}
         if(p.serial!=s.serial)return;
         if(p.type=="vote"){game.Vote(p.player,p.value);return;}
         if(p.player!=s.turn)return;

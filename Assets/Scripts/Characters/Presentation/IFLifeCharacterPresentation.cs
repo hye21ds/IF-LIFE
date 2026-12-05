@@ -43,7 +43,7 @@ public partial class IFLifeApp {
     }
     void DrawGrowthEffect(Rect r){var texture=CharacterArtwork.Load("Effects/stage_up_8frames");if(texture==null)return;int frame=Mathf.Clamp(Mathf.FloorToInt((Time.unscaledTime-growthStarted)*8),0,7);GUI.DrawTextureWithTexCoords(r,texture,new Rect(frame/8f,0,1f/8,1));}
     void CharacterSceneOverlay(){
-        if(settings||showRecords||showAchievements||boardOnly||inventoryOpen||helpOpen||inspectedPlayer>=0)return;
+        if(chatOpen||settings||showRecords||showAchievements||boardOnly||inventoryOpen||helpOpen||inspectedPlayer>=0)return;
         bool social=game.s.phase=="social";
         if((social||Time.unscaledTime<communityUntil)&&!inventoryOpen&&!helpOpen&&inspectedPlayer<0&&communityPlayers.Length>0){
             Frame(new Rect(350,422,620,224));OneLine(new Rect(370,434,580,30),social?"광장에 함께 모이는 중":"함께한 모임의 기억",21,gold,true,TextAnchor.MiddleCenter);

@@ -57,11 +57,11 @@ public partial class IFLifeApp {
         Fill(new Rect(0,0,Screen.width,Screen.height),navy);uiScale=Math.Min(Screen.width/1600f,Screen.height/900f);GUI.matrix=Matrix4x4.TRS(new Vector3((Screen.width-1600*uiScale)/2,(Screen.height-900*uiScale)/2,0),Quaternion.identity,Vector3.one*uiScale);
         if(LoginRequired){GUI.enabled=true;LoginScreen();GUI.matrix=Matrix4x4.identity;return;}
         bool modal=DiceVisible||CharacterGrowthVisible||showAchievements||inventoryOpen||helpOpen||settings||showRecords||inspectedPlayer>=0||boardOnly;
-        bool chatHit=chatOpen&&(Event.current.isMouse||Event.current.isKey)&&(new Rect(26,377,650,480).Contains(Event.current.mousePosition)||new Rect(700,666,462,190).Contains(Event.current.mousePosition));GUI.enabled=!modal&&!chatHit;
-        if(!started)MainScreen();else if(game.s.phase=="lobby")LobbyScreen();else {Fill(new Rect(0,0,1600,900),navy);TopBar();if(!started||game.s.players.Count==0){GUI.matrix=Matrix4x4.identity;return;}if(game.s.phase=="ending"){Frame(new Rect(18,100,1140,48));OneLine(new Rect(40,107,1095,32),"LIFE MEMORIES  ·  우리의 선택, 서로 다른 삶",18,gold,true,TextAnchor.MiddleCenter);EndingScreen();}else{StageBar();CityBoard();EventScreen();PlayerStrip();}}
+        bool chatHit=ChatInputCapturesEvent();GUI.enabled=!modal&&!chatHit;
+        if(!started)MainScreen();else if(game.s.phase=="lobby")LobbyScreen();else {Fill(new Rect(0,0,1600,900),navy);TopBar();if(!started||game.s.players.Count==0){GUI.matrix=Matrix4x4.identity;return;}if(game.s.phase=="ending"){Frame(new Rect(18,100,1140,48));OneLine(new Rect(40,107,1095,32),"LIFE MEMORIES  ·  우리의 선택, 서로 다른 삶",18,gold,true,TextAnchor.MiddleCenter);EndingScreen();}else{StageBar();CityBoard();if(chatOpen){ChatEventPanel();ChatPlayerStatus();}else{EventScreen();PlayerStrip();}}}
         GUI.enabled=true;
         if(boardOnly){Fill(new Rect(0,0,1600,900),navy);Image(new Rect(5,0,1591,900),boardArt);if(Button(new Rect(1352,28,214,48),"게임으로 돌아가기"))boardOnly=false;}
-        if(started&&game.s.phase!="lobby"&&chatOpen)ChatScreen();
+        if(started&&game.s.phase!="lobby"&&chatOpen&&!boardOnly){GUI.enabled=!modal;ChatScreen();GUI.enabled=true;}
         if(inspectedPlayer>=0&&started&&game.s.phase!="lobby")PlayerDetails();
         if(showAchievements)AchievementsScreen();if(inventoryOpen)InventoryScreen();if(helpOpen)HelpScreen();if(settings)SettingsScreen();if(showRecords)RecordsScreen();
         if(!string.IsNullOrEmpty(notice)&&!inventoryOpen&&!showRecords&&!settings) {Frame(new Rect(350,869,900,26));Txt(new Rect(362,871,876,22),notice,13,faint,false,TextAnchor.MiddleCenter);}
@@ -70,7 +70,7 @@ public partial class IFLifeApp {
         if(DiceVisible)DiceAnimationScreen();
         GUI.matrix=Matrix4x4.identity;
     }
-    void ReturnHome(){net?.Dispose();net=null;network=false;client=false;started=false;ResetPhysicalDice();ResetCharacterPresentation();showAchievements=false;game.s=new Session();inventoryOpen=false;chatOpen=false;inspectedPlayer=-1;notice="";}
+    void ReturnHome(){net?.Dispose();net=null;network=false;client=false;started=false;ResetPhysicalDice();ResetCharacterPresentation();conversationTab=0;lastConversationSequence=-1;conversationPinned=true;chatInput="";showAchievements=false;game.s=new Session();inventoryOpen=false;chatOpen=false;inspectedPlayer=-1;notice="";}
 
     bool boardOnly;
     bool MyTurn {get{return !network||game.s.turn==me;}}

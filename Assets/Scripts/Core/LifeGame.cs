@@ -15,7 +15,7 @@ public partial class LifeGame {
     public LifeGame(Content c) { content=c; }
     public Player Current { get { return s.players[s.turn]; } }
     public void Add(string name,int avatar,int goal) { if(s.players.Count<4 && s.phase=="lobby") { var p=new Player{name=name,avatar=avatar,goal=goal}; p.items.Add(rng.Next(4)); s.players.Add(p); } }
-    public void Log(string t) { s.feed.Add(t); if(s.feed.Count>5)s.feed.RemoveAt(0); }
+    public void Log(string t) { s.feed.Add(t); if(s.feed.Count>5)s.feed.RemoveAt(0);var player=s.players.FirstOrDefault(p=>t.StartsWith(p.name+" · ",StringComparison.Ordinal));RecordConversation("record",player,player==null?t:t.Substring(player.name.Length+3)); }
     public bool Start() { if(s.players.Count<2 || s.players.Any(p=>!p.ready)) return false; s.running=true;s.stage=0;s.round=0;s.turn=0; BeginTurn(); return true; }
     public static void Apply(Player p,int[] delta) {for(int i=0;i<5;i++)p.stats[i]=i==0?Math.Max(0,p.stats[i]+delta[i]):Math.Max(0,Math.Min(100,p.stats[i]+delta[i]));}
     public int pendingItem {get{return s.rewardItem;}set{s.rewardItem=value;}}
