@@ -49,7 +49,7 @@ public sealed class PhysicalDiceTable : IDisposable {
         }
         if(graphics){
             Texture=new RenderTexture(900,600,24,RenderTextureFormat.ARGB32);Texture.antiAliasing=4;Texture.Create();owned.Add(Texture);
-            var cameraObject=Child("Dice camera");camera=cameraObject.AddComponent<Camera>();camera.enabled=false;camera.orthographic=true;camera.orthographicSize=3.45f;camera.aspect=1.5f;camera.nearClipPlane=.1f;camera.farClipPlane=40;camera.cullingMask=1<<30;camera.clearFlags=CameraClearFlags.SolidColor;camera.backgroundColor=new Color(.025f,.04f,.075f,1);camera.targetTexture=Texture;
+            var cameraObject=Child("Dice camera");camera=cameraObject.AddComponent<Camera>();camera.enabled=false;camera.orthographic=true;camera.orthographicSize=2.85f;camera.aspect=1.5f;camera.nearClipPlane=.1f;camera.farClipPlane=40;camera.cullingMask=1<<30;camera.clearFlags=CameraClearFlags.SolidColor;camera.backgroundColor=new Color(0,0,0,0);camera.targetTexture=Texture;
             camera.transform.position=origin+new Vector3(0,8,-6);camera.transform.LookAt(origin+new Vector3(0,.25f,0));
             var key=Child("Warm key light").AddComponent<Light>();key.type=LightType.Point;key.range=20;key.intensity=5;key.color=new Color(1,.91f,.75f);key.cullingMask=1<<30;key.transform.position=origin+new Vector3(-3,6,-3);
             var fill=Child("Cool fill light").AddComponent<Light>();fill.type=LightType.Point;fill.range=18;fill.intensity=3;fill.color=new Color(.65f,.78f,1);fill.cullingMask=1<<30;fill.transform.position=origin+new Vector3(3,5,2);
@@ -57,7 +57,7 @@ public sealed class PhysicalDiceTable : IDisposable {
     }
     GameObject Child(string name){var go=new GameObject(name);go.layer=30;go.transform.SetParent(root.transform,false);return go;}
     GameObject Box(string name,Vector3 position,Vector3 scale,PhysicsMaterial contact,Material material){
-        var go=GameObject.CreatePrimitive(PrimitiveType.Cube);go.name=name;go.layer=30;go.transform.SetParent(root.transform,false);go.transform.localPosition=position;go.transform.localScale=scale;go.GetComponent<Collider>().sharedMaterial=contact;go.GetComponent<Renderer>().enabled=graphics;if(graphics)go.GetComponent<Renderer>().sharedMaterial=material;return go;
+        var go=GameObject.CreatePrimitive(PrimitiveType.Cube);go.name=name;go.layer=30;go.transform.SetParent(root.transform,false);go.transform.localPosition=position;go.transform.localScale=scale;go.GetComponent<Collider>().sharedMaterial=contact;go.GetComponent<Renderer>().enabled=graphics&&name.StartsWith("Physical die ",StringComparison.Ordinal);if(graphics)go.GetComponent<Renderer>().sharedMaterial=material;return go;
     }
     Material Material(Color color,float metallic,float gloss){var prototype=Resources.Load<Material>("Dice/physical-dice-material");var m=prototype!=null?new Material(prototype):new Material(Shader.Find("Standard"));m.color=color;m.SetFloat("_Metallic",metallic);m.SetFloat("_Glossiness",gloss);owned.Add(m);return m;}
     Mesh RoundedCube(){
@@ -99,7 +99,9 @@ public sealed class PhysicalDiceTable : IDisposable {
     public void ApplyResult(Vector3 first,Quaternion firstRotation,Vector3 second,Quaternion secondRotation){
         for(int i=0;i<2;i++){bodies[i].isKinematic=true;bodies[i].position=origin+(i==0?first:second);bodies[i].rotation=i==0?firstRotation:secondRotation;}Settled=true;
     }
-    public void Render(){if(camera!=null&&Texture!=null)camera.Render();}
+    public Vector3 DieViewport(int die){return camera==null?Vector3.zero:camera.WorldToViewportPoint(bodies[die].position);}
+    public Vector3 GroundViewport(int die){Vector3 position=bodies[die].position;position.y=origin.y+.02f;return camera==null?Vector3.zero:camera.WorldToViewportPoint(position);}
+    public void Render(){if(camera!=null&&Texture!=null){Vector3 midpoint=(bodies[0].position+bodies[1].position)/2;camera.transform.position=midpoint+new Vector3(0,6,-12);camera.transform.LookAt(midpoint);float extent=0,extentX=0;foreach(var body in bodies){Vector3 local=camera.transform.InverseTransformPoint(body.position);extent=Mathf.Max(extent,Mathf.Abs(local.y));extentX=Mathf.Max(extentX,Mathf.Abs(local.x));}camera.orthographicSize=Mathf.Max(2.5f,Mathf.Max((extent+.95f)*1.95f,(extentX+.95f)/(camera.aspect*.92f)));camera.Render();}}
     public void Dispose(){
         if(camera!=null)camera.targetTexture=null;if(Texture!=null)Texture.Release();
         foreach(var obj in owned)if(obj!=null){if(Application.isPlaying)UnityEngine.Object.Destroy(obj);else UnityEngine.Object.DestroyImmediate(obj);}
