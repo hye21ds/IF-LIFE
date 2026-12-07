@@ -7,6 +7,7 @@ using UnityEngine;
 
 namespace IFLife {
 [Serializable] public class Session {
+    public int itemPopupSerial,itemPopupCard=-1;public string itemPopupPlayer="",itemPopupMode="",itemPopupEffect="";public float itemPopupRemaining;
     public int conversationSerial;public List<ConversationEntry> conversation=new List<ConversationEntry>();
     public List<Player> players=new List<Player>(); public List<string> feed=new List<string>(),chat=new List<string>();
     public int communitySerial,communityStage;public int[] communityParticipants=new int[0];

@@ -12,7 +12,7 @@ public partial class IFLifeApp {
 
     IEnumerator ReviewScreens(){
         string root=Path.GetFullPath(Path.Combine(Application.dataPath,"../../../Logs/ui-review"));Directory.CreateDirectory(root);
-        foreach(string name in new[]{"01-main","02-lobby","03-board","04-event","05-followup","06-social","07-inventory","08-ending","09-records","10-settings","11-chat","12-four-player-social","13-help","14-player","15-reward","16-result","17-four-ending","18-four-lobby","19-board-full","20-characters-four","21-characters-growth","22-characters-community","23-character-aged","24-characters-reactions","25-conversation-all","26-conversation-chat","27-conversation-reaction","28-conversation-empty","29-conversation-history"}){
+        foreach(string name in new[]{"01-main","02-lobby","03-board","04-event","05-followup","06-social","07-inventory","08-ending","09-records","10-settings","11-chat","12-four-player-social","13-help","14-player","15-reward","16-result","17-four-ending","18-four-lobby","19-board-full","20-characters-four","21-characters-growth","22-characters-community","23-character-aged","24-characters-reactions","25-conversation-all","26-conversation-chat","27-conversation-reaction","28-conversation-empty","29-conversation-history","30-item-book","31-item-health","32-item-hobby","33-item-social","34-item-money","35-item-discount-ready","36-item-discount-used"}){
             settings=false;showRecords=false;chatOpen=false;inventoryOpen=false;helpOpen=false;inspectedPlayer=-1;boardOnly=false;
             SetupLocal();if(name=="17-four-ending"||name=="18-four-lobby"||name=="20-characters-four"||name=="22-characters-community"||name=="24-characters-reactions"){game.Add("하늘",2,2);game.Add("나래",3,0);game.s.players[2].ready=true;game.s.players[3].ready=true;}if(name=="01-main")started=false;else if(name=="02-lobby"||name=="18-four-lobby"){}else{
                 StartGame();if(name=="04-event"){game.s.round=1;game.s.phase="choice";game.s.card="B01";}
@@ -36,6 +36,7 @@ public partial class IFLifeApp {
                     UpdateCharacterPresentation();game.s.stage=1;foreach(var p in game.s.players)p.position=7;UpdateCharacterPresentation();float first=growthStarted;UpdateCharacterPresentation();if(growthStarted!=first)throw new Exception("Repeated stage snapshot restarted growth");
                 }
                 if(name=="22-characters-community"){game.s.stage=2;game.s.phase="social";game.s.card="C02";game.s.votes=new[]{0,1,0,1};}
+                if(name.Contains("-item-")){int item=name.StartsWith("36")?5:int.Parse(name.Substring(0,2))-30;game.Current.items.Clear();game.Current.items.Add(item);if(item==5){game.s.phase="choice";game.s.card="B04";}game.UseItem(0);if(name.StartsWith("36")){game.DismissItemCard();game.Choose(0);}}
                 if(name=="23-character-aged"){game.s.stage=5;game.s.players[1].avatar=3;game.s.players[1].route="진학";inspectedPlayer=1;}
 
             }

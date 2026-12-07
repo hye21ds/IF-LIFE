@@ -8,7 +8,7 @@ public partial class IFLifeApp {
     bool diceAwaitingResult;
     bool DiceVisible {get{return started&&(game.s.phase=="rolling"||diceAwaitingResult||Time.unscaledTime<diceResultUntil);}}
     void BeginPhysicalRoll(){
-        if(game.s.phase!="roll"||DiceVisible)return;
+        if(game.s.phase!="roll"||DiceVisible||ItemPopupVisible)return;
         game.s.diceSeed=Random.Range(1,int.MaxValue);game.s.phase="rolling";game.s.remaining=20;
         diceAwaitingResult=true;EnsurePhysicalDice();diceVisualSerial=game.s.serial;diceTable.Throw(game.s.diceSeed);
     }
@@ -40,3 +40,4 @@ public partial class IFLifeApp {
     }
 }
 }
+

@@ -20,6 +20,7 @@ public partial class LifeGame {
     public static void Apply(Player p,int[] delta) {for(int i=0;i<5;i++)p.stats[i]=i==0?Math.Max(0,p.stats[i]+delta[i]):Math.Max(0,Math.Min(100,p.stats[i]+delta[i]));}
     public int pendingItem {get{return s.rewardItem;}set{s.rewardItem=value;}}
     public void Tick(float dt){
+        if(s.itemPopupRemaining>0){s.itemPopupRemaining=Mathf.Max(0,s.itemPopupRemaining-Math.Max(0,dt));return;}
         if(!s.running)return;s.remaining=Math.Max(0,s.remaining-dt);
         if(s.phase=="roll"&&(s.remaining<=0||!Current.connected))Roll();
         else if(s.phase=="choice"&&(s.remaining<=0||!Current.connected))Choose(content.Get(s.card).defaultChoice);
