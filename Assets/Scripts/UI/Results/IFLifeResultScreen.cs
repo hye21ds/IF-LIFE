@@ -11,6 +11,7 @@ public partial class IFLifeApp {
     void ResultBlank(float x,float y,float w,float h,bool dark=false){ResultCrop(dark?new Rect(1294,198,3,3):new Rect(1153,402,8,5),x,y,w,h);}
     void ResultText(float x,float y,float w,float h,string text,int size,Color color,bool bold=false,TextAnchor align=TextAnchor.MiddleLeft){OneLine(ResultRect(x,y,w,h),text,size,color,bold,align);}
     void ResultScreen(){
+        if(NegativeEventVisible)return;
         if(game.pendingItem>=0){Frame(new Rect(1140,138,448,576),true);Frame(new Rect(1152,149,423,49));OneLine(new Rect(1164,158,399,34),"새로운 보상 · 가방 정리",22,cream,true,TextAnchor.MiddleCenter);EventReward(1161,402);return;}
         if(resultReference==null)resultReference=Resources.Load<Texture2D>("Results/result-reference");
         if(resultReference==null){Frame(new Rect(1140,138,448,576),true);Txt(new Rect(1160,240,406,250),game.s.result,22,ink);if(Button(new Rect(1161,629,402,57),"확인 · 다음 이야기로 →",true,MyTurn))Send("next");return;}

@@ -26,8 +26,8 @@ public static class ProjectSetup {
     static void Require(bool ok,string text){if(!ok)throw new Exception("TEST FAILED: "+text);}
     public static void Tests(){
         var c=JsonUtility.FromJson<Content>(Resources.Load<TextAsset>("Cards/events").text);int total=0;
-        Require(c.cards.Length==62,"62 cards");Require(c.cards.Select(x=>x.id).Distinct().Count()==62,"unique IDs");Require(c.cards.Sum(x=>x.choices.Length)==126,"126 choices");
-        foreach(var card in c.cards){Require(card.choices.Any(ch=>ch.delta[0]>=0),card.id+" free choice");Require(card.choices[card.defaultChoice].delta[0]>=0,card.id+" free default");}
+        Require(c.cards.Length==68,"68 cards");Require(c.cards.Select(x=>x.id).Distinct().Count()==68,"unique IDs");Require(c.cards.Sum(x=>x.choices.Length)==132,"132 choices");
+        foreach(var card in c.cards){if(card.kind=="negative")continue;Require(card.choices.Any(ch=>ch.delta[0]>=0),card.id+" free choice");Require(card.choices[card.defaultChoice].delta[0]>=0,card.id+" free default");}
         var endings=new System.Collections.Generic.HashSet<string>();
         for(int route=0;route<3;route++)for(int mask=0;mask<8;mask++){
             var g=new LifeGame(c);g.Add("P",0,0);var p=g.s.players[0];p.route=new[]{"취업","창업","진학"}[route];p.stats[0]=100;

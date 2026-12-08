@@ -2075,6 +2075,138 @@
       "defaultChoice": 1,
       "kind": "general",
       "cause": ""
+    },
+    {
+      "id": "G200",
+      "stage": -1,
+      "title": "과제 폭탄",
+      "description": "예상보다 많은 과제가 한꺼번에 밀려왔습니다. 피로와 스트레스가 쌓였습니다.",
+      "kind": "negative",
+      "cause": "",
+      "defaultChoice": 0,
+      "choices": [
+        {
+          "text": "주의 이벤트 발생 · 즉시 적용",
+          "delta": [
+            0,
+            0,
+            -5,
+            -10,
+            0
+          ],
+          "item": -1
+        }
+      ]
+    },
+    {
+      "id": "G201",
+      "stage": -1,
+      "title": "생활비 부족",
+      "description": "예상하지 못한 생활비가 발생해 비상금을 사용했습니다.",
+      "kind": "negative",
+      "cause": "",
+      "defaultChoice": 0,
+      "choices": [
+        {
+          "text": "주의 이벤트 발생 · 즉시 적용",
+          "delta": [
+            -10,
+            0,
+            0,
+            0,
+            0
+          ],
+          "item": -1
+        }
+      ]
+    },
+    {
+      "id": "G202",
+      "stage": -1,
+      "title": "팀 프로젝트 갈등",
+      "description": "팀 안에서 의견 충돌이 생겨 관계가 멀어지고 마음이 지쳤습니다.",
+      "kind": "negative",
+      "cause": "",
+      "defaultChoice": 0,
+      "choices": [
+        {
+          "text": "주의 이벤트 발생 · 즉시 적용",
+          "delta": [
+            0,
+            0,
+            0,
+            -5,
+            -10
+          ],
+          "item": -1
+        }
+      ]
+    },
+    {
+      "id": "G203",
+      "stage": -1,
+      "title": "건강 악화",
+      "description": "누적된 피로로 컨디션이 나빠졌습니다. 잠시 몸을 돌볼 시간이 필요합니다.",
+      "kind": "negative",
+      "cause": "",
+      "defaultChoice": 0,
+      "choices": [
+        {
+          "text": "주의 이벤트 발생 · 즉시 적용",
+          "delta": [
+            0,
+            0,
+            -10,
+            0,
+            0
+          ],
+          "item": -1
+        }
+      ]
+    },
+    {
+      "id": "G204",
+      "stage": -1,
+      "title": "투자 손실",
+      "description": "투자한 자산의 가치가 떨어져 손실을 보았습니다.",
+      "kind": "negative",
+      "cause": "",
+      "defaultChoice": 0,
+      "choices": [
+        {
+          "text": "주의 이벤트 발생 · 즉시 적용",
+          "delta": [
+            -15,
+            0,
+            0,
+            0,
+            0
+          ],
+          "item": -1
+        }
+      ]
+    },
+    {
+      "id": "G205",
+      "stage": -1,
+      "title": "진로 고민",
+      "description": "앞으로의 진로를 고민하느라 마음이 복잡하고 학습에 집중하지 못했습니다.",
+      "kind": "negative",
+      "cause": "",
+      "defaultChoice": 0,
+      "choices": [
+        {
+          "text": "주의 이벤트 발생 · 즉시 적용",
+          "delta": [
+            0,
+            -5,
+            0,
+            -5,
+            0
+          ],
+          "item": -1
+        }
+      ]
     }
   ],
   "endings": [

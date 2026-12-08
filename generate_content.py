@@ -54,6 +54,8 @@ dict(route='진학',a=True,title='연구를 이어간 삶',description='공부�
 dict(route='진학',a=False,title='배움을 현장으로 옮긴 삶',description='실무 과제와 실습으로 현장 경험을 쌓았습니다.')]
 from board_content import TILE_CARDS
 cards.extend(TILE_CARDS)
+from negative_content import NEGATIVE_CARDS
+cards.extend(NEGATIVE_CARDS)
 (root/'Assets/Resources/Cards/events.json').write_text(json.dumps(dict(cards=cards,endings=endings),ensure_ascii=False,indent=2),encoding='utf-8')
-assert len(cards)==62 and sum(len(c['choices']) for c in cards)==126
-print('62 cards / 126 choices / 6 endings generated')
+assert len(cards)==68 and sum(len(c['choices']) for c in cards)==132
+print('68 cards / 132 choices / 6 endings generated')

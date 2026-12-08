@@ -14,10 +14,10 @@ public partial class LifeGame {
     }
 
     public string General(Player p) {
-        return BoardLayout.CardId(p.position);
+        return BoardLayout.IsWarning(p.position)?"G"+(200+rng.Next(6)):BoardLayout.CardId(p.position);
     }
 
-    void Open(string id) {s.card=id;s.phase="choice";s.remaining=20;}
+    void Open(string id) {s.card=id;s.phase="choice";s.remaining=20;if(content.Get(id).kind=="negative")ApplyNegativeEvent();}
 
     public static string Effect(Choice c,bool discount=false) {
         var l=new List<string>();for(int i=0;i<5;i++){int v=c.delta[i];if(i==0&&v<0&&discount)v=Math.Min(0,v+5);if(v!=0)l.Add(StatNames[i]+" "+(v>0?"+":"")+v);}
