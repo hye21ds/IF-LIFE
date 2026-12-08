@@ -20,11 +20,13 @@ public partial class IFLifeApp {
     }
 
     void InventoryScreen(){
+        if(negativeBagTab){NegativeInventoryScreen();return;}
         Fill(new Rect(0,0,1600,900),new Color(.025f,.035f,.055f,.98f));Image(new Rect(200,0,1200,900),cardArt);
         Frame(new Rect(10,13,180,873));Brand(new Rect(24,29,152,50),true);OneLine(new Rect(24,111,152,58),"아이템 카드",22,cream,true,TextAnchor.MiddleCenter);Rule(32,191,136);
         Player p=started&&game.s.players.Count>0?game.s.players[FocusPlayer]:null;
         Txt(new Rect(32,222,137,74),p==null?"아이템 안내":p.name+"의 가방\n"+p.items.Count+" / 3",18,cream,true,TextAnchor.MiddleCenter);
-        if(p!=null)for(int i=0;i<p.items.Count;i++)if(Button(new Rect(25,326+i*74,150,62),LifeGame.ItemNames[p.items[i]],selectedItem==p.items[i]))selectedItem=p.items[i];
+        if(Button(new Rect(25,306,150,39),"부정 카드 보관함"))negativeBagTab=true;
+        if(p!=null)for(int i=0;i<p.items.Count;i++)if(Button(new Rect(25,365+i*74,150,62),LifeGame.ItemNames[p.items[i]],selectedItem==p.items[i]))selectedItem=p.items[i];
         Txt(new Rect(30,679,140,143),"개인 차례마다 1개\n\n공동 활동 중에는\n사용할 수 없습니다.",15,faint,false,TextAnchor.MiddleCenter);
         for(int item=0;item<6;item++){
             Rect src=cardCrops[item];Rect target=new Rect(200+src.x*1200/1448f,src.y*900/1086f,src.width*1200/1448f,src.height*900/1086f);

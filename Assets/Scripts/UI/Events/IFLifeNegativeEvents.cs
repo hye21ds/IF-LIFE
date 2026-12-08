@@ -22,7 +22,7 @@ public partial class IFLifeApp {
             OneLine(new Rect(830,y+5,245,37),before+" → "+animated,25,cream,true,TextAnchor.MiddleCenter);
             OneLine(new Rect(1090,y+5,185,37),delta<0?"▼ "+delta:"변화 없음",22,delta<0?new Color(1,.30f,.28f):faint,true,TextAnchor.MiddleCenter);
         }
-        OneLine(new Rect(300,657,302,64),"자동 적용 · 가방에 보관되지 않음",15,faint,true,TextAnchor.MiddleCenter);
+        OneLine(new Rect(300,657,302,64),"자동 적용 · 가방의 부정 카드함에 보관",15,faint,true,TextAnchor.MiddleCenter);
         if(Button(new Rect(650,664,636,57),MyTurn?"확인 · 다음 이야기로 →":"친구가 확인하는 중",true,MyTurn))Send("next");
         OneLine(new Rect(648,731,640,30),Mathf.CeilToInt(s.remaining)+"초 후 다음 이야기로 · 능력치는 0 아래로 내려가지 않습니다",15,faint,false,TextAnchor.MiddleCenter);
     }

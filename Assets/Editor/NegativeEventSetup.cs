@@ -11,7 +11,9 @@ public static class NegativeEventSetup {
    g.Roll(6,6);var card=c.Get(g.s.card);seen.Add(card.id);if(card.kind!="negative"||g.s.phase!="result"||g.Current.history.Count!=1)throw new Exception("Warning must auto apply");
    for(int i=0;i<5;i++)if(g.Current.stats[i]!=Math.Max(0,10+card.choices[0].delta[i]))throw new Exception("Wrong actual loss");
    int[] before=(int[])g.Current.stats.Clone();g.Roll(6,6);g.Choose(0);if(!before.SequenceEqual(g.Current.stats)||g.Current.history.Count!=1||!g.Current.items.Contains(5))throw new Exception("Duplicate or discount consumption");
-   var snapshot=JsonUtility.FromJson<Session>(JsonUtility.ToJson(g.s));if(!snapshot.negativeBefore.SequenceEqual(g.s.negativeBefore)||!snapshot.negativeAfter.SequenceEqual(g.Current.stats))throw new Exception("Client snapshot mismatch");
+   if(g.Current.negativeCards.Count!=1||g.Current.negativeCards[0]!=g.s.card)throw new Exception("Negative card not stored once");
+   var snapshot=JsonUtility.FromJson<Session>(JsonUtility.ToJson(g.s));if(snapshot.players[0].negativeCards.Count!=1||snapshot.players[0].negativeCards[0]!=g.s.card)throw new Exception("Stored card not synchronized");
+   if(!snapshot.negativeBefore.SequenceEqual(g.s.negativeBefore)||!snapshot.negativeAfter.SequenceEqual(g.Current.stats))throw new Exception("Client snapshot mismatch");
    var low=new LifeGame(c);low.rng=new System.Random(seed);low.Add("A",0,0);low.Current.stats=new[]{0,2,2,2,2};low.s.phase="roll";low.s.stage=1;low.Current.position=5;low.Roll(6,6);if(low.Current.stats.Any(v=>v<0))throw new Exception("Stats under zero");
   }
   if(seen.Count!=6)throw new Exception("Six cards must be reachable");
