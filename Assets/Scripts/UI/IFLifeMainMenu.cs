@@ -20,6 +20,7 @@ public partial class IFLifeApp {
     void MainScreen(){
         if(mainMenuArt==null)mainMenuArt=Resources.Load<Texture2D>("MainMenu/lobby-reference");
         if(mainMenuArt!=null)Image(new Rect(0,0,1600,900),mainMenuArt);else Backdrop(.2f);
+        Frame(MenuRect(125,453,140,88));Txt(MenuRect(130,455,130,52),"32",34,gold,true,TextAnchor.MiddleCenter);
         if(menuInput==null){menuInput=new GUIStyle{font=font,fontSize=21,alignment=TextAnchor.MiddleLeft,padding=new RectOffset(12,12,0,0)};menuInput.normal.textColor=ink;menuInput.focused.textColor=ink;}
         GUI.SetNextControlName("menu.playerName");
         playerName=GUI.TextField(MenuRect(1072,168,488,35),playerName,12,menuInput);

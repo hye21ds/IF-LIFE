@@ -26,7 +26,7 @@ public static class ProjectSetup {
     static void Require(bool ok,string text){if(!ok)throw new Exception("TEST FAILED: "+text);}
     public static void Tests(){
         var c=JsonUtility.FromJson<Content>(Resources.Load<TextAsset>("Cards/events").text);int total=0;
-        Require(c.cards.Length==30,"30 cards");Require(c.cards.Select(x=>x.id).Distinct().Count()==30,"unique IDs");Require(c.cards.Sum(x=>x.choices.Length)==62,"62 choices");
+        Require(c.cards.Length==62,"62 cards");Require(c.cards.Select(x=>x.id).Distinct().Count()==62,"unique IDs");Require(c.cards.Sum(x=>x.choices.Length)==126,"126 choices");
         foreach(var card in c.cards){Require(card.choices.Any(ch=>ch.delta[0]>=0),card.id+" free choice");Require(card.choices[card.defaultChoice].delta[0]>=0,card.id+" free default");}
         var endings=new System.Collections.Generic.HashSet<string>();
         for(int route=0;route<3;route++)for(int mask=0;mask<8;mask++){
@@ -35,7 +35,7 @@ public static class ProjectSetup {
             Require(p.a+p.b==3,"three branch records");endings.Add(g.GetEnding(p).title);total++;
         }Require(endings.Count==6,"six reachable endings");
         for(int vacation=0;vacation<3;vacation++){
-            var g=new LifeGame(c);g.Add("P",0,0);g.s.phase="choice";g.s.card="B01";g.Choose(vacation);g.s.stage=1;Require(g.General(g.Current)=="G0"+(4+vacation),"vacation follow-up");}
+            var g=new LifeGame(c);g.Add("P",0,0);g.s.phase="choice";g.s.card="B01";g.Choose(vacation);g.s.stage=1;Require(g.General(g.Current)==BoardLayout.CardId(g.Current.position),"landing tile takes precedence over vacation");}
         foreach(int count in new[]{2,4}){var g=new LifeGame(c);for(int i=0;i<count;i++){g.Add("P"+i,i,i%3);g.s.players[i].ready=true;}Require(g.Start(),"start");int safety=0;while(g.s.phase!="ending"&&safety++<1000){switch(g.s.phase){case "roll":g.Roll(6);break;case "choice":g.Choose(c.Get(g.s.card).defaultChoice);break;case "reward":g.ResolveReward(-1);break;case "result":if(g.pendingItem>=0)g.ResolveReward(-1);g.Next();break;case "social":for(int i=0;i<count;i++)g.Vote(i,0);g.ResolveSocial();break;}}Require(g.s.phase=="ending",count+" player finish");foreach(var p in g.s.players){Require(p.history.Count==12,"12 events/player");Require(p.activities.Count==3,"3 activities/player");Require(p.history.Count(h=>h.card.StartsWith("G"))==6,"6 general events");Require(p.history.Count(h=>h.card.StartsWith("B"))==6,"6 major events");Require(p.items.Count<=3,"inventory max");g.GetEnding(p);}}
         {var g=new LifeGame(c);g.Add("P",0,0);var p=g.Current;p.stats=new[]{0,99,0,50,100};g.s.phase="choice";g.s.card="B01";Require(!g.Choose(0),"insufficient money");Require(g.Choose(1),"free default");LifeGame.Apply(p,new[]{0,20,-20,90,20});Require(p.stats.SequenceEqual(new[]{20,100,0,100,100}),"stat clamp");}
         {var g=new LifeGame(c);g.Add("P",0,0);g.Current.stats[0]=5;g.Current.items.Clear();g.Current.items.Add(5);g.s.phase="choice";g.s.card="B04";Require(g.UseItem(0),"arm discount");Require(g.Choose(0),"discount affordability");Require(g.Current.stats[0]==0&&g.Current.items.Count==0,"discount consumed once");Require(!g.Choose(0),"duplicate choice rejected");}

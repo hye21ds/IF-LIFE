@@ -21,6 +21,7 @@ public partial class IFLifeApp {
             if(RulesHit(128,187+i*76,280,69,rulesTitles[i]))rulesPage=i;
         }
         if(rulesPage>0)RulesDetail();
+        else {Crop(RulesRect(583,455,170,38),rulesArt,new Rect(440,820,3,3));RulesText(585,455,175,40,"32칸 보드",25,true);}
         // Six real sections, with clickable page indicators.
         Crop(RulesRect(785,842,158,42),rulesArt,new Rect(440,820,3,3));
         for(int i=0;i<6;i++){
@@ -47,7 +48,7 @@ public partial class IFLifeApp {
             case 2:
                 intro="선택마다 다른 변화가 쌓이고, 나만의 인생으로 이어집니다.";
                 titles=new[]{"20초 안에 나의 선택","취업 · 창업 · 대학원","아이템으로 준비하기"};
-                bodies=new[]{"선택지의 돈과 능력치 변화를 먼저 확인하세요.\n시간 안에 선택하지 않으면 무료 기본 선택이 진행됩니다.","첫 방학의 경험은 다음 사건에, 진로 선택은 이후 분기와 엔딩에 반영됩니다.\n돈이 부족한 유료 선택지는 선택할 수 없습니다.","가방에는 아이템을 최대 3개 보관합니다.\n능력치를 올리거나 유료 선택 비용을 줄이는 아이템을 활용하세요."};break;
+                bodies=new[]{"선택지의 돈과 능력치 변화를 먼저 확인하세요.\n시간 안에 선택하지 않으면 무료 기본 선택이 진행됩니다.","일반 사건은 도착한 칸에 맞춰 나오며, 진로 선택은 이후 분기와 엔딩에 반영됩니다.\n돈이 부족한 유료 선택지는 선택할 수 없습니다.","가방에는 아이템을 최대 3개 보관합니다.\n능력치를 올리거나 유료 선택 비용을 줄이는 아이템을 활용하세요."};break;
             case 3:
                 intro="혼자 하는 선택 사이에, 친구들과 함께하는 시간이 있습니다.";
                 titles=new[]{"세 번의 공동 활동","각자의 참여 선택","채팅과 감정 표현"};

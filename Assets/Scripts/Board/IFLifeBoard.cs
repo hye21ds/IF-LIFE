@@ -11,9 +11,8 @@ public partial class IFLifeApp {
 
 
     Vector2 BoardPoint(int position){
-        // Forty logical positions follow the perimeter of the illustrated isometric board.
-        Vector2[] corners={new Vector2(.499f,.875f),new Vector2(.936f,.437f),new Vector2(.496f,.136f),new Vector2(.125f,.443f),new Vector2(.499f,.875f)};
-        int edge=Mathf.Clamp(position/10,0,3);float t=(position%10)/10f;Vector2 p=Vector2.Lerp(corners[edge],corners[edge+1],t);return new Vector2(20+p.x*1102,143+p.y*566);
+        Vector2 p=BoardLayout.Centres[BoardLayout.Index(position)];
+        return new Vector2(19+p.x*1104,145+p.y*562);
     }
 
     void CityBoard(){
@@ -26,7 +25,7 @@ public partial class IFLifeApp {
             if(Event.current.type==EventType.Repaint)displayedPositions[i]=Vector2.Lerp(displayedPositions[i],target,Mathf.Clamp01(Time.unscaledDeltaTime*9));
             DrawBoardCharacter(p,i,displayedPositions[i],count>1);
         }
-        Frame(new Rect(31,151,296,42));OneLine(new Rect(43,157,272,30),"40칸 도시 보드 · "+(game.s.round+1)+" / 2 라운드",14,cream,true,TextAnchor.MiddleCenter);
+        Frame(new Rect(31,151,296,42));OneLine(new Rect(43,157,272,30),"32칸 도시 보드 · "+(game.s.round+1)+" / 2 라운드",14,cream,true,TextAnchor.MiddleCenter);
         if(EventAction(new Rect(914,657,198,42),"보드 자세히 보기",19))boardOnly=true;
     }
 

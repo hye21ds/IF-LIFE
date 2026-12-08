@@ -14,10 +14,7 @@ public partial class LifeGame {
     }
 
     public string General(Player p) {
-        if(s.stage==1)return p.vacation=="근무"?"G05":p.vacation=="여행"?"G06":"G04";
-        int[][] groups={new[]{1,2,3},new[]{4,5,6},new[]{7,8,9},new[]{10,11},new[]{12,13},new[]{14,15}};
-        var group=groups[s.stage]; // Tile icons and card families use the same deterministic mapping.
-        int n=group[(p.position-Starts[s.stage])%group.Length];return "G"+n.ToString("00");
+        return BoardLayout.CardId(p.position);
     }
 
     void Open(string id) {s.card=id;s.phase="choice";s.remaining=20;}

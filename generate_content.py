@@ -52,6 +52,8 @@ dict(route='창업',a=True,title='가게를 키운 삶',description='홍보와 �
 dict(route='창업',a=False,title='단골과 함께한 작은 가게',description='규모를 유지하며 손님과 오래 만나는 방식을 택했습니다.'),
 dict(route='진학',a=True,title='연구를 이어간 삶',description='공부한 주제를 더 깊이 다루며 연구를 계속할 기회를 찾았습니다.'),
 dict(route='진학',a=False,title='배움을 현장으로 옮긴 삶',description='실무 과제와 실습으로 현장 경험을 쌓았습니다.')]
+from board_content import TILE_CARDS
+cards.extend(TILE_CARDS)
 (root/'Assets/Resources/Cards/events.json').write_text(json.dumps(dict(cards=cards,endings=endings),ensure_ascii=False,indent=2),encoding='utf-8')
-assert len(cards)==30 and sum(len(c['choices']) for c in cards)==62
-print('30 cards / 62 choices / 6 endings generated')
+assert len(cards)==62 and sum(len(c['choices']) for c in cards)==126
+print('62 cards / 126 choices / 6 endings generated')

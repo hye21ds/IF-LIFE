@@ -1,0 +1,15 @@
+using System;
+using IFLife;
+using UnityEditor;
+using UnityEngine;
+public static class BoardLayoutSetup {
+ public static void Build(){
+  var c=JsonUtility.FromJson<Content>(Resources.Load<TextAsset>("Cards/events").text);
+  if(BoardLayout.Centres.Length!=32||BoardLayout.Names.Length!=32)throw new Exception("Tile count mismatch");
+  for(int i=0;i<32;i++){var g=new LifeGame(c);g.Add("검사",0,0);g.Current.position=i;var card=c.Get(g.General(g.Current));if(card.title!=BoardLayout.Names[i]||card.choices.Length!=2)throw new Exception("Wrong tile story "+i);}
+  for(int stage=0;stage<6;stage++)for(int a=1;a<=6;a++)for(int b=1;b<=6;b++){var g=new LifeGame(c);g.Add("A",0,0);g.Add("B",1,1);g.s.stage=stage;g.s.phase="roll";g.Current.position=LifeGame.Starts[stage];g.Roll(a,b);if(g.Current.position>LifeGame.Ends[stage]||g.s.card!=BoardLayout.CardId(g.Current.position))throw new Exception("Landing mismatch");}
+  var importer=(TextureImporter)AssetImporter.GetAtPath("Assets/Resources/Board/city-board.png");importer.npotScale=TextureImporterNPOTScale.None;importer.maxTextureSize=4096;importer.textureCompression=TextureImporterCompression.Uncompressed;importer.SaveAndReimport();
+  Debug.Log("IF LIFE BOARD CHECKS PASSED: 32 tile stories and 216 stage/dice landings");
+  ProjectSetup.Tests();DicePresentationSetup.Build();
+ }
+}
