@@ -2,25 +2,40 @@ using System.Linq;
 using UnityEngine;
 namespace IFLife {
 public partial class IFLifeApp {
+    Texture2D choiceRecordReference;
     bool ChoiceResultVisible {get{return started&&game.s.phase=="result"&&game.s.choiceResultPending&&game.s.choiceBefore.Length==5&&game.s.choiceAfter.Length==5;}}
+    // Pixel coordinates always use the original 1536x1024 canvas, even if Unity resizes imports.
+    Rect ChoiceRecordRect(float x,float y,float w,float h){return new Rect(125+x*1350/1536,y*900/1024,w*1350/1536,h*900/1024);}
+    public static Rect ChoiceRecordUV(Rect source){return new Rect(source.x/1536f,1-(source.y+source.height)/1024f,source.width/1536f,source.height/1024f);}
+    void ChoiceRecordCrop(Rect target,Rect source){if(choiceRecordReference!=null)GUI.DrawTextureWithTexCoords(target,choiceRecordReference,ChoiceRecordUV(source));}
+    void ChoiceRecordBlank(float x,float y,float w,float h,Rect sample){ChoiceRecordCrop(ChoiceRecordRect(x,y,w,h),sample);}
+    void ChoiceRecordText(float x,float y,float w,float h,string text,int size,Color color,bool bold=true){OneLine(ChoiceRecordRect(x,y,w,h),text,size,color,bold,TextAnchor.MiddleCenter);}
+    void ChoiceRecordPill(Rect r,string text,Color color){float radius=r.height/2;Fill(new Rect(r.x+radius,r.y,r.width-r.height,r.height),color);Circle(r.x+radius,r.center.y,radius,color);Circle(r.xMax-radius,r.center.y,radius,color);OneLine(r,text,20,cream,true,TextAnchor.MiddleCenter);}
     void ChoiceResultScreen(){
+        if(choiceRecordReference==null)choiceRecordReference=Resources.Load<Texture2D>("Results/choice-record-reference");
         var s=game.s;var p=game.Current;var card=game.content.Get(s.card);var history=p.history.Last();
-        Frame(new Rect(180,100,1240,700));
-        OneLine(new Rect(235,125,1130,58),"선택이 기록되었습니다",35,gold,true,TextAnchor.MiddleCenter);
-        OneLine(new Rect(240,197,1120,46),p.name+" · "+card.title,25,cream,true,TextAnchor.MiddleCenter);
-        Frame(new Rect(240,269,1120,104),false,true);
-        OneLine(new Rect(270,288,1060,64),history.choice,35,cream,true,TextAnchor.MiddleCenter);
-        Txt(new Rect(270,396,1060,56),card.description,21,faint,false,TextAnchor.MiddleCenter);
-        Rule(245,466,1110);
+        if(choiceRecordReference!=null)Image(new Rect(125,0,1350,900),choiceRecordReference);else Frame(new Rect(125,80,1350,760));
+        ChoiceRecordBlank(574,175,70,69,new Rect(1100,184,6,53));DrawCharacterPortrait(ChoiceRecordRect(578,179,62,62),p.avatar,CharacterStage);
+        ChoiceRecordBlank(649,183,570,56,new Rect(1100,184,6,53));ChoiceRecordText(653,185,560,53,p.name+" · "+card.title,27,cream);
+        ChoiceRecordBlank(398,278,291,71,new Rect(1165,268,5,82));ChoiceRecordText(401,279,286,69,history.choice,33,navy);
+        ChoiceRecordBlank(752,270,430,77,new Rect(1165,268,5,82));Txt(ChoiceRecordRect(760,275,414,70),card.description,21,navy,false,TextAnchor.MiddleCenter);
+        float[] columns={206,441,665,890,1114};float[] widths={220,210,211,212,218};
         for(int i=0;i<5;i++){
-            float x=250+i*224;int delta=s.choiceAfter[i]-s.choiceBefore[i];
-            OneLine(new Rect(x,486,204,37),LifeGame.StatNames[i],23,cream,true,TextAnchor.MiddleCenter);
-            OneLine(new Rect(x,530,204,45),s.choiceBefore[i]+" → "+s.choiceAfter[i],30,cream,true,TextAnchor.MiddleCenter);
-            OneLine(new Rect(x,579,204,35),delta==0?"변화 없음":(delta>0?"+":"")+delta,23,delta<0?new Color(1,.36f,.30f):delta>0?new Color(.55f,1,.60f):faint,true,TextAnchor.MiddleCenter);
+            float x=columns[i],width=widths[i];int delta=s.choiceAfter[i]-s.choiceBefore[i];
+            ChoiceRecordBlank(x+25,526,width-50,39,new Rect(x+9,527,4,36));
+            ChoiceRecordText(x+25,527,width-50,38,s.choiceBefore[i]+" → "+s.choiceAfter[i],26,cream);
+            ChoiceRecordBlank(x+23,566,width-46,42,new Rect(x+9,566,4,40));
+            ChoiceRecordPill(ChoiceRecordRect(x+(width-128)/2,569,128,37),delta==0?"변화 없음":(delta>0?"+":"")+delta,delta<0?new Color(.61f,.24f,.18f):delta>0?new Color(.08f,.51f,.36f):new Color(.33f,.30f,.37f));
         }
-        OneLine(new Rect(300,626,1000,29),"인생 성장도 "+LifeGame.Growth(p)+" / 100 · 실제 반영된 변화입니다",18,gold,true,TextAnchor.MiddleCenter);
-        if(Button(new Rect(520,674,560,60),MyTurn?(game.pendingItem>=0?"확인 · 가방 정리하기":"확인 · 다음 이야기로 →"):"친구가 선택 결과를 확인하는 중",true,MyTurn))Send("confirm-choice");
-        OneLine(new Rect(350,750,900,28),Mathf.CeilToInt(s.remaining)+"초 후 자동으로 다음 이야기로 진행합니다",16,faint,false,TextAnchor.MiddleCenter);
+        int total=s.choiceAfter.Sum(),growth=total-s.choiceBefore.Sum();
+        ChoiceRecordBlank(995,668,165,50,new Rect(956,674,8,42));ChoiceRecordText(997,669,161,48,total+" / 100",33,cream);
+        // The growth badge and bar are live data, never the example's baked +5 or 60 percent.
+        ChoiceRecordBlank(1194,675,108,30,new Rect(1190,677,10,25));ChoiceRecordText(1191,674,114,33,growth==0?"변화 없음":(growth>0?"+":"")+growth+" 성장",22,ink);
+        ChoiceRecordBlank(217,716,1110,61,new Rect(942,704,6,12));DrawDiceProgress(ChoiceRecordRect(230,729,1086,35),Mathf.Clamp01(total/100f));
+        string buttonText=MyTurn?(game.pendingItem>=0?"확인 · 가방 정리하기 →":"확인 · 다음 이야기로 →"):"친구가 결과를 확인하는 중";
+        ChoiceRecordBlank(520,837,520,47,new Rect(520,837,8,47));ChoiceRecordText(526,838,508,45,buttonText,28,ink);
+        bool old=GUI.enabled;GUI.enabled=old&&MyTurn;if(GUI.Button(ChoiceRecordRect(465,823,608,77),new GUIContent("",buttonText),GUIStyle.none))Send("confirm-choice");GUI.enabled=old;
+        ChoiceRecordBlank(595,908,587,32,new Rect(1300,906,4,30));ChoiceRecordText(597,910,582,28,Mathf.CeilToInt(s.remaining)+"초 후 자동으로 다음 이야기로 진행합니다",17,cream,false);
     }
 }
 }
