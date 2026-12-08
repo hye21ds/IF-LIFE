@@ -3,17 +3,20 @@ using System.Linq;
 using UnityEngine;
 namespace IFLife {
 public partial class IFLifeApp {
+    public const float CharacterGrowthDuration=5.5f;
+    int growthFromStage=-1,growthToStage=-1;
+    public static bool IsCharacterStageAdvance(int previous,int current){return previous>=0&&previous<6&&current>previous&&current<6;}
     int observedCharacterStage=-1,communityStage,observedCommunitySerial=-1;
     float growthStarted=-100,communityUntil=-100;
     bool wasCommunity;
     int[] communityPlayers=new int[0];
-    bool CharacterGrowthVisible {get{return started&&game.s.phase!="lobby"&&Time.unscaledTime-growthStarted<1.05f;}}
+    bool CharacterGrowthVisible {get{return started&&game.s.phase!="lobby"&&Time.unscaledTime-growthStarted<CharacterGrowthDuration;}}
     int CharacterStage {get{return started&&game.s.phase!="lobby"?Mathf.Clamp(game.s.stage,0,5):0;}}
-    void ResetCharacterPresentation(){observedBoardMove=-1;boardWalkActive=false;boardWalkStarted=-1;observedCharacterStage=-1;observedCommunitySerial=-1;growthStarted=communityUntil=-100;wasCommunity=false;communityPlayers=new int[0];for(int i=0;i<displayedPositions.Length;i++)displayedPositions[i]=Vector2.zero;}
+    void ResetCharacterPresentation(){observedBoardMove=-1;boardWalkActive=false;boardWalkStarted=-1;observedCharacterStage=-1;growthFromStage=growthToStage=-1;observedCommunitySerial=-1;growthStarted=communityUntil=-100;wasCommunity=false;communityPlayers=new int[0];for(int i=0;i<displayedPositions.Length;i++)displayedPositions[i]=Vector2.zero;}
     void UpdateCharacterPresentation(){
         if(game==null||!started||game.s.phase=="lobby"){ResetCharacterPresentation();return;}
         int stage=CharacterStage;
-        if(observedCharacterStage>=0&&stage>observedCharacterStage)growthStarted=Time.unscaledTime;
+        if(IsCharacterStageAdvance(observedCharacterStage,stage)){growthFromStage=observedCharacterStage;growthToStage=stage;growthStarted=Time.unscaledTime;}
         observedCharacterStage=stage;
         bool social=game.s.phase=="social";
         if(social){communityStage=stage;communityPlayers=Enumerable.Range(0,game.s.players.Count).Where(i=>game.s.votes!=null&&i<game.s.votes.Length&&game.s.votes[i]==0).ToArray();}

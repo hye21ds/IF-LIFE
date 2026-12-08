@@ -6,6 +6,9 @@ using UnityEngine;
 public static class CharacterSetup {
     [MenuItem("IF LIFE/캐릭터 이미지 검사")]
     public static void Tests(){
+        Require(!IFLifeApp.IsCharacterStageAdvance(-1,0)&&!IFLifeApp.IsCharacterStageAdvance(2,2)&&!IFLifeApp.IsCharacterStageAdvance(4,3),"no initial/repeated/backward growth popup");
+        for(int stage=0;stage<5;stage++)Require(IFLifeApp.IsCharacterStageAdvance(stage,stage+1),"all five forward stage transitions");
+        Require(IFLifeApp.CharacterGrowthDuration>=5,"before-after comparison time");
         for(int avatar=0;avatar<4;avatar++)for(int stage=0;stage<6;stage++){
             var body=CharacterArtwork.Body(avatar,stage);var portrait=CharacterArtwork.Portrait(avatar,stage);
             Require(body!=null&&body.width==256&&body.height==384,"body "+avatar+":"+stage);

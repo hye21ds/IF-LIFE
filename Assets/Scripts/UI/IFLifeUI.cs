@@ -56,6 +56,7 @@ public partial class IFLifeApp {
         if(game==null)return;Input.imeCompositionMode=IMECompositionMode.On;InitializeArtwork();GUI.color=Color.white;GUI.backgroundColor=Color.white;GUI.contentColor=Color.white;
         Fill(new Rect(0,0,Screen.width,Screen.height),navy);uiScale=Math.Min(Screen.width/1600f,Screen.height/900f);GUI.matrix=Matrix4x4.TRS(new Vector3((Screen.width-1600*uiScale)/2,(Screen.height-900*uiScale)/2,0),Quaternion.identity,Vector3.one*uiScale);
         if(LoginRequired){GUI.enabled=true;LoginScreen();GUI.matrix=Matrix4x4.identity;return;}
+        if(CharacterGrowthVisible){GUI.enabled=true;Backdrop(.77f);CharacterGrowthScreen();GUI.matrix=Matrix4x4.identity;return;}
         if(ItemPopupVisible)inventoryOpen=false;
         if(CareerScreenVisible){inventoryOpen=false;inspectedPlayer=-1;}
         if(!NegativeEventVisible)negativeVisualSerial=-1;
