@@ -41,3 +41,7 @@
 
 ## 확대 표시와 최신 규칙
 장식 바닥 여백을 줄여 기본 보드의 세로 표시를 약 26% 확대했습니다. 보드 크게 보기에서는 전체 화면을 사용하며 현재 말도 표시합니다. 칸 좌표는 동일한 확대 변환을 적용합니다. 규칙 안내 6개 탭은 현재 32칸·주사위 합계 2~12·단계 끝에서 정지·단계별 일반 사건/주요 사건 각 1회·개인 사건 12회/공동 활동 3회에 맞췄습니다.
+
+## 이미지에 박힌 버튼 제거
+내장 이미지 편집 도구로 city-board.png 우측 상단의 버튼을 제거했습니다. 편집 지시: Remove ONLY the small black rectangular button containing 게임으로 돌아가기 in the upper right. Fill with seamless skyline and clouds. Preserve tile labels, tile centres, stage badges, board geometry, logo, composition, and canvas 1450x1088. No crop, resize, other changes, new buttons or text.
+확대 보기의 실제 돌아가기 버튼은 별도 UI로 유지합니다.

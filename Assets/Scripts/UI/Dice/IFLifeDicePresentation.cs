@@ -23,7 +23,7 @@ public partial class IFLifeApp {
         }
         DrawDiceProgress(new Rect(480,670,640,31),DicePresentationProgress(diceTable==null?0:diceTable.Elapsed,!rolling));
         if(rolling)OneLine(new Rect(415,730,770,43),"바닥에 닿아 완전히 멈추면 결과가 결정됩니다",21,cream,true,TextAnchor.MiddleCenter);
-        else OneLine(new Rect(410,730,780,43),game.s.diceA+" + "+game.s.diceB+" = "+game.s.dice+"   ·   이동 주사위 합계",29,cream,true,TextAnchor.MiddleCenter);
+        else OneLine(new Rect(410,730,780,43),game.s.dice+"칸으로 이동",29,cream,true,TextAnchor.MiddleCenter);
     }
     void DiceOrbit(Vector3 viewport,int index){
         if(viewport.z<=0)return;Vector2 center=new Vector2(DiceView.x+viewport.x*DiceView.width,DiceView.y+(1-viewport.y)*DiceView.height);float phase=Time.unscaledTime*2.3f+index*Mathf.PI;

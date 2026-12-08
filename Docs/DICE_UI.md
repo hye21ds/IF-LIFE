@@ -35,3 +35,5 @@
 ## 단상 제거
 내장 이미지 편집 도구로 단상과 발광 원을 제거했습니다. 최종 편집 지시: Remove ONLY the large raised circular gold podium/platform and all its concentric luminous rings and central spotlight. Replace it with flat dark navy courtyard floor. Preserve canvas, gold frame, ribbon, Korean title, emblem, trees, lamps, university background, divider, and transparency. No large dice, new text, bars, pedestal, stage or rings.
 적용 파일: Assets/Resources/Dice/UI/dice-popup-skin.png. 실제 물리 충돌 바닥과 두 주사위 굴림은 유지됩니다.
+
+결과 문구는 개별 눈의 덧셈식 대신 합계만 ‘4칸으로 이동’처럼 표시합니다. 실제 이동은 기존처럼 단계 끝에서 멈춥니다.
