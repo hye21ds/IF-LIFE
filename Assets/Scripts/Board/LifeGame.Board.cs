@@ -14,7 +14,7 @@ public partial class LifeGame {
         if(s.phase!="roll"&&s.phase!="rolling")return;
         s.diceA=first==0?rng.Next(1,7):Math.Max(1,Math.Min(6,first));
         s.diceB=second==0?rng.Next(1,7):Math.Max(1,Math.Min(6,second));
-        s.dice=s.diceA+s.diceB;Current.position=Math.Min(Ends[s.stage],Current.position+s.dice);Open(General(Current));
+        s.dice=s.diceA+s.diceB;s.boardMoveFrom=Current.position;s.boardMoveTo=Math.Min(Ends[s.stage],Current.position+s.dice);s.boardMovePlayer=s.turn;s.boardMoveSerial=s.serial;Current.position=s.boardMoveTo;Open(General(Current));
     }
 
     public void Next() {

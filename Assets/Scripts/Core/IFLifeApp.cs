@@ -27,8 +27,9 @@ public partial class IFLifeApp : MonoBehaviour {
         if(LoginRequired)return;
         foreach(var p in game.s.players)p.reactionUntil=Math.Max(0,p.reactionUntil-Time.unscaledDeltaTime);
         if(net!=null){while(net.inbox.TryDequeue(out var incoming))Receive(incoming);}
+        UpdateBoardMovement();
         UpdateCharacterPresentation();
-        if(!client){if(!qaMode&&!DiceVisible&&!CharacterGrowthVisible)game.Tick(Time.unscaledDeltaTime);if(network){sync+=Time.unscaledDeltaTime;if(sync>.2f){sync=0;net.Broadcast(JsonUtility.ToJson(new Packet{type="state",state=game.s}));}}}
+        if(!client){if(!qaMode&&!DiceVisible&&!BoardMoving&&!CharacterGrowthVisible)game.Tick(Time.unscaledDeltaTime);if(network){sync+=Time.unscaledDeltaTime;if(sync>.2f){sync=0;net.Broadcast(JsonUtility.ToJson(new Packet{type="state",state=game.s}));}}}
         UpdateCharacterPresentation();
         if(game.s.phase=="ending"&&!saved&&!qaMode){saved=true;try{Directory.CreateDirectory(RecordsPath);var record=JsonUtility.FromJson<Session>(JsonUtility.ToJson(game.s));record.chat.Clear();record.conversation?.Clear();File.WriteAllText(Path.Combine(RecordsPath,DateTime.Now.ToString("yyyyMMdd-HHmmss")+".json"),JsonUtility.ToJson(record,true));notice="이번 인생의 기록을 저장했습니다.";}catch(Exception e){notice="기록 저장 실패: "+e.Message;}}
     }
@@ -53,7 +54,7 @@ public partial class IFLifeApp : MonoBehaviour {
         if(p.type=="vote"){game.Vote(p.player,p.value);return;}
         if(p.player!=s.turn)return;
         if(p.type=="dismiss-item"){game.DismissItemCard();return;}
-        if(s.itemPopupRemaining>0)return;
+        if(s.itemPopupRemaining>0||BoardMoving)return;
         if(p.type=="roll")BeginPhysicalRoll();if(p.type=="choose")game.Choose(p.value);if(p.type=="next")game.Next();if(p.type=="item")game.UseItem(p.value);if(p.type=="reward")game.ResolveReward(p.value);
     }
     void Host(){try{net?.Dispose();net=new NetworkSessionManager();net.Host();game.s=new Session();game.Add(playerName,previewAvatar,previewGoal);network=true;client=false;me=0;started=true;notice="같은 Wi-Fi / LAN에서 접속할 수 있습니다. 방 주소: "+LocalIP()+":24740";}catch(Exception e){notice="방 생성 실패: "+e.Message;}}

@@ -14,6 +14,6 @@ public static class BoardLayoutSetup {
   for(int stage=0;stage<6;stage++)for(int a=1;a<=6;a++)for(int b=1;b<=6;b++){var g=new LifeGame(c);g.Add("A",0,0);g.Add("B",1,1);g.s.stage=stage;g.s.phase="roll";g.Current.position=LifeGame.Starts[stage];g.Roll(a,b);if(g.Current.position>LifeGame.Ends[stage]||(BoardLayout.IsWarning(g.Current.position)?c.Get(g.s.card).kind!="negative":g.s.card!=BoardLayout.CardId(g.Current.position)))throw new Exception("Landing mismatch");}
   var importer=(TextureImporter)AssetImporter.GetAtPath("Assets/Resources/Board/city-board.png");importer.npotScale=TextureImporterNPOTScale.None;importer.maxTextureSize=4096;importer.textureCompression=TextureImporterCompression.Uncompressed;importer.SaveAndReimport();
   Debug.Log("IF LIFE BOARD CHECKS PASSED: 32 tile stories and 216 stage/dice landings");
-  NegativeEventSetup.Tests();ProjectSetup.Tests();DicePresentationSetup.Build();
+  BoardMovementSetup.Tests();NegativeEventSetup.Tests();ProjectSetup.Tests();DicePresentationSetup.Build();
  }
 }

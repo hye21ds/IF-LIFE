@@ -22,7 +22,7 @@ public partial class IFLifeApp {
         var area=new Rect(12,16,1576,868);Crop(area,boardArt,BoardCrop);
         for(int i=0;i<game.s.players.Count;i++){
             var p=game.s.players[i];int slot=game.s.players.Take(i).Count(q=>q.position==p.position);
-            DrawBoardCharacter(p,i,BoardScreenPoint(p.position,area)+new Vector2(slot*40,0),false);
+            DrawBoardCharacter(p,i,BoardPawnPoint(p,i,area)+new Vector2(slot*70,0),false);
         }
         Frame(new Rect(26,28,420,44));OneLine(new Rect(38,34,395,32),"확대 보드 · 32칸 · "+game.Current.name+"의 차례",19,cream,true);
         if(Button(new Rect(1330,28,240,48),"게임으로 돌아가기"))boardOnly=false;
@@ -32,10 +32,9 @@ public partial class IFLifeApp {
         Frame(new Rect(12,138,1118,576));Crop(new Rect(19,145,1104,562),boardArt,BoardCrop);
         for(int i=0;i<game.s.players.Count;i++){
             var p=game.s.players[i];int count=game.s.players.Count(q=>q.position==p.position),slot=game.s.players.Take(i).Count(q=>q.position==p.position);
-            Vector2 offset=count>1?new Vector2((slot%2==0?-28:28),slot/2*38-7):Vector2.zero;
-            Vector2 target=BoardPoint(p.position)+offset;
-            if(displayedPositions[i]==Vector2.zero)displayedPositions[i]=target;
-            if(Event.current.type==EventType.Repaint)displayedPositions[i]=Vector2.Lerp(displayedPositions[i],target,Mathf.Clamp01(Time.unscaledDeltaTime*9));
+            Vector2 offset=count>1?new Vector2((slot%2==0?-43:43),slot/2*48-7):Vector2.zero;
+            Vector2 target=BoardPawnPoint(p,i,new Rect(19,145,1104,562))+offset;
+            displayedPositions[i]=target;
             DrawBoardCharacter(p,i,displayedPositions[i],count>1);
         }
         Frame(new Rect(31,151,296,42));OneLine(new Rect(43,157,272,30),"32칸 도시 보드 · "+(game.s.round+1)+" / 2 라운드",14,cream,true,TextAnchor.MiddleCenter);

@@ -9,7 +9,7 @@ public partial class IFLifeApp {
     int[] communityPlayers=new int[0];
     bool CharacterGrowthVisible {get{return started&&game.s.phase!="lobby"&&Time.unscaledTime-growthStarted<1.05f;}}
     int CharacterStage {get{return started&&game.s.phase!="lobby"?Mathf.Clamp(game.s.stage,0,5):0;}}
-    void ResetCharacterPresentation(){observedCharacterStage=-1;observedCommunitySerial=-1;growthStarted=communityUntil=-100;wasCommunity=false;communityPlayers=new int[0];for(int i=0;i<displayedPositions.Length;i++)displayedPositions[i]=Vector2.zero;}
+    void ResetCharacterPresentation(){observedBoardMove=-1;boardWalkActive=false;boardWalkStarted=-1;observedCharacterStage=-1;observedCommunitySerial=-1;growthStarted=communityUntil=-100;wasCommunity=false;communityPlayers=new int[0];for(int i=0;i<displayedPositions.Length;i++)displayedPositions[i]=Vector2.zero;}
     void UpdateCharacterPresentation(){
         if(game==null||!started||game.s.phase=="lobby"){ResetCharacterPresentation();return;}
         int stage=CharacterStage;
@@ -27,23 +27,23 @@ public partial class IFLifeApp {
         CharacterImage(new Rect(r.x+5,r.y+5,r.width-10,r.height-10),CharacterArtwork.Portrait(avatar,stage));
     }
     void DrawBoardCharacter(Player p,int index,Vector2 foot,bool crowded){
-        float w=crowded?51:64,h=w*1.5f;
+        float w=crowded?78:96,h=w*1.5f;
         CharacterImage(new Rect(foot.x-w*.48f,foot.y-5,w*.96f,w*.48f),CharacterArtwork.Load("Effects/character_shadow"));
         bool active=game.s.turn==index&&game.s.phase!="social";
-        if(active)Circle(foot.x,foot.y,24+Mathf.Sin(Time.unscaledTime*3)*2,new Color(1,.78f,.30f,.25f));
+        if(active)Circle(foot.x,foot.y,32+Mathf.Sin(Time.unscaledTime*3)*2,new Color(1,.78f,.30f,.25f));
         Rect body=new Rect(foot.x-w/2,foot.y-h*352/384f,w,h);CharacterImage(body,CharacterArtwork.Body(p.avatar,CharacterStage));
         Circle(foot.x+w*.39f,foot.y-8,10,gold);Circle(foot.x+w*.39f,foot.y-8,8,navy);Txt(new Rect(foot.x+w*.39f-9,foot.y-18,18,20),(index+1).ToString(),12,cream,true,TextAnchor.MiddleCenter);
         if(CharacterStage>=2)CharacterImage(new Rect(body.xMax-6,body.y+30,26,26),CharacterArtwork.Career(p.route));
         if(CharacterGrowthVisible)DrawGrowthEffect(new Rect(foot.x-57,foot.y-100,114,114));
         if(p.reactionUntil>0){float bubbleY=Mathf.Max(195,body.y-43);Frame(new Rect(foot.x-22,bubbleY,44,40),true);CharacterImage(new Rect(foot.x-18,bubbleY+3,36,34),CharacterArtwork.Reaction(p.reaction));}
-        float nameY=body.y<180?foot.y+13:body.y-24,nameWidth=crowded?54:96;Frame(new Rect(foot.x-nameWidth/2,nameY,nameWidth,25));OneLine(new Rect(foot.x-nameWidth/2+3,nameY+3,nameWidth-6,19),p.name,12,cream,true,TextAnchor.MiddleCenter);
+        float nameY=body.y<180?foot.y+13:body.y-24,nameWidth=crowded?94:122;Frame(new Rect(foot.x-nameWidth/2,nameY,nameWidth,25));OneLine(new Rect(foot.x-nameWidth/2+3,nameY+3,nameWidth-6,19),p.name,16,cream,true,TextAnchor.MiddleCenter);
         // 같은 칸에서는 몸 그림보다 발 근처를 눌러 각각 구분할 수 있게 합니다.
         Rect hit=crowded?new Rect(foot.x-18,foot.y-16,36,32):new Rect(body.x-3,body.y,w+6,h+10);
         if(GUI.Button(hit,new GUIContent("",p.name+"의 인생 카드"),GUIStyle.none))inspectedPlayer=index;
     }
     void DrawGrowthEffect(Rect r){var texture=CharacterArtwork.Load("Effects/stage_up_8frames");if(texture==null)return;int frame=Mathf.Clamp(Mathf.FloorToInt((Time.unscaledTime-growthStarted)*8),0,7);GUI.DrawTextureWithTexCoords(r,texture,new Rect(frame/8f,0,1f/8,1));}
     void CharacterSceneOverlay(){
-        if(chatOpen||settings||showRecords||showAchievements||boardOnly||inventoryOpen||helpOpen||inspectedPlayer>=0)return;
+        if(BoardMoving||NegativeEventVisible||chatOpen||settings||showRecords||showAchievements||boardOnly||inventoryOpen||helpOpen||inspectedPlayer>=0)return;
         bool social=game.s.phase=="social";
         if((social||Time.unscaledTime<communityUntil)&&!inventoryOpen&&!helpOpen&&inspectedPlayer<0&&communityPlayers.Length>0){
             Frame(new Rect(350,422,620,224));OneLine(new Rect(370,434,580,30),social?"광장에 함께 모이는 중":"함께한 모임의 기억",21,gold,true,TextAnchor.MiddleCenter);
