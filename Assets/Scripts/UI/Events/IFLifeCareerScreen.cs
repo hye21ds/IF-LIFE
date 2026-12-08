@@ -6,6 +6,7 @@ public partial class IFLifeApp {
     bool CareerScreenVisible {get{return started&&new[]{"career","growth","review","roulette","roulette-result"}.Contains(game.s.phase);}}
     void CareerScreen(){
         bool old=GUI.enabled;GUI.enabled=true;var s=game.s;var p=game.Current;
+        if(s.phase=="career"){CareerCatalogScreen();GUI.enabled=old;return;}
         Fill(new Rect(0,130,1600,770),new Color(.02f,.035f,.07f,.94f));Frame(new Rect(80,145,1440,688));
         string title=s.phase=="career"?"진로 첫걸음 · 직업 카드 선택":s.phase=="growth"?"마지막 인생 성장":s.phase=="review"?"100/100 · 마지막 인생 회고":"인생의 전환점 룰렛";
         OneLine(new Rect(110,165,1380,57),p.name+" · "+title,32,gold,true,TextAnchor.MiddleCenter);
