@@ -57,6 +57,7 @@ public partial class IFLifeApp {
         Fill(new Rect(0,0,Screen.width,Screen.height),navy);uiScale=Math.Min(Screen.width/1600f,Screen.height/900f);GUI.matrix=Matrix4x4.TRS(new Vector3((Screen.width-1600*uiScale)/2,(Screen.height-900*uiScale)/2,0),Quaternion.identity,Vector3.one*uiScale);
         if(LoginRequired){GUI.enabled=true;LoginScreen();GUI.matrix=Matrix4x4.identity;return;}
         if(CharacterGrowthVisible){GUI.enabled=true;Backdrop(.77f);CharacterGrowthScreen();GUI.matrix=Matrix4x4.identity;return;}
+        if(ChoiceResultVisible&&!ItemPopupVisible&&!DiceVisible&&!BoardMoving){GUI.enabled=true;Backdrop(.78f);ChoiceResultScreen();GUI.matrix=Matrix4x4.identity;return;}
         if(ItemPopupVisible)inventoryOpen=false;
         if(CareerScreenVisible){inventoryOpen=false;inspectedPlayer=-1;}
         if(!NegativeEventVisible)negativeVisualSerial=-1;

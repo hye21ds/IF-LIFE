@@ -31,13 +31,14 @@ public partial class LifeGame {
         if(s.phase!="choice")return false;var c=content.Get(s.card);if(index<0||index>=c.choices.Length)return false;var ch=c.choices[index];var p=Current;
         bool disc=s.discount&&ch.delta[0]<0;if(!Affordable(p,ch,disc))return false;
         var delta=(int[])ch.delta.Clone();if(disc){delta[0]=Math.Min(0,delta[0]+5);p.items.Remove(5);s.itemUsed=true;ShowItemCard(5,"used","이번 선택의 돈 비용 "+(delta[0]-ch.delta[0])+" 감소 · 할인권 1개 소모");}
-        var before=(int[])p.stats.Clone();Apply(p,delta);for(int i=0;i<5;i++)delta[i]=p.stats[i]-before[i];if(!string.IsNullOrEmpty(ch.route))p.route=ch.route;if(c.id=="B01")p.vacation=ch.record;if(c.id=="B12")p.review=ch.record;
+        var before=(int[])p.stats.Clone();Apply(p,delta);s.choiceBefore=before;s.choiceAfter=(int[])p.stats.Clone();s.choiceResultPending=true;for(int i=0;i<5;i++)delta[i]=p.stats[i]-before[i];if(!string.IsNullOrEmpty(ch.route))p.route=ch.route;if(c.id=="B01")p.vacation=ch.record;if(c.id=="B12")p.review=ch.record;
         int num=c.id.StartsWith("B")?int.Parse(c.id.Substring(1)):0;if(num>=3&&num<=11){if(index==0)p.a++;else p.b++;}
         string effect=Effect(new Choice{delta=delta,item=ch.item,route=ch.route});p.history.Add(new History{card=c.id,title=c.title,choice=ch.text,effect=effect,index=index,tags=ch.tags});p.recent=ch.text;
-        Log(p.name+" · "+ch.text+"  /  "+effect);s.result=ch.text+"\n"+effect;s.phase="result";s.remaining=3;s.discount=false;
+        Log(p.name+" · "+ch.text+"  /  "+effect);s.result=ch.text+"\n"+effect;s.phase="result";s.remaining=8;s.discount=false;
         if(ch.item>=0)Reward(p,ch.item);return true;
     }
 
+    public bool ConfirmChoiceResult(){if(s.phase!="result"||!s.choiceResultPending)return false;s.choiceResultPending=false;if(pendingItem>=0){s.remaining=20;return true;}Next();return true;}
     void Reward(Player p,int item){if(p.items.Count<3)p.items.Add(item);else{s.pendingPlayer=p.name;s.result+="\n가방이 가득 찼습니다. 새 보상을 받으려면 하나를 교체하세요.";pendingItem=item;}}
 
     public void ResolveReward(int discard) {var p=s.players.Find(x=>x.name==s.pendingPlayer);if(p==null||pendingItem<0)return;if(discard>=0&&discard<p.items.Count){p.items.RemoveAt(discard);p.items.Add(pendingItem);}pendingItem=-1;s.pendingPlayer="";if(s.phase=="reward")NextStageReward();}

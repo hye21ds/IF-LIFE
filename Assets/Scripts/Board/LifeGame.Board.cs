@@ -19,6 +19,7 @@ public partial class LifeGame {
 
     public void Next() {
         if(s.phase!="result"||pendingItem>=0)return;
+        s.choiceResultPending=false;
         s.turn++;if(s.turn<s.players.Count){BeginTurn();return;}s.turn=0;
         if(s.round==0){s.round=1;BeginTurn();return;}
         if(s.stage==0||s.stage==2||s.stage==4){s.phase="social";s.card="C0"+(s.stage/2+1);s.votes=Enumerable.Repeat(-1,s.players.Count).ToArray();s.remaining=15;s.serial++;return;}

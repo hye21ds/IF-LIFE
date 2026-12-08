@@ -55,6 +55,7 @@ public partial class IFLifeApp : MonoBehaviour {
         if(p.player!=s.turn)return;
         if(p.type=="dismiss-item"){game.DismissItemCard();return;}
         if(s.itemPopupRemaining>0||BoardMoving||CharacterGrowthVisible)return;
+        if(p.type=="confirm-choice")game.ConfirmChoiceResult();
         if(p.type=="career")game.SelectCareer(p.value);if(p.type=="grow")game.Grow(p.value);if(p.type=="review")game.CompleteReview();if(p.type=="roulette")game.SpinTurning();if(p.type=="turning-next")game.NextTurning();
         if(p.type=="roll")BeginPhysicalRoll();if(p.type=="choose")game.Choose(p.value);if(p.type=="next")game.Next();if(p.type=="item")game.UseItem(p.value);if(p.type=="reward")game.ResolveReward(p.value);
     }
