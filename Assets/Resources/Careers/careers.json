@@ -1,0 +1,198 @@
+{
+  "careers": [
+    {
+      "id": "JOB01",
+      "name": "소프트웨어 개발자",
+      "route": "취업",
+      "description": "소프트웨어로 일상의 문제를 해결합니다.",
+      "relatedStats": [
+        1,
+        4
+      ],
+      "icon": 1
+    },
+    {
+      "id": "JOB02",
+      "name": "디자이너",
+      "route": "취업",
+      "description": "사람과 브랜드를 잇는 경험을 설계합니다.",
+      "relatedStats": [
+        1,
+        3
+      ],
+      "icon": 2
+    },
+    {
+      "id": "JOB03",
+      "name": "금융 분석가",
+      "route": "취업",
+      "description": "자료와 위험을 분석해 금융 의사결정을 돕습니다.",
+      "relatedStats": [
+        0,
+        1
+      ],
+      "icon": 14
+    },
+    {
+      "id": "JOB04",
+      "name": "공공기관 직원",
+      "route": "취업",
+      "description": "공공 서비스를 개선하며 시민과 조직을 연결합니다.",
+      "relatedStats": [
+        1,
+        4
+      ],
+      "icon": 5
+    },
+    {
+      "id": "JOB05",
+      "name": "카페 사장",
+      "route": "창업",
+      "description": "음료와 공간을 통해 손님들의 일상을 만듭니다.",
+      "relatedStats": [
+        0,
+        4
+      ],
+      "icon": 13
+    },
+    {
+      "id": "JOB06",
+      "name": "식당 사장",
+      "route": "창업",
+      "description": "맛과 운영을 함께 고민하는 식당을 경영합니다.",
+      "relatedStats": [
+        0,
+        2
+      ],
+      "icon": 16
+    },
+    {
+      "id": "JOB07",
+      "name": "온라인 쇼핑몰 대표",
+      "route": "창업",
+      "description": "상품과 유통을 기획해 온라인 고객을 만납니다.",
+      "relatedStats": [
+        0,
+        1
+      ],
+      "icon": 0
+    },
+    {
+      "id": "JOB08",
+      "name": "IT 스타트업 CEO",
+      "route": "창업",
+      "description": "새 기술과 팀을 바탕으로 사업을 이끕니다.",
+      "relatedStats": [
+        0,
+        4
+      ],
+      "icon": 5
+    },
+    {
+      "id": "JOB09",
+      "name": "AI 연구원",
+      "route": "진학",
+      "description": "데이터와 알고리즘으로 새로운 가능성을 연구합니다.",
+      "relatedStats": [
+        1,
+        4
+      ],
+      "icon": 15
+    },
+    {
+      "id": "JOB10",
+      "name": "생명과학 연구원",
+      "route": "진학",
+      "description": "생명의 원리를 탐구하며 실험과 검증을 이어갑니다.",
+      "relatedStats": [
+        1,
+        2
+      ],
+      "icon": 16
+    },
+    {
+      "id": "JOB11",
+      "name": "대학교수",
+      "route": "진학",
+      "description": "연구와 교육을 통해 다음 세대를 기릅니다.",
+      "relatedStats": [
+        1,
+        4
+      ],
+      "icon": 1
+    },
+    {
+      "id": "JOB12",
+      "name": "기업 R&D 연구원",
+      "route": "진학",
+      "description": "현장의 문제를 해결하는 기술을 개발합니다.",
+      "relatedStats": [
+        1,
+        0
+      ],
+      "icon": 15
+    }
+  ],
+  "turnings": [
+    {
+      "id": "TURN01",
+      "title": "예상 못한 경제적 위기",
+      "description": "일과 생활의 계획에 차질이 생겼습니다.",
+      "delta": [
+        -5,
+        0,
+        0,
+        -5,
+        0
+      ],
+      "tags": [
+        "crisis"
+      ]
+    },
+    {
+      "id": "TURN02",
+      "title": "새로운 배움의 기회",
+      "description": "직업과 연결된 새로운 배움을 만났습니다.",
+      "delta": [
+        0,
+        5,
+        0,
+        0,
+        0
+      ],
+      "tags": [
+        "learning"
+      ]
+    },
+    {
+      "id": "TURN03",
+      "title": "함께하는 사람",
+      "description": "동료의 도움으로 새로운 길을 발견했습니다.",
+      "delta": [
+        0,
+        0,
+        0,
+        0,
+        5
+      ],
+      "tags": [
+        "relations"
+      ]
+    },
+    {
+      "id": "TURN04",
+      "title": "잠시 쉬어가는 시간",
+      "description": "몸과 마음을 돌아보는 시간을 가졌습니다.",
+      "delta": [
+        0,
+        0,
+        5,
+        5,
+        0
+      ],
+      "tags": [
+        "balance"
+      ]
+    }
+  ]
+}

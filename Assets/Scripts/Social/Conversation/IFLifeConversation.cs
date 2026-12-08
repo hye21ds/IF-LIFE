@@ -64,7 +64,7 @@ public partial class IFLifeApp {
     }
     void ChatPlayerStatus(){
         int count=game.s.players.Count;float step=1110f/count;
-        for(int i=0;i<count;i++){var p=game.s.players[i];float x=18+i*step;Frame(new Rect(x,815,step-12,65));DrawCharacterPortrait(new Rect(x+9,824,43,43),p.avatar,CharacterStage);OneLine(new Rect(x+62,819,step-82,22),p.name+(game.s.turn==i?" · 현재 차례":"의 상태"),15,gold,true);float unit=(step-82)/5;for(int j=0;j<5;j++)OneLine(new Rect(x+62+j*unit,845,unit-3,24),(count<=2?LifeGame.StatNames[j]+" ":"")+p.stats[j],count<=2?13:14,cream,true,TextAnchor.MiddleCenter);}
+        for(int i=0;i<count;i++){var p=game.s.players[i];float x=18+i*step;Frame(new Rect(x,815,step-12,65));DrawCharacterPortrait(new Rect(x+9,824,43,43),p.avatar,CharacterStage);OneLine(new Rect(x+62,819,step-82,22),p.name+" · "+(game.CareerOf(p)?.name??p.route)+" · "+LifeGame.Growth(p)+"/100"+(game.s.turn==i?" · 현재 차례":""),15,gold,true);float unit=(step-82)/5;for(int j=0;j<5;j++)OneLine(new Rect(x+62+j*unit,845,unit-3,24),(count<=2?LifeGame.StatNames[j]+" ":"")+p.stats[j],count<=2?13:14,cream,true,TextAnchor.MiddleCenter);}
         Frame(new Rect(1134,738,455,41));OneLine(new Rect(1148,747,426,24),"다른 플레이어와 함께 활동으로 소통할 수 있어요!",14,cream,true,TextAnchor.MiddleCenter);
         if(EventAction(new Rect(1137,799,207,68),"대화 닫기",10)){chatOpen=false;GUI.FocusControl(null);}
         if(EventAction(new Rect(1356,799,231,68),"나의 가방  "+game.s.players[FocusPlayer].items.Count+" / 3",11))inventoryOpen=true;

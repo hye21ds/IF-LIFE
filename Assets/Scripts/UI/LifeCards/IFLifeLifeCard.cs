@@ -16,8 +16,9 @@ public partial class IFLifeApp {
         if(lifeCardReference==null){Frame(lifeCardCanvas,true);Txt(new Rect(430,230,740,80),p.name+"의 인생 카드",29,ink,true);Stats(p,new Rect(410,400,780,90));if(Button(new Rect(570,640,460,60),"도시로 돌아가기",true))inspectedPlayer=-1;return;}
         Image(lifeCardCanvas,lifeCardReference);
         LifeCardBlank(502,91,529,66,true);LifeCardText(505,89,524,70,p.name+"의 인생 카드",44,cream);
-        LifeCardCrop(new Rect(507,207,3,48),508,207,315,48);LifeCardText(510,207,312,48,string.IsNullOrEmpty(p.route)?"아직 정하지 않은 길":p.route,29,navy);
+        LifeCardCrop(new Rect(507,207,3,48),508,207,315,48);LifeCardText(510,207,312,48,game.CareerOf(p)?.name??(string.IsNullOrEmpty(p.route)?"아직 정하지 않은 길":p.route),29,navy);
         LifeCardCrop(new Rect(1027,207,3,48),1027,207,236,48);LifeCardText(1028,207,233,48,LifeGame.Goals[Mathf.Clamp(p.goal,0,LifeGame.Goals.Length-1)],29,navy);
+        LifeCardBlank(550,285,860,50);LifeCardText(550,285,860,50,"인생 성장도 "+LifeGame.Growth(p)+" / 100",26,navy);if(game.CareerOf(p)!=null)EventIcon(game.CareerOf(p).icon,LifeCardRect(415,205,55,55));
         Rect face=LifeCardRect(130,64,188,188);DrawCharacterPortrait(face,p.avatar,CharacterStage);
 
         for(int i=0;i<5;i++){

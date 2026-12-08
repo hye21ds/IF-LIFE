@@ -2,6 +2,12 @@
 
 Unity 6.6 (6000.6.8f1), Windows용 2D 보드게임 프로토타입입니다.
 
+## 현재 게임 시스템
+
+32칸·6단계 보드를 유지하며, 2단계에서 진로, 3단계에서 직업 12종 중 하나를 선택합니다. 시작 능력치는 각 10(총합50)이며 다섯 능력치의 총합은 100을 넘지 않습니다. 6단계 이후 부족한 성장도를 채우고 마지막 회고를 완료하면 직업별 3종, 총36종 엔딩을 확인합니다. 3단계 뒤 전환점 룰렛을 실행합니다.
+
+[변경 파일·규칙·엔딩 조건·검증 보고서](Docs/CAREER_SYSTEM_UPGRADE.md) · [36종 실제 플레이 재현](Docs/CAREER_ENDING_REPLAYS.txt)
+
 ## GitHub에서 처음 받았다면
 
 이 저장소를 내려받은 폴더 자체를 Unity Hub에 추가하고 `Assets/Scenes/IFLife.unity`를 열어 실행합니다. 실행 파일과 Unity 임시 폴더는 저장소에 포함하지 않습니다. 기존 PC의 실행 파일은 `Builds/Windows`에 있습니다.
@@ -27,7 +33,8 @@ Unity Hub에서 이 `IF-LIFE` 폴더를 프로젝트로 추가하고 엽니다.
 - `Assets/Scripts/Core/LifeGame.cs`: 보드, 단계, 사건, 능력치, 아이템, 선택 기록, 공동 활동, 엔딩 판정
 - `Assets/Scripts/Core/IFLifeApp.cs`: 한국어 화면, 로비, 호스트의 명령 처리, 저장
 - `Assets/Scripts/Network/NetworkSessionManager.cs`: TCP LAN 통신
-- `Assets/Resources/Cards/events.json`: 기획서의 사건 30종, 선택지 62개, 엔딩 6종
+- `Assets/Resources/Cards/events.json`: 기존 사건과 신규 직업 사건을 포함한 104종, 선택지 240개, 이전 저장용 엔딩 6종
+- `Assets/Resources/Careers/careers.json`, `endings.json`: 직업 12종, 현재 엔딩 36종, 판정 조건, 전환점 4종
 - `Assets/Editor/ProjectSetup.cs`: 장면 생성, 자동 검증, Windows 빌드
 
 사건 문구와 수치는 JSON을 수정합니다. `generate_content.py`는 초기 JSON을 다시 만드는 도구이므로 JSON을 직접 수정한 뒤에는 재실행하지 마세요.

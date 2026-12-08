@@ -2207,6 +2207,1950 @@
           "item": -1
         }
       ]
+    },
+    {
+      "id": "J_JOB01_2",
+      "stage": 2,
+      "title": "소프트웨어 개발자 · 첫 프로젝트",
+      "description": "소프트웨어로 일상의 문제를 해결합니다. 더 큰 과제, 동료와의 협력, 위험 점검 중 무엇을 선택할까요?",
+      "kind": "major",
+      "defaultChoice": 1,
+      "cause": "",
+      "choices": [
+        {
+          "text": "확장·심화에 도전한다",
+          "delta": [
+            10,
+            5,
+            -5,
+            0,
+            0
+          ],
+          "tags": [
+            "expansion",
+            "isolation"
+          ],
+          "item": -1
+        },
+        {
+          "text": "동료·고객과 삶의 균형을 지킨다",
+          "delta": [
+            0,
+            0,
+            0,
+            5,
+            10
+          ],
+          "tags": [
+            "relations"
+          ],
+          "item": -1
+        },
+        {
+          "text": "운영·연구의 위험을 직접 점검한다",
+          "delta": [
+            -5,
+            0,
+            -5,
+            0,
+            0
+          ],
+          "tags": [
+            "crisis"
+          ],
+          "item": -1
+        }
+      ]
+    },
+    {
+      "id": "J_JOB01_3",
+      "stage": 3,
+      "title": "소프트웨어 개발자 · 생활과 일의 조율",
+      "description": "소프트웨어로 일상의 문제를 해결합니다. 이전의 경험을 바탕으로 일과 생활의 방식을 정합니다.",
+      "kind": "major",
+      "defaultChoice": 1,
+      "cause": "",
+      "choices": [
+        {
+          "text": "확장·심화에 도전한다",
+          "delta": [
+            10,
+            5,
+            -5,
+            0,
+            0
+          ],
+          "tags": [
+            "expansion",
+            "isolation"
+          ],
+          "item": -1
+        },
+        {
+          "text": "동료·고객과 삶의 균형을 지킨다",
+          "delta": [
+            0,
+            0,
+            0,
+            5,
+            10
+          ],
+          "tags": [
+            "relations"
+          ],
+          "item": -1
+        },
+        {
+          "text": "이전 어려움을 돌아보고 재도전한다",
+          "delta": [
+            0,
+            5,
+            5,
+            5,
+            0
+          ],
+          "tags": [
+            "retry"
+          ],
+          "item": -1
+        }
+      ]
+    },
+    {
+      "id": "J_JOB01_4",
+      "stage": 4,
+      "title": "소프트웨어 개발자 · 관계와 다음 도전",
+      "description": "소프트웨어로 일상의 문제를 해결합니다. 지금까지 만난 사람과 어려움을 돌아보며 다음 선택을 합니다.",
+      "kind": "major",
+      "defaultChoice": 1,
+      "cause": "",
+      "choices": [
+        {
+          "text": "확장·심화에 도전한다",
+          "delta": [
+            10,
+            5,
+            -5,
+            0,
+            0
+          ],
+          "tags": [
+            "expansion",
+            "isolation"
+          ],
+          "item": -1
+        },
+        {
+          "text": "동료·고객과 삶의 균형을 지킨다",
+          "delta": [
+            0,
+            0,
+            0,
+            5,
+            10
+          ],
+          "tags": [
+            "relations"
+          ],
+          "item": -1
+        },
+        {
+          "text": "이전 어려움을 돌아보고 재도전한다",
+          "delta": [
+            0,
+            5,
+            5,
+            5,
+            0
+          ],
+          "tags": [
+            "retry"
+          ],
+          "item": -1
+        }
+      ]
+    },
+    {
+      "id": "J_JOB02_2",
+      "stage": 2,
+      "title": "디자이너 · 첫 프로젝트",
+      "description": "사람과 브랜드를 잇는 경험을 설계합니다. 더 큰 과제, 동료와의 협력, 위험 점검 중 무엇을 선택할까요?",
+      "kind": "major",
+      "defaultChoice": 1,
+      "cause": "",
+      "choices": [
+        {
+          "text": "확장·심화에 도전한다",
+          "delta": [
+            10,
+            5,
+            -5,
+            0,
+            0
+          ],
+          "tags": [
+            "expansion",
+            "isolation"
+          ],
+          "item": -1
+        },
+        {
+          "text": "동료·고객과 삶의 균형을 지킨다",
+          "delta": [
+            0,
+            0,
+            0,
+            5,
+            10
+          ],
+          "tags": [
+            "relations"
+          ],
+          "item": -1
+        },
+        {
+          "text": "운영·연구의 위험을 직접 점검한다",
+          "delta": [
+            -5,
+            0,
+            -5,
+            0,
+            0
+          ],
+          "tags": [
+            "crisis"
+          ],
+          "item": -1
+        }
+      ]
+    },
+    {
+      "id": "J_JOB02_3",
+      "stage": 3,
+      "title": "디자이너 · 생활과 일의 조율",
+      "description": "사람과 브랜드를 잇는 경험을 설계합니다. 이전의 경험을 바탕으로 일과 생활의 방식을 정합니다.",
+      "kind": "major",
+      "defaultChoice": 1,
+      "cause": "",
+      "choices": [
+        {
+          "text": "확장·심화에 도전한다",
+          "delta": [
+            10,
+            5,
+            -5,
+            0,
+            0
+          ],
+          "tags": [
+            "expansion",
+            "isolation"
+          ],
+          "item": -1
+        },
+        {
+          "text": "동료·고객과 삶의 균형을 지킨다",
+          "delta": [
+            0,
+            0,
+            0,
+            5,
+            10
+          ],
+          "tags": [
+            "relations"
+          ],
+          "item": -1
+        },
+        {
+          "text": "이전 어려움을 돌아보고 재도전한다",
+          "delta": [
+            0,
+            5,
+            5,
+            5,
+            0
+          ],
+          "tags": [
+            "retry"
+          ],
+          "item": -1
+        }
+      ]
+    },
+    {
+      "id": "J_JOB02_4",
+      "stage": 4,
+      "title": "디자이너 · 관계와 다음 도전",
+      "description": "사람과 브랜드를 잇는 경험을 설계합니다. 지금까지 만난 사람과 어려움을 돌아보며 다음 선택을 합니다.",
+      "kind": "major",
+      "defaultChoice": 1,
+      "cause": "",
+      "choices": [
+        {
+          "text": "확장·심화에 도전한다",
+          "delta": [
+            10,
+            5,
+            -5,
+            0,
+            0
+          ],
+          "tags": [
+            "expansion",
+            "isolation"
+          ],
+          "item": -1
+        },
+        {
+          "text": "동료·고객과 삶의 균형을 지킨다",
+          "delta": [
+            0,
+            0,
+            0,
+            5,
+            10
+          ],
+          "tags": [
+            "relations"
+          ],
+          "item": -1
+        },
+        {
+          "text": "이전 어려움을 돌아보고 재도전한다",
+          "delta": [
+            0,
+            5,
+            5,
+            5,
+            0
+          ],
+          "tags": [
+            "retry"
+          ],
+          "item": -1
+        }
+      ]
+    },
+    {
+      "id": "J_JOB03_2",
+      "stage": 2,
+      "title": "금융 분석가 · 첫 프로젝트",
+      "description": "자료와 위험을 분석해 금융 의사결정을 돕습니다. 더 큰 과제, 동료와의 협력, 위험 점검 중 무엇을 선택할까요?",
+      "kind": "major",
+      "defaultChoice": 1,
+      "cause": "",
+      "choices": [
+        {
+          "text": "확장·심화에 도전한다",
+          "delta": [
+            10,
+            5,
+            -5,
+            0,
+            0
+          ],
+          "tags": [
+            "expansion",
+            "isolation"
+          ],
+          "item": -1
+        },
+        {
+          "text": "동료·고객과 삶의 균형을 지킨다",
+          "delta": [
+            0,
+            0,
+            0,
+            5,
+            10
+          ],
+          "tags": [
+            "relations"
+          ],
+          "item": -1
+        },
+        {
+          "text": "운영·연구의 위험을 직접 점검한다",
+          "delta": [
+            -5,
+            0,
+            -5,
+            0,
+            0
+          ],
+          "tags": [
+            "crisis"
+          ],
+          "item": -1
+        }
+      ]
+    },
+    {
+      "id": "J_JOB03_3",
+      "stage": 3,
+      "title": "금융 분석가 · 생활과 일의 조율",
+      "description": "자료와 위험을 분석해 금융 의사결정을 돕습니다. 이전의 경험을 바탕으로 일과 생활의 방식을 정합니다.",
+      "kind": "major",
+      "defaultChoice": 1,
+      "cause": "",
+      "choices": [
+        {
+          "text": "확장·심화에 도전한다",
+          "delta": [
+            10,
+            5,
+            -5,
+            0,
+            0
+          ],
+          "tags": [
+            "expansion",
+            "isolation"
+          ],
+          "item": -1
+        },
+        {
+          "text": "동료·고객과 삶의 균형을 지킨다",
+          "delta": [
+            0,
+            0,
+            0,
+            5,
+            10
+          ],
+          "tags": [
+            "relations"
+          ],
+          "item": -1
+        },
+        {
+          "text": "이전 어려움을 돌아보고 재도전한다",
+          "delta": [
+            0,
+            5,
+            5,
+            5,
+            0
+          ],
+          "tags": [
+            "retry"
+          ],
+          "item": -1
+        }
+      ]
+    },
+    {
+      "id": "J_JOB03_4",
+      "stage": 4,
+      "title": "금융 분석가 · 관계와 다음 도전",
+      "description": "자료와 위험을 분석해 금융 의사결정을 돕습니다. 지금까지 만난 사람과 어려움을 돌아보며 다음 선택을 합니다.",
+      "kind": "major",
+      "defaultChoice": 1,
+      "cause": "",
+      "choices": [
+        {
+          "text": "확장·심화에 도전한다",
+          "delta": [
+            10,
+            5,
+            -5,
+            0,
+            0
+          ],
+          "tags": [
+            "expansion",
+            "isolation"
+          ],
+          "item": -1
+        },
+        {
+          "text": "동료·고객과 삶의 균형을 지킨다",
+          "delta": [
+            0,
+            0,
+            0,
+            5,
+            10
+          ],
+          "tags": [
+            "relations"
+          ],
+          "item": -1
+        },
+        {
+          "text": "이전 어려움을 돌아보고 재도전한다",
+          "delta": [
+            0,
+            5,
+            5,
+            5,
+            0
+          ],
+          "tags": [
+            "retry"
+          ],
+          "item": -1
+        }
+      ]
+    },
+    {
+      "id": "J_JOB04_2",
+      "stage": 2,
+      "title": "공공기관 직원 · 첫 프로젝트",
+      "description": "공공 서비스를 개선하며 시민과 조직을 연결합니다. 더 큰 과제, 동료와의 협력, 위험 점검 중 무엇을 선택할까요?",
+      "kind": "major",
+      "defaultChoice": 1,
+      "cause": "",
+      "choices": [
+        {
+          "text": "확장·심화에 도전한다",
+          "delta": [
+            10,
+            5,
+            -5,
+            0,
+            0
+          ],
+          "tags": [
+            "expansion",
+            "isolation"
+          ],
+          "item": -1
+        },
+        {
+          "text": "동료·고객과 삶의 균형을 지킨다",
+          "delta": [
+            0,
+            0,
+            0,
+            5,
+            10
+          ],
+          "tags": [
+            "relations"
+          ],
+          "item": -1
+        },
+        {
+          "text": "운영·연구의 위험을 직접 점검한다",
+          "delta": [
+            -5,
+            0,
+            -5,
+            0,
+            0
+          ],
+          "tags": [
+            "crisis"
+          ],
+          "item": -1
+        }
+      ]
+    },
+    {
+      "id": "J_JOB04_3",
+      "stage": 3,
+      "title": "공공기관 직원 · 생활과 일의 조율",
+      "description": "공공 서비스를 개선하며 시민과 조직을 연결합니다. 이전의 경험을 바탕으로 일과 생활의 방식을 정합니다.",
+      "kind": "major",
+      "defaultChoice": 1,
+      "cause": "",
+      "choices": [
+        {
+          "text": "확장·심화에 도전한다",
+          "delta": [
+            10,
+            5,
+            -5,
+            0,
+            0
+          ],
+          "tags": [
+            "expansion",
+            "isolation"
+          ],
+          "item": -1
+        },
+        {
+          "text": "동료·고객과 삶의 균형을 지킨다",
+          "delta": [
+            0,
+            0,
+            0,
+            5,
+            10
+          ],
+          "tags": [
+            "relations"
+          ],
+          "item": -1
+        },
+        {
+          "text": "이전 어려움을 돌아보고 재도전한다",
+          "delta": [
+            0,
+            5,
+            5,
+            5,
+            0
+          ],
+          "tags": [
+            "retry"
+          ],
+          "item": -1
+        }
+      ]
+    },
+    {
+      "id": "J_JOB04_4",
+      "stage": 4,
+      "title": "공공기관 직원 · 관계와 다음 도전",
+      "description": "공공 서비스를 개선하며 시민과 조직을 연결합니다. 지금까지 만난 사람과 어려움을 돌아보며 다음 선택을 합니다.",
+      "kind": "major",
+      "defaultChoice": 1,
+      "cause": "",
+      "choices": [
+        {
+          "text": "확장·심화에 도전한다",
+          "delta": [
+            10,
+            5,
+            -5,
+            0,
+            0
+          ],
+          "tags": [
+            "expansion",
+            "isolation"
+          ],
+          "item": -1
+        },
+        {
+          "text": "동료·고객과 삶의 균형을 지킨다",
+          "delta": [
+            0,
+            0,
+            0,
+            5,
+            10
+          ],
+          "tags": [
+            "relations"
+          ],
+          "item": -1
+        },
+        {
+          "text": "이전 어려움을 돌아보고 재도전한다",
+          "delta": [
+            0,
+            5,
+            5,
+            5,
+            0
+          ],
+          "tags": [
+            "retry"
+          ],
+          "item": -1
+        }
+      ]
+    },
+    {
+      "id": "J_JOB05_2",
+      "stage": 2,
+      "title": "카페 사장 · 첫 프로젝트",
+      "description": "음료와 공간을 통해 손님들의 일상을 만듭니다. 더 큰 과제, 동료와의 협력, 위험 점검 중 무엇을 선택할까요?",
+      "kind": "major",
+      "defaultChoice": 1,
+      "cause": "",
+      "choices": [
+        {
+          "text": "확장·심화에 도전한다",
+          "delta": [
+            10,
+            5,
+            -5,
+            0,
+            0
+          ],
+          "tags": [
+            "expansion",
+            "isolation"
+          ],
+          "item": -1
+        },
+        {
+          "text": "동료·고객과 삶의 균형을 지킨다",
+          "delta": [
+            0,
+            0,
+            0,
+            5,
+            10
+          ],
+          "tags": [
+            "relations"
+          ],
+          "item": -1
+        },
+        {
+          "text": "운영·연구의 위험을 직접 점검한다",
+          "delta": [
+            -5,
+            0,
+            -5,
+            0,
+            0
+          ],
+          "tags": [
+            "crisis"
+          ],
+          "item": -1
+        }
+      ]
+    },
+    {
+      "id": "J_JOB05_3",
+      "stage": 3,
+      "title": "카페 사장 · 생활과 일의 조율",
+      "description": "음료와 공간을 통해 손님들의 일상을 만듭니다. 이전의 경험을 바탕으로 일과 생활의 방식을 정합니다.",
+      "kind": "major",
+      "defaultChoice": 1,
+      "cause": "",
+      "choices": [
+        {
+          "text": "확장·심화에 도전한다",
+          "delta": [
+            10,
+            5,
+            -5,
+            0,
+            0
+          ],
+          "tags": [
+            "expansion",
+            "isolation"
+          ],
+          "item": -1
+        },
+        {
+          "text": "동료·고객과 삶의 균형을 지킨다",
+          "delta": [
+            0,
+            0,
+            0,
+            5,
+            10
+          ],
+          "tags": [
+            "relations"
+          ],
+          "item": -1
+        },
+        {
+          "text": "이전 어려움을 돌아보고 재도전한다",
+          "delta": [
+            0,
+            5,
+            5,
+            5,
+            0
+          ],
+          "tags": [
+            "retry"
+          ],
+          "item": -1
+        }
+      ]
+    },
+    {
+      "id": "J_JOB05_4",
+      "stage": 4,
+      "title": "카페 사장 · 관계와 다음 도전",
+      "description": "음료와 공간을 통해 손님들의 일상을 만듭니다. 지금까지 만난 사람과 어려움을 돌아보며 다음 선택을 합니다.",
+      "kind": "major",
+      "defaultChoice": 1,
+      "cause": "",
+      "choices": [
+        {
+          "text": "확장·심화에 도전한다",
+          "delta": [
+            10,
+            5,
+            -5,
+            0,
+            0
+          ],
+          "tags": [
+            "expansion",
+            "isolation"
+          ],
+          "item": -1
+        },
+        {
+          "text": "동료·고객과 삶의 균형을 지킨다",
+          "delta": [
+            0,
+            0,
+            0,
+            5,
+            10
+          ],
+          "tags": [
+            "relations"
+          ],
+          "item": -1
+        },
+        {
+          "text": "이전 어려움을 돌아보고 재도전한다",
+          "delta": [
+            0,
+            5,
+            5,
+            5,
+            0
+          ],
+          "tags": [
+            "retry"
+          ],
+          "item": -1
+        }
+      ]
+    },
+    {
+      "id": "J_JOB06_2",
+      "stage": 2,
+      "title": "식당 사장 · 첫 프로젝트",
+      "description": "맛과 운영을 함께 고민하는 식당을 경영합니다. 더 큰 과제, 동료와의 협력, 위험 점검 중 무엇을 선택할까요?",
+      "kind": "major",
+      "defaultChoice": 1,
+      "cause": "",
+      "choices": [
+        {
+          "text": "확장·심화에 도전한다",
+          "delta": [
+            10,
+            5,
+            -5,
+            0,
+            0
+          ],
+          "tags": [
+            "expansion",
+            "isolation"
+          ],
+          "item": -1
+        },
+        {
+          "text": "동료·고객과 삶의 균형을 지킨다",
+          "delta": [
+            0,
+            0,
+            0,
+            5,
+            10
+          ],
+          "tags": [
+            "relations"
+          ],
+          "item": -1
+        },
+        {
+          "text": "운영·연구의 위험을 직접 점검한다",
+          "delta": [
+            -5,
+            0,
+            -5,
+            0,
+            0
+          ],
+          "tags": [
+            "crisis"
+          ],
+          "item": -1
+        }
+      ]
+    },
+    {
+      "id": "J_JOB06_3",
+      "stage": 3,
+      "title": "식당 사장 · 생활과 일의 조율",
+      "description": "맛과 운영을 함께 고민하는 식당을 경영합니다. 이전의 경험을 바탕으로 일과 생활의 방식을 정합니다.",
+      "kind": "major",
+      "defaultChoice": 1,
+      "cause": "",
+      "choices": [
+        {
+          "text": "확장·심화에 도전한다",
+          "delta": [
+            10,
+            5,
+            -5,
+            0,
+            0
+          ],
+          "tags": [
+            "expansion",
+            "isolation"
+          ],
+          "item": -1
+        },
+        {
+          "text": "동료·고객과 삶의 균형을 지킨다",
+          "delta": [
+            0,
+            0,
+            0,
+            5,
+            10
+          ],
+          "tags": [
+            "relations"
+          ],
+          "item": -1
+        },
+        {
+          "text": "이전 어려움을 돌아보고 재도전한다",
+          "delta": [
+            0,
+            5,
+            5,
+            5,
+            0
+          ],
+          "tags": [
+            "retry"
+          ],
+          "item": -1
+        }
+      ]
+    },
+    {
+      "id": "J_JOB06_4",
+      "stage": 4,
+      "title": "식당 사장 · 관계와 다음 도전",
+      "description": "맛과 운영을 함께 고민하는 식당을 경영합니다. 지금까지 만난 사람과 어려움을 돌아보며 다음 선택을 합니다.",
+      "kind": "major",
+      "defaultChoice": 1,
+      "cause": "",
+      "choices": [
+        {
+          "text": "확장·심화에 도전한다",
+          "delta": [
+            10,
+            5,
+            -5,
+            0,
+            0
+          ],
+          "tags": [
+            "expansion",
+            "isolation"
+          ],
+          "item": -1
+        },
+        {
+          "text": "동료·고객과 삶의 균형을 지킨다",
+          "delta": [
+            0,
+            0,
+            0,
+            5,
+            10
+          ],
+          "tags": [
+            "relations"
+          ],
+          "item": -1
+        },
+        {
+          "text": "이전 어려움을 돌아보고 재도전한다",
+          "delta": [
+            0,
+            5,
+            5,
+            5,
+            0
+          ],
+          "tags": [
+            "retry"
+          ],
+          "item": -1
+        }
+      ]
+    },
+    {
+      "id": "J_JOB07_2",
+      "stage": 2,
+      "title": "온라인 쇼핑몰 대표 · 첫 프로젝트",
+      "description": "상품과 유통을 기획해 온라인 고객을 만납니다. 더 큰 과제, 동료와의 협력, 위험 점검 중 무엇을 선택할까요?",
+      "kind": "major",
+      "defaultChoice": 1,
+      "cause": "",
+      "choices": [
+        {
+          "text": "확장·심화에 도전한다",
+          "delta": [
+            10,
+            5,
+            -5,
+            0,
+            0
+          ],
+          "tags": [
+            "expansion",
+            "isolation"
+          ],
+          "item": -1
+        },
+        {
+          "text": "동료·고객과 삶의 균형을 지킨다",
+          "delta": [
+            0,
+            0,
+            0,
+            5,
+            10
+          ],
+          "tags": [
+            "relations"
+          ],
+          "item": -1
+        },
+        {
+          "text": "운영·연구의 위험을 직접 점검한다",
+          "delta": [
+            -5,
+            0,
+            -5,
+            0,
+            0
+          ],
+          "tags": [
+            "crisis"
+          ],
+          "item": -1
+        }
+      ]
+    },
+    {
+      "id": "J_JOB07_3",
+      "stage": 3,
+      "title": "온라인 쇼핑몰 대표 · 생활과 일의 조율",
+      "description": "상품과 유통을 기획해 온라인 고객을 만납니다. 이전의 경험을 바탕으로 일과 생활의 방식을 정합니다.",
+      "kind": "major",
+      "defaultChoice": 1,
+      "cause": "",
+      "choices": [
+        {
+          "text": "확장·심화에 도전한다",
+          "delta": [
+            10,
+            5,
+            -5,
+            0,
+            0
+          ],
+          "tags": [
+            "expansion",
+            "isolation"
+          ],
+          "item": -1
+        },
+        {
+          "text": "동료·고객과 삶의 균형을 지킨다",
+          "delta": [
+            0,
+            0,
+            0,
+            5,
+            10
+          ],
+          "tags": [
+            "relations"
+          ],
+          "item": -1
+        },
+        {
+          "text": "이전 어려움을 돌아보고 재도전한다",
+          "delta": [
+            0,
+            5,
+            5,
+            5,
+            0
+          ],
+          "tags": [
+            "retry"
+          ],
+          "item": -1
+        }
+      ]
+    },
+    {
+      "id": "J_JOB07_4",
+      "stage": 4,
+      "title": "온라인 쇼핑몰 대표 · 관계와 다음 도전",
+      "description": "상품과 유통을 기획해 온라인 고객을 만납니다. 지금까지 만난 사람과 어려움을 돌아보며 다음 선택을 합니다.",
+      "kind": "major",
+      "defaultChoice": 1,
+      "cause": "",
+      "choices": [
+        {
+          "text": "확장·심화에 도전한다",
+          "delta": [
+            10,
+            5,
+            -5,
+            0,
+            0
+          ],
+          "tags": [
+            "expansion",
+            "isolation"
+          ],
+          "item": -1
+        },
+        {
+          "text": "동료·고객과 삶의 균형을 지킨다",
+          "delta": [
+            0,
+            0,
+            0,
+            5,
+            10
+          ],
+          "tags": [
+            "relations"
+          ],
+          "item": -1
+        },
+        {
+          "text": "이전 어려움을 돌아보고 재도전한다",
+          "delta": [
+            0,
+            5,
+            5,
+            5,
+            0
+          ],
+          "tags": [
+            "retry"
+          ],
+          "item": -1
+        }
+      ]
+    },
+    {
+      "id": "J_JOB08_2",
+      "stage": 2,
+      "title": "IT 스타트업 CEO · 첫 프로젝트",
+      "description": "새 기술과 팀을 바탕으로 사업을 이끕니다. 더 큰 과제, 동료와의 협력, 위험 점검 중 무엇을 선택할까요?",
+      "kind": "major",
+      "defaultChoice": 1,
+      "cause": "",
+      "choices": [
+        {
+          "text": "확장·심화에 도전한다",
+          "delta": [
+            10,
+            5,
+            -5,
+            0,
+            0
+          ],
+          "tags": [
+            "expansion",
+            "isolation"
+          ],
+          "item": -1
+        },
+        {
+          "text": "동료·고객과 삶의 균형을 지킨다",
+          "delta": [
+            0,
+            0,
+            0,
+            5,
+            10
+          ],
+          "tags": [
+            "relations"
+          ],
+          "item": -1
+        },
+        {
+          "text": "운영·연구의 위험을 직접 점검한다",
+          "delta": [
+            -5,
+            0,
+            -5,
+            0,
+            0
+          ],
+          "tags": [
+            "crisis"
+          ],
+          "item": -1
+        }
+      ]
+    },
+    {
+      "id": "J_JOB08_3",
+      "stage": 3,
+      "title": "IT 스타트업 CEO · 생활과 일의 조율",
+      "description": "새 기술과 팀을 바탕으로 사업을 이끕니다. 이전의 경험을 바탕으로 일과 생활의 방식을 정합니다.",
+      "kind": "major",
+      "defaultChoice": 1,
+      "cause": "",
+      "choices": [
+        {
+          "text": "확장·심화에 도전한다",
+          "delta": [
+            10,
+            5,
+            -5,
+            0,
+            0
+          ],
+          "tags": [
+            "expansion",
+            "isolation"
+          ],
+          "item": -1
+        },
+        {
+          "text": "동료·고객과 삶의 균형을 지킨다",
+          "delta": [
+            0,
+            0,
+            0,
+            5,
+            10
+          ],
+          "tags": [
+            "relations"
+          ],
+          "item": -1
+        },
+        {
+          "text": "이전 어려움을 돌아보고 재도전한다",
+          "delta": [
+            0,
+            5,
+            5,
+            5,
+            0
+          ],
+          "tags": [
+            "retry"
+          ],
+          "item": -1
+        }
+      ]
+    },
+    {
+      "id": "J_JOB08_4",
+      "stage": 4,
+      "title": "IT 스타트업 CEO · 관계와 다음 도전",
+      "description": "새 기술과 팀을 바탕으로 사업을 이끕니다. 지금까지 만난 사람과 어려움을 돌아보며 다음 선택을 합니다.",
+      "kind": "major",
+      "defaultChoice": 1,
+      "cause": "",
+      "choices": [
+        {
+          "text": "확장·심화에 도전한다",
+          "delta": [
+            10,
+            5,
+            -5,
+            0,
+            0
+          ],
+          "tags": [
+            "expansion",
+            "isolation"
+          ],
+          "item": -1
+        },
+        {
+          "text": "동료·고객과 삶의 균형을 지킨다",
+          "delta": [
+            0,
+            0,
+            0,
+            5,
+            10
+          ],
+          "tags": [
+            "relations"
+          ],
+          "item": -1
+        },
+        {
+          "text": "이전 어려움을 돌아보고 재도전한다",
+          "delta": [
+            0,
+            5,
+            5,
+            5,
+            0
+          ],
+          "tags": [
+            "retry"
+          ],
+          "item": -1
+        }
+      ]
+    },
+    {
+      "id": "J_JOB09_2",
+      "stage": 2,
+      "title": "AI 연구원 · 첫 프로젝트",
+      "description": "데이터와 알고리즘으로 새로운 가능성을 연구합니다. 더 큰 과제, 동료와의 협력, 위험 점검 중 무엇을 선택할까요?",
+      "kind": "major",
+      "defaultChoice": 1,
+      "cause": "",
+      "choices": [
+        {
+          "text": "확장·심화에 도전한다",
+          "delta": [
+            0,
+            10,
+            -5,
+            0,
+            0
+          ],
+          "tags": [
+            "expansion",
+            "isolation"
+          ],
+          "item": -1
+        },
+        {
+          "text": "동료·고객과 삶의 균형을 지킨다",
+          "delta": [
+            0,
+            0,
+            0,
+            5,
+            10
+          ],
+          "tags": [
+            "relations"
+          ],
+          "item": -1
+        },
+        {
+          "text": "운영·연구의 위험을 직접 점검한다",
+          "delta": [
+            -5,
+            0,
+            -5,
+            0,
+            0
+          ],
+          "tags": [
+            "crisis"
+          ],
+          "item": -1
+        }
+      ]
+    },
+    {
+      "id": "J_JOB09_3",
+      "stage": 3,
+      "title": "AI 연구원 · 생활과 일의 조율",
+      "description": "데이터와 알고리즘으로 새로운 가능성을 연구합니다. 이전의 경험을 바탕으로 일과 생활의 방식을 정합니다.",
+      "kind": "major",
+      "defaultChoice": 1,
+      "cause": "",
+      "choices": [
+        {
+          "text": "확장·심화에 도전한다",
+          "delta": [
+            0,
+            10,
+            -5,
+            0,
+            0
+          ],
+          "tags": [
+            "expansion",
+            "isolation"
+          ],
+          "item": -1
+        },
+        {
+          "text": "동료·고객과 삶의 균형을 지킨다",
+          "delta": [
+            0,
+            0,
+            0,
+            5,
+            10
+          ],
+          "tags": [
+            "relations"
+          ],
+          "item": -1
+        },
+        {
+          "text": "이전 어려움을 돌아보고 재도전한다",
+          "delta": [
+            0,
+            5,
+            5,
+            5,
+            0
+          ],
+          "tags": [
+            "retry"
+          ],
+          "item": -1
+        }
+      ]
+    },
+    {
+      "id": "J_JOB09_4",
+      "stage": 4,
+      "title": "AI 연구원 · 관계와 다음 도전",
+      "description": "데이터와 알고리즘으로 새로운 가능성을 연구합니다. 지금까지 만난 사람과 어려움을 돌아보며 다음 선택을 합니다.",
+      "kind": "major",
+      "defaultChoice": 1,
+      "cause": "",
+      "choices": [
+        {
+          "text": "확장·심화에 도전한다",
+          "delta": [
+            0,
+            10,
+            -5,
+            0,
+            0
+          ],
+          "tags": [
+            "expansion",
+            "isolation"
+          ],
+          "item": -1
+        },
+        {
+          "text": "동료·고객과 삶의 균형을 지킨다",
+          "delta": [
+            0,
+            0,
+            0,
+            5,
+            10
+          ],
+          "tags": [
+            "relations"
+          ],
+          "item": -1
+        },
+        {
+          "text": "이전 어려움을 돌아보고 재도전한다",
+          "delta": [
+            0,
+            5,
+            5,
+            5,
+            0
+          ],
+          "tags": [
+            "retry"
+          ],
+          "item": -1
+        }
+      ]
+    },
+    {
+      "id": "J_JOB10_2",
+      "stage": 2,
+      "title": "생명과학 연구원 · 첫 프로젝트",
+      "description": "생명의 원리를 탐구하며 실험과 검증을 이어갑니다. 더 큰 과제, 동료와의 협력, 위험 점검 중 무엇을 선택할까요?",
+      "kind": "major",
+      "defaultChoice": 1,
+      "cause": "",
+      "choices": [
+        {
+          "text": "확장·심화에 도전한다",
+          "delta": [
+            0,
+            10,
+            -5,
+            0,
+            0
+          ],
+          "tags": [
+            "expansion",
+            "isolation"
+          ],
+          "item": -1
+        },
+        {
+          "text": "동료·고객과 삶의 균형을 지킨다",
+          "delta": [
+            0,
+            0,
+            0,
+            5,
+            10
+          ],
+          "tags": [
+            "relations"
+          ],
+          "item": -1
+        },
+        {
+          "text": "운영·연구의 위험을 직접 점검한다",
+          "delta": [
+            -5,
+            0,
+            -5,
+            0,
+            0
+          ],
+          "tags": [
+            "crisis"
+          ],
+          "item": -1
+        }
+      ]
+    },
+    {
+      "id": "J_JOB10_3",
+      "stage": 3,
+      "title": "생명과학 연구원 · 생활과 일의 조율",
+      "description": "생명의 원리를 탐구하며 실험과 검증을 이어갑니다. 이전의 경험을 바탕으로 일과 생활의 방식을 정합니다.",
+      "kind": "major",
+      "defaultChoice": 1,
+      "cause": "",
+      "choices": [
+        {
+          "text": "확장·심화에 도전한다",
+          "delta": [
+            0,
+            10,
+            -5,
+            0,
+            0
+          ],
+          "tags": [
+            "expansion",
+            "isolation"
+          ],
+          "item": -1
+        },
+        {
+          "text": "동료·고객과 삶의 균형을 지킨다",
+          "delta": [
+            0,
+            0,
+            0,
+            5,
+            10
+          ],
+          "tags": [
+            "relations"
+          ],
+          "item": -1
+        },
+        {
+          "text": "이전 어려움을 돌아보고 재도전한다",
+          "delta": [
+            0,
+            5,
+            5,
+            5,
+            0
+          ],
+          "tags": [
+            "retry"
+          ],
+          "item": -1
+        }
+      ]
+    },
+    {
+      "id": "J_JOB10_4",
+      "stage": 4,
+      "title": "생명과학 연구원 · 관계와 다음 도전",
+      "description": "생명의 원리를 탐구하며 실험과 검증을 이어갑니다. 지금까지 만난 사람과 어려움을 돌아보며 다음 선택을 합니다.",
+      "kind": "major",
+      "defaultChoice": 1,
+      "cause": "",
+      "choices": [
+        {
+          "text": "확장·심화에 도전한다",
+          "delta": [
+            0,
+            10,
+            -5,
+            0,
+            0
+          ],
+          "tags": [
+            "expansion",
+            "isolation"
+          ],
+          "item": -1
+        },
+        {
+          "text": "동료·고객과 삶의 균형을 지킨다",
+          "delta": [
+            0,
+            0,
+            0,
+            5,
+            10
+          ],
+          "tags": [
+            "relations"
+          ],
+          "item": -1
+        },
+        {
+          "text": "이전 어려움을 돌아보고 재도전한다",
+          "delta": [
+            0,
+            5,
+            5,
+            5,
+            0
+          ],
+          "tags": [
+            "retry"
+          ],
+          "item": -1
+        }
+      ]
+    },
+    {
+      "id": "J_JOB11_2",
+      "stage": 2,
+      "title": "대학교수 · 첫 프로젝트",
+      "description": "연구와 교육을 통해 다음 세대를 기릅니다. 더 큰 과제, 동료와의 협력, 위험 점검 중 무엇을 선택할까요?",
+      "kind": "major",
+      "defaultChoice": 1,
+      "cause": "",
+      "choices": [
+        {
+          "text": "확장·심화에 도전한다",
+          "delta": [
+            0,
+            10,
+            -5,
+            0,
+            0
+          ],
+          "tags": [
+            "expansion",
+            "isolation"
+          ],
+          "item": -1
+        },
+        {
+          "text": "동료·고객과 삶의 균형을 지킨다",
+          "delta": [
+            0,
+            0,
+            0,
+            5,
+            10
+          ],
+          "tags": [
+            "relations"
+          ],
+          "item": -1
+        },
+        {
+          "text": "운영·연구의 위험을 직접 점검한다",
+          "delta": [
+            -5,
+            0,
+            -5,
+            0,
+            0
+          ],
+          "tags": [
+            "crisis"
+          ],
+          "item": -1
+        }
+      ]
+    },
+    {
+      "id": "J_JOB11_3",
+      "stage": 3,
+      "title": "대학교수 · 생활과 일의 조율",
+      "description": "연구와 교육을 통해 다음 세대를 기릅니다. 이전의 경험을 바탕으로 일과 생활의 방식을 정합니다.",
+      "kind": "major",
+      "defaultChoice": 1,
+      "cause": "",
+      "choices": [
+        {
+          "text": "확장·심화에 도전한다",
+          "delta": [
+            0,
+            10,
+            -5,
+            0,
+            0
+          ],
+          "tags": [
+            "expansion",
+            "isolation"
+          ],
+          "item": -1
+        },
+        {
+          "text": "동료·고객과 삶의 균형을 지킨다",
+          "delta": [
+            0,
+            0,
+            0,
+            5,
+            10
+          ],
+          "tags": [
+            "relations"
+          ],
+          "item": -1
+        },
+        {
+          "text": "이전 어려움을 돌아보고 재도전한다",
+          "delta": [
+            0,
+            5,
+            5,
+            5,
+            0
+          ],
+          "tags": [
+            "retry"
+          ],
+          "item": -1
+        }
+      ]
+    },
+    {
+      "id": "J_JOB11_4",
+      "stage": 4,
+      "title": "대학교수 · 관계와 다음 도전",
+      "description": "연구와 교육을 통해 다음 세대를 기릅니다. 지금까지 만난 사람과 어려움을 돌아보며 다음 선택을 합니다.",
+      "kind": "major",
+      "defaultChoice": 1,
+      "cause": "",
+      "choices": [
+        {
+          "text": "확장·심화에 도전한다",
+          "delta": [
+            0,
+            10,
+            -5,
+            0,
+            0
+          ],
+          "tags": [
+            "expansion",
+            "isolation"
+          ],
+          "item": -1
+        },
+        {
+          "text": "동료·고객과 삶의 균형을 지킨다",
+          "delta": [
+            0,
+            0,
+            0,
+            5,
+            10
+          ],
+          "tags": [
+            "relations"
+          ],
+          "item": -1
+        },
+        {
+          "text": "이전 어려움을 돌아보고 재도전한다",
+          "delta": [
+            0,
+            5,
+            5,
+            5,
+            0
+          ],
+          "tags": [
+            "retry"
+          ],
+          "item": -1
+        }
+      ]
+    },
+    {
+      "id": "J_JOB12_2",
+      "stage": 2,
+      "title": "기업 R&D 연구원 · 첫 프로젝트",
+      "description": "현장의 문제를 해결하는 기술을 개발합니다. 더 큰 과제, 동료와의 협력, 위험 점검 중 무엇을 선택할까요?",
+      "kind": "major",
+      "defaultChoice": 1,
+      "cause": "",
+      "choices": [
+        {
+          "text": "확장·심화에 도전한다",
+          "delta": [
+            0,
+            10,
+            -5,
+            0,
+            0
+          ],
+          "tags": [
+            "expansion",
+            "isolation"
+          ],
+          "item": -1
+        },
+        {
+          "text": "동료·고객과 삶의 균형을 지킨다",
+          "delta": [
+            0,
+            0,
+            0,
+            5,
+            10
+          ],
+          "tags": [
+            "relations"
+          ],
+          "item": -1
+        },
+        {
+          "text": "운영·연구의 위험을 직접 점검한다",
+          "delta": [
+            -5,
+            0,
+            -5,
+            0,
+            0
+          ],
+          "tags": [
+            "crisis"
+          ],
+          "item": -1
+        }
+      ]
+    },
+    {
+      "id": "J_JOB12_3",
+      "stage": 3,
+      "title": "기업 R&D 연구원 · 생활과 일의 조율",
+      "description": "현장의 문제를 해결하는 기술을 개발합니다. 이전의 경험을 바탕으로 일과 생활의 방식을 정합니다.",
+      "kind": "major",
+      "defaultChoice": 1,
+      "cause": "",
+      "choices": [
+        {
+          "text": "확장·심화에 도전한다",
+          "delta": [
+            0,
+            10,
+            -5,
+            0,
+            0
+          ],
+          "tags": [
+            "expansion",
+            "isolation"
+          ],
+          "item": -1
+        },
+        {
+          "text": "동료·고객과 삶의 균형을 지킨다",
+          "delta": [
+            0,
+            0,
+            0,
+            5,
+            10
+          ],
+          "tags": [
+            "relations"
+          ],
+          "item": -1
+        },
+        {
+          "text": "이전 어려움을 돌아보고 재도전한다",
+          "delta": [
+            0,
+            5,
+            5,
+            5,
+            0
+          ],
+          "tags": [
+            "retry"
+          ],
+          "item": -1
+        }
+      ]
+    },
+    {
+      "id": "J_JOB12_4",
+      "stage": 4,
+      "title": "기업 R&D 연구원 · 관계와 다음 도전",
+      "description": "현장의 문제를 해결하는 기술을 개발합니다. 지금까지 만난 사람과 어려움을 돌아보며 다음 선택을 합니다.",
+      "kind": "major",
+      "defaultChoice": 1,
+      "cause": "",
+      "choices": [
+        {
+          "text": "확장·심화에 도전한다",
+          "delta": [
+            0,
+            10,
+            -5,
+            0,
+            0
+          ],
+          "tags": [
+            "expansion",
+            "isolation"
+          ],
+          "item": -1
+        },
+        {
+          "text": "동료·고객과 삶의 균형을 지킨다",
+          "delta": [
+            0,
+            0,
+            0,
+            5,
+            10
+          ],
+          "tags": [
+            "relations"
+          ],
+          "item": -1
+        },
+        {
+          "text": "이전 어려움을 돌아보고 재도전한다",
+          "delta": [
+            0,
+            5,
+            5,
+            5,
+            0
+          ],
+          "tags": [
+            "retry"
+          ],
+          "item": -1
+        }
+      ]
     }
   ],
   "endings": [

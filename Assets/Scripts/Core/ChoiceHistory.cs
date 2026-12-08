@@ -6,5 +6,5 @@ using System.Linq;
 using UnityEngine;
 
 namespace IFLife {
-[Serializable] public class History { public string card,title,choice,effect; public int index; }
+[Serializable] public class History { public string card,title,choice,effect; public int index;public string[] tags=new string[0]; }
 }

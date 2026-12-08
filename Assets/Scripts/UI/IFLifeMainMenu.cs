@@ -20,6 +20,7 @@ public partial class IFLifeApp {
     void MainScreen(){
         if(mainMenuArt==null)mainMenuArt=Resources.Load<Texture2D>("MainMenu/lobby-reference");
         if(mainMenuArt!=null)Image(new Rect(0,0,1600,900),mainMenuArt);else Backdrop(.2f);
+        Frame(MenuRect(463,453,140,88));Txt(MenuRect(468,455,130,52),"36",34,gold,true,TextAnchor.MiddleCenter);
         Frame(MenuRect(125,453,140,88));Txt(MenuRect(130,455,130,52),"32",34,gold,true,TextAnchor.MiddleCenter);
         if(menuInput==null){menuInput=new GUIStyle{font=font,fontSize=21,alignment=TextAnchor.MiddleLeft,padding=new RectOffset(12,12,0,0)};menuInput.normal.textColor=ink;menuInput.focused.textColor=ink;}
         GUI.SetNextControlName("menu.playerName");
@@ -70,17 +71,19 @@ public partial class IFLifeApp {
     }
     void ReadAchievements(){
         unlockedEndings.Clear();if(!Directory.Exists(RecordsPath))return;
-        foreach(var path in Directory.GetFiles(RecordsPath,"*.json"))try{var record=JsonUtility.FromJson<Session>(File.ReadAllText(path));foreach(var p in record.players)if(p.a+p.b==3)unlockedEndings.Add(game.GetEnding(p).title);}catch{ /* Skip an incomplete or unreadable local record. */ }
+        foreach(var path in Directory.GetFiles(RecordsPath,"*.json"))try{var record=JsonUtility.FromJson<Session>(File.ReadAllText(path));foreach(var p in record.players)if(p.systemVersion>=2&&LifeGame.EndingUnlocked(p))unlockedEndings.Add(game.GetEnding(p).title);}catch{ /* Skip an incomplete or unreadable local record. */ }
     }
     void AchievementsScreen(){
         Fill(new Rect(0,0,1600,900),new Color(0,0,0,.75f));Frame(new Rect(310,95,980,710),true);
         Txt(new Rect(350,125,900,55),"우리의 인생 업적",33,ink,true,TextAnchor.MiddleCenter);Rule(365,205,870);
-        Txt(new Rect(365,222,870,36),"이 PC에서 완료한 인생 기록 · 대표 엔딩 "+unlockedEndings.Count+" / 6",19,muted,false,TextAnchor.MiddleCenter);
-        for(int i=0;i<game.content.endings.Length;i++){
-            var ending=game.content.endings[i];bool unlocked=unlockedEndings.Contains(ending.title);float x=365+(i%2)*443,y=285+(i/2)*128;
+        Txt(new Rect(365,222,870,36),"이 PC에서 완료한 인생 기록 · 대표 엔딩 "+unlockedEndings.Count+" / 36",19,muted,false,TextAnchor.MiddleCenter);
+        historyScroll=GUI.BeginScrollView(new Rect(350,275,900,435),historyScroll,new Rect(0,0,870,game.AllEndings.Length/2*128));
+        for(int i=0;i<game.AllEndings.Length;i++){
+            var ending=game.AllEndings[i];bool unlocked=unlockedEndings.Contains(ending.title);float x=5+(i%2)*433,y=5+(i/2)*128;
             Frame(new Rect(x,y,427,110));if(mainMenuArt!=null)Crop(new Rect(x+18,y+24,44,44),mainMenuArt,new Rect(414,627,44,44));
             Txt(new Rect(x+76,y+19,333,45),ending.title,21,unlocked?gold:faint,true);Txt(new Rect(x+76,y+69,333,28),unlocked?"✓ 달성":"아직 만나지 않은 인생",16,unlocked?cream:faint);
         }
+        GUI.EndScrollView();
         if(Button(new Rect(1000,726,230,48),"로비로 돌아가기",true))showAchievements=false;
     }
 }

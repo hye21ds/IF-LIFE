@@ -9,13 +9,13 @@ namespace IFLife {
 // 엔딩 회고와 지난 인생 기록 화면
 public partial class IFLifeApp {
     void EndingScreen(){
-        Frame(new Rect(19,161,1558,696),true);Txt(new Rect(55,181,1490,55),"우리의 인생 회고 게시판",34,ink,true,TextAnchor.MiddleCenter);Txt(new Rect(55,242,1490,28),"정답 대신, 당신이 만들어온 선택과 사람들을 기억합니다.",17,muted,false,TextAnchor.MiddleCenter);
+        Frame(new Rect(19,161,1558,696),true);Txt(new Rect(55,181,1490,55),"우리의 인생 회고 게시판",34,ink,true,TextAnchor.MiddleCenter);Txt(new Rect(55,242,1490,28),"인생 성장도 100/100 · 직업별 3가지, 총 36가지 엔딩",17,muted,false,TextAnchor.MiddleCenter);
         float step=1490f/game.s.players.Count;for(int i=0;i<game.s.players.Count;i++){
-            var p=game.s.players[i];float x=55+i*step;Frame(new Rect(x,293,step-16,226));Medallion(x+44,339,28,p.avatar);Txt(new Rect(x+86,316,step-110,45),p.name+" · "+p.route,21,cream,true);Txt(new Rect(x+21,379,step-57,72),game.GetEnding(p).title,25,gold,true,TextAnchor.MiddleCenter);if(Button(new Rect(x+21,467,step-57,36),LifeGame.GoalMet(p)?"✓ 목표 달성 · 이야기 보기":"나의 선택과 이야기 보기",selectedPlayer==i))selectedPlayer=i;
+            var p=game.s.players[i];float x=55+i*step;Frame(new Rect(x,293,step-16,226));DrawCharacterPortrait(new Rect(x+15,308,70,70),p.avatar,5);if(game.CareerOf(p)!=null)EventIcon(game.CareerOf(p).icon,new Rect(x+30,406,42,40));Txt(new Rect(x+86,316,step-110,45),p.name+" · "+(game.CareerOf(p)?.name??p.route),21,cream,true);Txt(new Rect(x+21,379,step-57,72),game.GetEnding(p).title,25,gold,true,TextAnchor.MiddleCenter);if(Button(new Rect(x+21,467,step-57,36),LifeGame.GoalMet(p)?"✓ 목표 달성 · 이야기 보기":"나의 선택과 이야기 보기",selectedPlayer==i))selectedPlayer=i;
         }
         selectedPlayer=Mathf.Clamp(selectedPlayer,0,game.s.players.Count-1);var person=game.s.players[selectedPlayer];Txt(new Rect(57,545,850,53),game.GetEnding(person).description,20,ink,true);Stats(person,new Rect(975,546,526,78));
-        string follow=person.history.FirstOrDefault(h=>h.card=="G04"||h.card=="G05"||h.card=="G06")?.title;
-        Txt(new Rect(57,609,850,60),"첫 방학의 기억  "+person.vacation+"  →  "+follow+"\n함께한 모임  "+(person.activities.Count==0?"나만의 휴식":string.Join(" · ",person.activities)),16,muted);
+        string follow=string.Join("\n",person.history.Where(h=>h.tags!=null&&h.tags.Length>0).Reverse().Take(3).Select(h=>h.title+" · "+h.choice));
+        Txt(new Rect(57,609,850,80),"성장도 "+LifeGame.Growth(person)+"/100 · 중요 선택 3개\n"+follow,16,muted);
         historyScroll=GUI.BeginScrollView(new Rect(57,691,1447,122),historyScroll,new Rect(0,0,1417,person.history.Count*59));for(int i=0;i<person.history.Count;i++){var h=person.history[i];Txt(new Rect(0,i*59,1400,53),h.title+"  /  "+h.choice+"\n"+h.effect,16,ink);}GUI.EndScrollView();
         if(Button(new Rect(1167,105,195,39),"다시 시작하기",true)){SetupLocal();}if(Button(new Rect(1373,105,200,39),"함께 대화하기"))chatOpen=true;
     }

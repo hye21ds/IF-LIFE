@@ -55,6 +55,7 @@ public partial class IFLifeApp : MonoBehaviour {
         if(p.player!=s.turn)return;
         if(p.type=="dismiss-item"){game.DismissItemCard();return;}
         if(s.itemPopupRemaining>0||BoardMoving)return;
+        if(p.type=="career")game.SelectCareer(p.value);if(p.type=="grow")game.Grow(p.value);if(p.type=="review")game.CompleteReview();if(p.type=="roulette")game.SpinTurning();if(p.type=="turning-next")game.NextTurning();
         if(p.type=="roll")BeginPhysicalRoll();if(p.type=="choose")game.Choose(p.value);if(p.type=="next")game.Next();if(p.type=="item")game.UseItem(p.value);if(p.type=="reward")game.ResolveReward(p.value);
     }
     void Host(){try{net?.Dispose();net=new NetworkSessionManager();net.Host();game.s=new Session();game.Add(playerName,previewAvatar,previewGoal);network=true;client=false;me=0;started=true;notice="같은 Wi-Fi / LAN에서 접속할 수 있습니다. 방 주소: "+LocalIP()+":24740";}catch(Exception e){notice="방 생성 실패: "+e.Message;}}

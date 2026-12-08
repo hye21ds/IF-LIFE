@@ -9,6 +9,7 @@ namespace IFLife {
 // Cards 기능의 게임 규칙
 public partial class LifeGame {
     public string Major(Player p) {
+        if(s.stage>=2&&s.stage<=4&&!string.IsNullOrEmpty(p.careerId))return "J_"+p.careerId+"_"+s.stage;
         if(s.stage==0)return "B01";if(s.stage==1)return "B02";if(s.stage==5)return "B12";
         int start=p.route=="취업"?3:p.route=="창업"?6:9;return "B"+(start+s.stage-2).ToString("00");
     }
@@ -30,9 +31,9 @@ public partial class LifeGame {
         if(s.phase!="choice")return false;var c=content.Get(s.card);if(index<0||index>=c.choices.Length)return false;var ch=c.choices[index];var p=Current;
         bool disc=s.discount&&ch.delta[0]<0;if(!Affordable(p,ch,disc))return false;
         var delta=(int[])ch.delta.Clone();if(disc){delta[0]=Math.Min(0,delta[0]+5);p.items.Remove(5);s.itemUsed=true;ShowItemCard(5,"used","이번 선택의 돈 비용 "+(delta[0]-ch.delta[0])+" 감소 · 할인권 1개 소모");}
-        Apply(p,delta);if(!string.IsNullOrEmpty(ch.route))p.route=ch.route;if(c.id=="B01")p.vacation=ch.record;if(c.id=="B12")p.review=ch.record;
+        var before=(int[])p.stats.Clone();Apply(p,delta);for(int i=0;i<5;i++)delta[i]=p.stats[i]-before[i];if(!string.IsNullOrEmpty(ch.route))p.route=ch.route;if(c.id=="B01")p.vacation=ch.record;if(c.id=="B12")p.review=ch.record;
         int num=c.id.StartsWith("B")?int.Parse(c.id.Substring(1)):0;if(num>=3&&num<=11){if(index==0)p.a++;else p.b++;}
-        string effect=Effect(ch,disc);p.history.Add(new History{card=c.id,title=c.title,choice=ch.text,effect=effect,index=index});p.recent=ch.text;
+        string effect=Effect(new Choice{delta=delta,item=ch.item,route=ch.route});p.history.Add(new History{card=c.id,title=c.title,choice=ch.text,effect=effect,index=index,tags=ch.tags});p.recent=ch.text;
         Log(p.name+" · "+ch.text+"  /  "+effect);s.result=ch.text+"\n"+effect;s.phase="result";s.remaining=3;s.discount=false;
         if(ch.item>=0)Reward(p,ch.item);return true;
     }

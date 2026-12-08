@@ -9,7 +9,7 @@ public static class NegativeEventSetup {
   for(int seed=0;seed<150;seed++){
    var g=new LifeGame(c);g.rng=new System.Random(seed);g.Add("A",0,0);g.Add("B",1,1);g.s.stage=1;g.s.phase="roll";g.Current.position=5;g.Current.items.Clear();g.Current.items.Add(5);g.s.discount=true;
    g.Roll(6,6);var card=c.Get(g.s.card);seen.Add(card.id);if(card.kind!="negative"||g.s.phase!="result"||g.Current.history.Count!=1)throw new Exception("Warning must auto apply");
-   for(int i=0;i<5;i++)if(g.Current.stats[i]!=Math.Max(0,50+card.choices[0].delta[i]))throw new Exception("Wrong actual loss");
+   for(int i=0;i<5;i++)if(g.Current.stats[i]!=Math.Max(0,10+card.choices[0].delta[i]))throw new Exception("Wrong actual loss");
    int[] before=(int[])g.Current.stats.Clone();g.Roll(6,6);g.Choose(0);if(!before.SequenceEqual(g.Current.stats)||g.Current.history.Count!=1||!g.Current.items.Contains(5))throw new Exception("Duplicate or discount consumption");
    var snapshot=JsonUtility.FromJson<Session>(JsonUtility.ToJson(g.s));if(!snapshot.negativeBefore.SequenceEqual(g.s.negativeBefore)||!snapshot.negativeAfter.SequenceEqual(g.Current.stats))throw new Exception("Client snapshot mismatch");
    var low=new LifeGame(c);low.rng=new System.Random(seed);low.Add("A",0,0);low.Current.stats=new[]{0,2,2,2,2};low.s.phase="roll";low.s.stage=1;low.Current.position=5;low.Roll(6,6);if(low.Current.stats.Any(v=>v<0))throw new Exception("Stats under zero");

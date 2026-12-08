@@ -1,0 +1,1192 @@
+{
+  "endings": [
+    {
+      "id": "END_JOB01_1",
+      "careerId": "JOB01",
+      "route": "취업",
+      "variant": 0,
+      "title": "대기업 핵심 개발자",
+      "description": "소프트웨어 개발자로서 전문성과 도전의 기록을 쌓아 자신의 영역을 넓혔습니다.",
+      "minStats": [
+        35,
+        0,
+        0,
+        0,
+        0
+      ],
+      "maxStats": [
+        100,
+        100,
+        100,
+        100,
+        100
+      ],
+      "requiredTag": "expansion",
+      "minTagCount": 2,
+      "requiresRecovery": false,
+      "priority": 20,
+      "fixtureStats": [
+        40,
+        30,
+        10,
+        10,
+        10
+      ]
+    },
+    {
+      "id": "END_JOB01_2",
+      "careerId": "JOB01",
+      "route": "취업",
+      "variant": 1,
+      "title": "동료들과 성장한 개발자",
+      "description": "소프트웨어 개발자로서 주변 사람들과의 신뢰와 일상의 가치를 선택했습니다.",
+      "minStats": [
+        0,
+        0,
+        0,
+        20,
+        30
+      ],
+      "maxStats": [
+        100,
+        100,
+        100,
+        100,
+        100
+      ],
+      "requiredTag": "relations",
+      "minTagCount": 1,
+      "requiresRecovery": false,
+      "priority": 30,
+      "fixtureStats": [
+        15,
+        15,
+        20,
+        20,
+        30
+      ]
+    },
+    {
+      "id": "END_JOB01_3",
+      "careerId": "JOB01",
+      "route": "취업",
+      "variant": 2,
+      "title": "번아웃 후 새 출발한 개발자",
+      "description": "소프트웨어 개발자로서 갈등과 변화를 겪으며 자신의 삶을 다시 정리했습니다.",
+      "minStats": [
+        0,
+        0,
+        10,
+        0,
+        0
+      ],
+      "maxStats": [
+        100,
+        100,
+        100,
+        100,
+        100
+      ],
+      "requiredTag": "retry",
+      "minTagCount": 1,
+      "requiresRecovery": true,
+      "priority": 40,
+      "fixtureStats": [
+        20,
+        20,
+        20,
+        20,
+        20
+      ]
+    },
+    {
+      "id": "END_JOB02_1",
+      "careerId": "JOB02",
+      "route": "취업",
+      "variant": 0,
+      "title": "유명 브랜드 디자이너",
+      "description": "디자이너로서 전문성과 도전의 기록을 쌓아 자신의 영역을 넓혔습니다.",
+      "minStats": [
+        35,
+        0,
+        0,
+        0,
+        0
+      ],
+      "maxStats": [
+        100,
+        100,
+        100,
+        100,
+        100
+      ],
+      "requiredTag": "expansion",
+      "minTagCount": 2,
+      "requiresRecovery": false,
+      "priority": 20,
+      "fixtureStats": [
+        40,
+        30,
+        10,
+        10,
+        10
+      ]
+    },
+    {
+      "id": "END_JOB02_2",
+      "careerId": "JOB02",
+      "route": "취업",
+      "variant": 1,
+      "title": "행복을 찾은 프리랜서",
+      "description": "디자이너로서 주변 사람들과의 신뢰와 일상의 가치를 선택했습니다.",
+      "minStats": [
+        0,
+        0,
+        0,
+        20,
+        30
+      ],
+      "maxStats": [
+        100,
+        100,
+        100,
+        100,
+        100
+      ],
+      "requiredTag": "relations",
+      "minTagCount": 1,
+      "requiresRecovery": false,
+      "priority": 30,
+      "fixtureStats": [
+        15,
+        15,
+        20,
+        20,
+        30
+      ]
+    },
+    {
+      "id": "END_JOB02_3",
+      "careerId": "JOB02",
+      "route": "취업",
+      "variant": 2,
+      "title": "새로운 분야에 도전한 디자이너",
+      "description": "디자이너로서 갈등과 변화를 겪으며 자신의 삶을 다시 정리했습니다.",
+      "minStats": [
+        0,
+        0,
+        10,
+        0,
+        0
+      ],
+      "maxStats": [
+        100,
+        100,
+        100,
+        100,
+        100
+      ],
+      "requiredTag": "retry",
+      "minTagCount": 1,
+      "requiresRecovery": true,
+      "priority": 40,
+      "fixtureStats": [
+        20,
+        20,
+        20,
+        20,
+        20
+      ]
+    },
+    {
+      "id": "END_JOB03_1",
+      "careerId": "JOB03",
+      "route": "취업",
+      "variant": 0,
+      "title": "고소득 금융 전문가",
+      "description": "금융 분석가로서 전문성과 도전의 기록을 쌓아 자신의 영역을 넓혔습니다.",
+      "minStats": [
+        35,
+        0,
+        0,
+        0,
+        0
+      ],
+      "maxStats": [
+        100,
+        100,
+        100,
+        100,
+        100
+      ],
+      "requiredTag": "expansion",
+      "minTagCount": 2,
+      "requiresRecovery": false,
+      "priority": 20,
+      "fixtureStats": [
+        40,
+        30,
+        10,
+        10,
+        10
+      ]
+    },
+    {
+      "id": "END_JOB03_2",
+      "careerId": "JOB03",
+      "route": "취업",
+      "variant": 1,
+      "title": "안정적인 금융 전문가",
+      "description": "금융 분석가로서 주변 사람들과의 신뢰와 일상의 가치를 선택했습니다.",
+      "minStats": [
+        0,
+        0,
+        0,
+        20,
+        30
+      ],
+      "maxStats": [
+        100,
+        100,
+        100,
+        100,
+        100
+      ],
+      "requiredTag": "relations",
+      "minTagCount": 1,
+      "requiresRecovery": false,
+      "priority": 30,
+      "fixtureStats": [
+        15,
+        15,
+        20,
+        20,
+        30
+      ]
+    },
+    {
+      "id": "END_JOB03_3",
+      "careerId": "JOB03",
+      "route": "취업",
+      "variant": 2,
+      "title": "인간관계를 희생한 금융 전문가",
+      "description": "금융 분석가로서 갈등과 변화를 겪으며 자신의 삶을 다시 정리했습니다.",
+      "minStats": [
+        35,
+        0,
+        0,
+        0,
+        0
+      ],
+      "maxStats": [
+        100,
+        100,
+        100,
+        100,
+        10
+      ],
+      "requiredTag": "isolation",
+      "minTagCount": 1,
+      "requiresRecovery": false,
+      "priority": 40,
+      "fixtureStats": [
+        45,
+        30,
+        10,
+        10,
+        5
+      ]
+    },
+    {
+      "id": "END_JOB04_1",
+      "careerId": "JOB04",
+      "route": "취업",
+      "variant": 0,
+      "title": "조직의 핵심 관리자",
+      "description": "공공기관 직원로서 전문성과 도전의 기록을 쌓아 자신의 영역을 넓혔습니다.",
+      "minStats": [
+        35,
+        0,
+        0,
+        0,
+        0
+      ],
+      "maxStats": [
+        100,
+        100,
+        100,
+        100,
+        100
+      ],
+      "requiredTag": "expansion",
+      "minTagCount": 2,
+      "requiresRecovery": false,
+      "priority": 20,
+      "fixtureStats": [
+        40,
+        30,
+        10,
+        10,
+        10
+      ]
+    },
+    {
+      "id": "END_JOB04_2",
+      "careerId": "JOB04",
+      "route": "취업",
+      "variant": 1,
+      "title": "가족과 시간을 지킨 직장인",
+      "description": "공공기관 직원로서 주변 사람들과의 신뢰와 일상의 가치를 선택했습니다.",
+      "minStats": [
+        0,
+        0,
+        0,
+        20,
+        30
+      ],
+      "maxStats": [
+        100,
+        100,
+        100,
+        100,
+        100
+      ],
+      "requiredTag": "relations",
+      "minTagCount": 1,
+      "requiresRecovery": false,
+      "priority": 30,
+      "fixtureStats": [
+        15,
+        15,
+        20,
+        20,
+        30
+      ]
+    },
+    {
+      "id": "END_JOB04_3",
+      "careerId": "JOB04",
+      "route": "취업",
+      "variant": 2,
+      "title": "새로운 진로를 찾은 직장인",
+      "description": "공공기관 직원로서 갈등과 변화를 겪으며 자신의 삶을 다시 정리했습니다.",
+      "minStats": [
+        0,
+        0,
+        10,
+        0,
+        0
+      ],
+      "maxStats": [
+        100,
+        100,
+        100,
+        100,
+        100
+      ],
+      "requiredTag": "retry",
+      "minTagCount": 1,
+      "requiresRecovery": true,
+      "priority": 40,
+      "fixtureStats": [
+        20,
+        20,
+        20,
+        20,
+        20
+      ]
+    },
+    {
+      "id": "END_JOB05_1",
+      "careerId": "JOB05",
+      "route": "창업",
+      "variant": 0,
+      "title": "여러 매장을 운영하는 카페 사장",
+      "description": "카페 사장로서 전문성과 도전의 기록을 쌓아 자신의 영역을 넓혔습니다.",
+      "minStats": [
+        35,
+        0,
+        0,
+        0,
+        0
+      ],
+      "maxStats": [
+        100,
+        100,
+        100,
+        100,
+        100
+      ],
+      "requiredTag": "expansion",
+      "minTagCount": 2,
+      "requiresRecovery": false,
+      "priority": 20,
+      "fixtureStats": [
+        40,
+        30,
+        10,
+        10,
+        10
+      ]
+    },
+    {
+      "id": "END_JOB05_2",
+      "careerId": "JOB05",
+      "route": "창업",
+      "variant": 1,
+      "title": "단골이 가득한 작은 카페 사장",
+      "description": "카페 사장로서 주변 사람들과의 신뢰와 일상의 가치를 선택했습니다.",
+      "minStats": [
+        0,
+        0,
+        0,
+        20,
+        30
+      ],
+      "maxStats": [
+        100,
+        100,
+        100,
+        100,
+        100
+      ],
+      "requiredTag": "relations",
+      "minTagCount": 1,
+      "requiresRecovery": false,
+      "priority": 30,
+      "fixtureStats": [
+        15,
+        15,
+        20,
+        20,
+        30
+      ]
+    },
+    {
+      "id": "END_JOB05_3",
+      "careerId": "JOB05",
+      "route": "창업",
+      "variant": 2,
+      "title": "폐업 위기를 극복한 카페 사장",
+      "description": "카페 사장로서 갈등과 변화를 겪으며 자신의 삶을 다시 정리했습니다.",
+      "minStats": [
+        0,
+        0,
+        10,
+        0,
+        0
+      ],
+      "maxStats": [
+        100,
+        100,
+        100,
+        100,
+        100
+      ],
+      "requiredTag": "retry",
+      "minTagCount": 1,
+      "requiresRecovery": true,
+      "priority": 40,
+      "fixtureStats": [
+        20,
+        20,
+        20,
+        20,
+        20
+      ]
+    },
+    {
+      "id": "END_JOB06_1",
+      "careerId": "JOB06",
+      "route": "창업",
+      "variant": 0,
+      "title": "유명 식당 대표",
+      "description": "식당 사장로서 전문성과 도전의 기록을 쌓아 자신의 영역을 넓혔습니다.",
+      "minStats": [
+        35,
+        0,
+        0,
+        0,
+        0
+      ],
+      "maxStats": [
+        100,
+        100,
+        100,
+        100,
+        100
+      ],
+      "requiredTag": "expansion",
+      "minTagCount": 2,
+      "requiresRecovery": false,
+      "priority": 20,
+      "fixtureStats": [
+        40,
+        30,
+        10,
+        10,
+        10
+      ]
+    },
+    {
+      "id": "END_JOB06_2",
+      "careerId": "JOB06",
+      "route": "창업",
+      "variant": 1,
+      "title": "동네에서 사랑받는 식당 사장",
+      "description": "식당 사장로서 주변 사람들과의 신뢰와 일상의 가치를 선택했습니다.",
+      "minStats": [
+        0,
+        0,
+        0,
+        20,
+        30
+      ],
+      "maxStats": [
+        100,
+        100,
+        100,
+        100,
+        100
+      ],
+      "requiredTag": "relations",
+      "minTagCount": 1,
+      "requiresRecovery": false,
+      "priority": 30,
+      "fixtureStats": [
+        15,
+        15,
+        20,
+        20,
+        30
+      ]
+    },
+    {
+      "id": "END_JOB06_3",
+      "careerId": "JOB06",
+      "route": "창업",
+      "variant": 2,
+      "title": "실패 후 다시 가게를 연 사장",
+      "description": "식당 사장로서 갈등과 변화를 겪으며 자신의 삶을 다시 정리했습니다.",
+      "minStats": [
+        0,
+        0,
+        10,
+        0,
+        0
+      ],
+      "maxStats": [
+        100,
+        100,
+        100,
+        100,
+        100
+      ],
+      "requiredTag": "retry",
+      "minTagCount": 1,
+      "requiresRecovery": true,
+      "priority": 40,
+      "fixtureStats": [
+        20,
+        20,
+        20,
+        20,
+        20
+      ]
+    },
+    {
+      "id": "END_JOB07_1",
+      "careerId": "JOB07",
+      "route": "창업",
+      "variant": 0,
+      "title": "인기 브랜드 대표",
+      "description": "온라인 쇼핑몰 대표로서 전문성과 도전의 기록을 쌓아 자신의 영역을 넓혔습니다.",
+      "minStats": [
+        35,
+        0,
+        0,
+        0,
+        0
+      ],
+      "maxStats": [
+        100,
+        100,
+        100,
+        100,
+        100
+      ],
+      "requiredTag": "expansion",
+      "minTagCount": 2,
+      "requiresRecovery": false,
+      "priority": 20,
+      "fixtureStats": [
+        40,
+        30,
+        10,
+        10,
+        10
+      ]
+    },
+    {
+      "id": "END_JOB07_2",
+      "careerId": "JOB07",
+      "route": "창업",
+      "variant": 1,
+      "title": "소규모 쇼핑몰 운영자",
+      "description": "온라인 쇼핑몰 대표로서 주변 사람들과의 신뢰와 일상의 가치를 선택했습니다.",
+      "minStats": [
+        0,
+        0,
+        0,
+        20,
+        30
+      ],
+      "maxStats": [
+        100,
+        100,
+        100,
+        100,
+        100
+      ],
+      "requiredTag": "relations",
+      "minTagCount": 1,
+      "requiresRecovery": false,
+      "priority": 30,
+      "fixtureStats": [
+        15,
+        15,
+        20,
+        20,
+        30
+      ]
+    },
+    {
+      "id": "END_JOB07_3",
+      "careerId": "JOB07",
+      "route": "창업",
+      "variant": 2,
+      "title": "사업 위기를 극복한 대표",
+      "description": "온라인 쇼핑몰 대표로서 갈등과 변화를 겪으며 자신의 삶을 다시 정리했습니다.",
+      "minStats": [
+        0,
+        0,
+        10,
+        0,
+        0
+      ],
+      "maxStats": [
+        100,
+        100,
+        100,
+        100,
+        100
+      ],
+      "requiredTag": "retry",
+      "minTagCount": 1,
+      "requiresRecovery": true,
+      "priority": 40,
+      "fixtureStats": [
+        20,
+        20,
+        20,
+        20,
+        20
+      ]
+    },
+    {
+      "id": "END_JOB08_1",
+      "careerId": "JOB08",
+      "route": "창업",
+      "variant": 0,
+      "title": "성공했지만 외로운 CEO",
+      "description": "IT 스타트업 CEO로서 전문성과 도전의 기록을 쌓아 자신의 영역을 넓혔습니다.",
+      "minStats": [
+        35,
+        0,
+        0,
+        0,
+        0
+      ],
+      "maxStats": [
+        100,
+        100,
+        100,
+        100,
+        15
+      ],
+      "requiredTag": "expansion",
+      "minTagCount": 1,
+      "requiresRecovery": false,
+      "priority": 20,
+      "fixtureStats": [
+        40,
+        30,
+        10,
+        10,
+        10
+      ]
+    },
+    {
+      "id": "END_JOB08_2",
+      "careerId": "JOB08",
+      "route": "창업",
+      "variant": 1,
+      "title": "직원과 함께 성장한 CEO",
+      "description": "IT 스타트업 CEO로서 주변 사람들과의 신뢰와 일상의 가치를 선택했습니다.",
+      "minStats": [
+        30,
+        0,
+        0,
+        0,
+        25
+      ],
+      "maxStats": [
+        100,
+        100,
+        100,
+        100,
+        100
+      ],
+      "requiredTag": "relations",
+      "minTagCount": 1,
+      "requiresRecovery": false,
+      "priority": 30,
+      "fixtureStats": [
+        35,
+        15,
+        15,
+        10,
+        25
+      ]
+    },
+    {
+      "id": "END_JOB08_3",
+      "careerId": "JOB08",
+      "route": "창업",
+      "variant": 2,
+      "title": "실패 후 재창업한 CEO",
+      "description": "IT 스타트업 CEO로서 갈등과 변화를 겪으며 자신의 삶을 다시 정리했습니다.",
+      "minStats": [
+        0,
+        0,
+        10,
+        0,
+        0
+      ],
+      "maxStats": [
+        100,
+        100,
+        100,
+        100,
+        100
+      ],
+      "requiredTag": "retry",
+      "minTagCount": 1,
+      "requiresRecovery": true,
+      "priority": 40,
+      "fixtureStats": [
+        20,
+        20,
+        20,
+        20,
+        20
+      ]
+    },
+    {
+      "id": "END_JOB09_1",
+      "careerId": "JOB09",
+      "route": "진학",
+      "variant": 0,
+      "title": "세계적으로 인정받은 AI 연구원",
+      "description": "AI 연구원로서 전문성과 도전의 기록을 쌓아 자신의 영역을 넓혔습니다.",
+      "minStats": [
+        0,
+        35,
+        0,
+        0,
+        0
+      ],
+      "maxStats": [
+        100,
+        100,
+        100,
+        100,
+        100
+      ],
+      "requiredTag": "expansion",
+      "minTagCount": 2,
+      "requiresRecovery": false,
+      "priority": 20,
+      "fixtureStats": [
+        10,
+        40,
+        20,
+        20,
+        10
+      ]
+    },
+    {
+      "id": "END_JOB09_2",
+      "careerId": "JOB09",
+      "route": "진학",
+      "variant": 1,
+      "title": "동료들과 협력하는 AI 연구원",
+      "description": "AI 연구원로서 주변 사람들과의 신뢰와 일상의 가치를 선택했습니다.",
+      "minStats": [
+        0,
+        0,
+        0,
+        20,
+        30
+      ],
+      "maxStats": [
+        100,
+        100,
+        100,
+        100,
+        100
+      ],
+      "requiredTag": "relations",
+      "minTagCount": 1,
+      "requiresRecovery": false,
+      "priority": 30,
+      "fixtureStats": [
+        15,
+        15,
+        20,
+        20,
+        30
+      ]
+    },
+    {
+      "id": "END_JOB09_3",
+      "careerId": "JOB09",
+      "route": "진학",
+      "variant": 2,
+      "title": "연구 방향을 새로 찾은 AI 연구원",
+      "description": "AI 연구원로서 갈등과 변화를 겪으며 자신의 삶을 다시 정리했습니다.",
+      "minStats": [
+        0,
+        0,
+        10,
+        0,
+        0
+      ],
+      "maxStats": [
+        100,
+        100,
+        100,
+        100,
+        100
+      ],
+      "requiredTag": "retry",
+      "minTagCount": 1,
+      "requiresRecovery": true,
+      "priority": 40,
+      "fixtureStats": [
+        20,
+        20,
+        20,
+        20,
+        20
+      ]
+    },
+    {
+      "id": "END_JOB10_1",
+      "careerId": "JOB10",
+      "route": "진학",
+      "variant": 0,
+      "title": "중요한 연구 성과를 낸 연구원",
+      "description": "생명과학 연구원로서 전문성과 도전의 기록을 쌓아 자신의 영역을 넓혔습니다.",
+      "minStats": [
+        0,
+        35,
+        0,
+        0,
+        0
+      ],
+      "maxStats": [
+        100,
+        100,
+        100,
+        100,
+        100
+      ],
+      "requiredTag": "expansion",
+      "minTagCount": 2,
+      "requiresRecovery": false,
+      "priority": 20,
+      "fixtureStats": [
+        10,
+        40,
+        20,
+        20,
+        10
+      ]
+    },
+    {
+      "id": "END_JOB10_2",
+      "careerId": "JOB10",
+      "route": "진학",
+      "variant": 1,
+      "title": "삶의 균형을 찾은 연구원",
+      "description": "생명과학 연구원로서 주변 사람들과의 신뢰와 일상의 가치를 선택했습니다.",
+      "minStats": [
+        0,
+        0,
+        0,
+        20,
+        30
+      ],
+      "maxStats": [
+        100,
+        100,
+        100,
+        100,
+        100
+      ],
+      "requiredTag": "relations",
+      "minTagCount": 1,
+      "requiresRecovery": false,
+      "priority": 30,
+      "fixtureStats": [
+        15,
+        15,
+        20,
+        20,
+        30
+      ]
+    },
+    {
+      "id": "END_JOB10_3",
+      "careerId": "JOB10",
+      "route": "진학",
+      "variant": 2,
+      "title": "실패를 극복한 연구원",
+      "description": "생명과학 연구원로서 갈등과 변화를 겪으며 자신의 삶을 다시 정리했습니다.",
+      "minStats": [
+        0,
+        0,
+        10,
+        0,
+        0
+      ],
+      "maxStats": [
+        100,
+        100,
+        100,
+        100,
+        100
+      ],
+      "requiredTag": "retry",
+      "minTagCount": 1,
+      "requiresRecovery": true,
+      "priority": 40,
+      "fixtureStats": [
+        20,
+        20,
+        20,
+        20,
+        20
+      ]
+    },
+    {
+      "id": "END_JOB11_1",
+      "careerId": "JOB11",
+      "route": "진학",
+      "variant": 0,
+      "title": "저명한 대학교수",
+      "description": "대학교수로서 전문성과 도전의 기록을 쌓아 자신의 영역을 넓혔습니다.",
+      "minStats": [
+        0,
+        35,
+        0,
+        0,
+        0
+      ],
+      "maxStats": [
+        100,
+        100,
+        100,
+        100,
+        100
+      ],
+      "requiredTag": "expansion",
+      "minTagCount": 2,
+      "requiresRecovery": false,
+      "priority": 20,
+      "fixtureStats": [
+        10,
+        40,
+        20,
+        20,
+        10
+      ]
+    },
+    {
+      "id": "END_JOB11_2",
+      "careerId": "JOB11",
+      "route": "진학",
+      "variant": 1,
+      "title": "학생들에게 존경받는 교수",
+      "description": "대학교수로서 주변 사람들과의 신뢰와 일상의 가치를 선택했습니다.",
+      "minStats": [
+        0,
+        0,
+        0,
+        20,
+        30
+      ],
+      "maxStats": [
+        100,
+        100,
+        100,
+        100,
+        100
+      ],
+      "requiredTag": "relations",
+      "minTagCount": 1,
+      "requiresRecovery": false,
+      "priority": 30,
+      "fixtureStats": [
+        15,
+        15,
+        20,
+        20,
+        30
+      ]
+    },
+    {
+      "id": "END_JOB11_3",
+      "careerId": "JOB11",
+      "route": "진학",
+      "variant": 2,
+      "title": "연구에 몰두하며 고립된 교수",
+      "description": "대학교수로서 갈등과 변화를 겪으며 자신의 삶을 다시 정리했습니다.",
+      "minStats": [
+        0,
+        35,
+        0,
+        0,
+        0
+      ],
+      "maxStats": [
+        100,
+        100,
+        100,
+        100,
+        10
+      ],
+      "requiredTag": "isolation",
+      "minTagCount": 1,
+      "requiresRecovery": false,
+      "priority": 40,
+      "fixtureStats": [
+        10,
+        50,
+        20,
+        15,
+        5
+      ]
+    },
+    {
+      "id": "END_JOB12_1",
+      "careerId": "JOB12",
+      "route": "진학",
+      "variant": 0,
+      "title": "기술 개발 책임자",
+      "description": "기업 R&D 연구원로서 전문성과 도전의 기록을 쌓아 자신의 영역을 넓혔습니다.",
+      "minStats": [
+        0,
+        35,
+        0,
+        0,
+        0
+      ],
+      "maxStats": [
+        100,
+        100,
+        100,
+        100,
+        100
+      ],
+      "requiredTag": "expansion",
+      "minTagCount": 2,
+      "requiresRecovery": false,
+      "priority": 20,
+      "fixtureStats": [
+        10,
+        40,
+        20,
+        20,
+        10
+      ]
+    },
+    {
+      "id": "END_JOB12_2",
+      "careerId": "JOB12",
+      "route": "진학",
+      "variant": 1,
+      "title": "안정적인 기업 연구원",
+      "description": "기업 R&D 연구원로서 주변 사람들과의 신뢰와 일상의 가치를 선택했습니다.",
+      "minStats": [
+        0,
+        0,
+        0,
+        20,
+        30
+      ],
+      "maxStats": [
+        100,
+        100,
+        100,
+        100,
+        100
+      ],
+      "requiredTag": "relations",
+      "minTagCount": 1,
+      "requiresRecovery": false,
+      "priority": 30,
+      "fixtureStats": [
+        15,
+        15,
+        20,
+        20,
+        30
+      ]
+    },
+    {
+      "id": "END_JOB12_3",
+      "careerId": "JOB12",
+      "route": "진학",
+      "variant": 2,
+      "title": "새로운 연구 분야에 도전한 연구원",
+      "description": "기업 R&D 연구원로서 갈등과 변화를 겪으며 자신의 삶을 다시 정리했습니다.",
+      "minStats": [
+        0,
+        0,
+        10,
+        0,
+        0
+      ],
+      "maxStats": [
+        100,
+        100,
+        100,
+        100,
+        100
+      ],
+      "requiredTag": "retry",
+      "minTagCount": 1,
+      "requiresRecovery": true,
+      "priority": 40,
+      "fixtureStats": [
+        20,
+        20,
+        20,
+        20,
+        20
+      ]
+    }
+  ]
+}

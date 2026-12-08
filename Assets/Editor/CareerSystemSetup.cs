@@ -1,0 +1,29 @@
+using System;
+using System.Linq;
+using UnityEngine;
+using IFLife;
+public static class CareerSystemSetup {
+ static void Check(bool ok,string label){if(!ok)throw new Exception("CAREER TEST: "+label);}
+ static LifeGame New(){var g=new LifeGame(JsonUtility.FromJson<Content>(Resources.Load<TextAsset>("Cards/events").text));g.Add("A",0,0);g.Add("B",1,1);return g;}
+ public static void Tests(){
+  var model=New();Check(model.careers.careers.Length==12&&model.AllEndings.Length==36,"12 careers / 36 endings");Check(model.AllEndings.Select(e=>e.id).Distinct().Count()==36,"unique IDs");Check(LifeGame.Growth(model.Current)==50&&model.Current.stats.All(v=>v==10),"initial 50/100");
+  var random=new System.Random(42);for(int n=0;n<1000;n++){LifeGame.Apply(model.Current,Enumerable.Range(0,5).Select(i=>random.Next(-20,21)).ToArray());Check(model.Current.stats.All(v=>v>=0)&&LifeGame.Growth(model.Current)<=100,"total cap and lower bound");}
+  foreach(var job in model.careers.careers){foreach(int stage in new[]{2,3,4}){model.s.stage=stage;model.Current.careerId=job.id;model.Current.route=job.route;Check(model.content.Get(model.Major(model.Current)).title.Contains(job.name),"career event");}}
+  foreach(var ending in model.AllEndings){var g=New();var p=g.Current;p.careerId=ending.careerId;p.route=g.CareerOf(p).route;p.stats=(int[])ending.fixtureStats.Clone();p.history.Clear();
+   if(ending.requiresRecovery)p.history.Add(new History{title="위기",tags=new[]{"crisis"}});
+   for(int i=0;i<ending.minTagCount;i++)p.history.Add(new History{title="주요 선택",tags=new[]{ending.requiredTag}});
+   Check(g.EndingMatches(p,ending),"reachable conditions "+ending.id);p.finalReview=true;Check(g.GetEnding(p).id==ending.id,"deterministic ending "+ending.id);Check(g.GetEnding(p).careerId==p.careerId,"career isolation");
+   var snapshot=JsonUtility.FromJson<Session>(JsonUtility.ToJson(g.s));Check(snapshot.players[0].careerId==p.careerId&&LifeGame.Growth(snapshot.players[0])==100&&snapshot.players[0].history.Count==p.history.Count,"snapshot career/stats/records");
+  }
+  var locked=New();locked.Current.stats=new[]{20,20,20,20,20};locked.Current.careerId="JOB01";Check(!LifeGame.EndingUnlocked(locked.Current)&&locked.GetEnding(locked.Current).id==null,"100 alone does not unlock");
+  for(int players=2;players<=4;players+=2)for(int jobIndex=0;jobIndex<12;jobIndex++){
+   var g=New();while(g.s.players.Count<players)g.Add("P"+g.s.players.Count,g.s.players.Count,2);foreach(var p in g.s.players)p.ready=true;g.Start();int limit=0;
+   while(g.s.phase!="ending"&&limit++<2000){Check(g.s.players.All(p=>LifeGame.Growth(p)<=100&&p.stats.All(v=>v>=0)),"full game bounds");
+    switch(g.s.phase){case "roll":g.Roll(2,3);break;case "career":Check(g.SelectCareer(jobIndex%4),"job selection");break;case "choice":var c=g.content.Get(g.s.card);g.Choose(c.id=="B02"?jobIndex/4:c.defaultChoice);break;case "result":g.DismissItemCard();if(g.pendingItem>=0)g.ResolveReward(-1);g.Next();break;case "social":for(int i=0;i<players;i++)g.Vote(i,1);g.ResolveSocial();break;case "reward":g.ResolveReward(-1);break;case "roulette":g.SpinTurning();break;case "roulette-result":g.NextTurning();break;case "growth":g.Grow(g.CareerOf(g.Current).relatedStats[0]);break;case "review":Check(g.CompleteReview(),"final review");break;default:throw new Exception("Stuck phase "+g.s.phase);}
+   }
+   Check(g.s.phase=="ending"&&g.s.stage==5&&g.s.turningDone,"six stages / roulette / no stuck game");foreach(var p in g.s.players){Check(LifeGame.Growth(p)==100&&p.finalReview&&!string.IsNullOrEmpty(p.finalEndingId),"completed 100 + final ID");Check(g.GetEnding(p).careerId==p.careerId,"own career ending");Check(p.history.Count(h=>h.card!=null&&(h.card.StartsWith("G1")||h.card.StartsWith("G2")||h.card.StartsWith("B")||h.card.StartsWith("J_")))==12,"12 core events maintained");Check(p.activities.Count==0,"social decline preserved");}
+  }
+  var legacy=New();var old=JsonUtility.FromJson<Player>("{\"name\":\"old\",\"route\":\"취업\",\"a\":2,\"b\":1,\"stats\":[50,50,50,50,50]}");Check(old.systemVersion==0&&legacy.GetEnding(old).title=="전문성을 쌓은 삶"&&old.stats.Sum()==250,"legacy record unchanged");
+  Debug.Log("IF LIFE CAREER SYSTEM CHECKS PASSED: 12 jobs, 36 reachable ending conditions, 24 full 2/4-player games, cap, unlock gate, snapshots, legacy saves");
+ }
+}

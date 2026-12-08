@@ -8,7 +8,7 @@ using UnityEngine;
 namespace IFLife {
 // Board 기능의 게임 규칙
 public partial class LifeGame {
-    void BeginTurn() { s.serial++;s.itemUsed=false;s.discount=false;s.remaining=20;s.result="";if(s.round==0){s.phase="roll";s.card="";} else {Current.position=Ends[s.stage];Open(Major(Current));} }
+    void BeginTurn() { s.serial++;s.itemUsed=false;s.discount=false;s.remaining=20;s.result="";if(s.round==0){s.phase=s.stage==2&&string.IsNullOrEmpty(Current.careerId)?"career":"roll";s.card="";} else {Current.position=Ends[s.stage];Open(Major(Current));} }
 
     public void Roll(int first=0,int second=0) {
         if(s.phase!="roll"&&s.phase!="rolling")return;
@@ -26,6 +26,7 @@ public partial class LifeGame {
     }
 
     void AdvanceStage(){
+        if(s.stage==2&&!s.turningDone){s.turn=0;s.phase="roulette";s.remaining=20;s.serial++;return;}
         if(s.stage==1||s.stage==3){s.rewardPlayers=Enumerable.Range(0,s.players.Count).ToList();NextStageReward();return;}FinishStage();
     }
 
@@ -35,7 +36,7 @@ public partial class LifeGame {
     }
 
     void FinishStage(){
-        s.stage++;if(s.stage==6){s.stage=5;s.phase="ending";s.running=false;return;}s.round=0;s.turn=0;foreach(var p in s.players)p.position=Starts[s.stage];BeginTurn();
+        s.stage++;if(s.stage==6){s.stage=5;s.turn=0;OpenCompletion();return;}s.round=0;s.turn=0;foreach(var p in s.players)p.position=Starts[s.stage];BeginTurn();
     }
 }
 }

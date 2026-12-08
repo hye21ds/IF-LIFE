@@ -49,8 +49,8 @@ public partial class IFLifeApp {
         int count=game.s.players.Count;float width=1114f/count;
         for(int i=0;i<count;i++){
             var p=game.s.players[i];float x=16+i*width;bool active=i==game.s.turn;Frame(new Rect(x,740,width-10,142),false,active);
-            Medallion(x+49,784,30,p.avatar);OneLine(new Rect(x+105,752,width-201,30),p.name+"  ·  "+(p.route==""?"진로 미정":p.route),21,cream,true);
-            OneLine(new Rect(x+105,786,width-125,24),"인생 목표  "+LifeGame.Goals[p.goal],14,cream);
+            Medallion(x+49,784,30,p.avatar);OneLine(new Rect(x+105,752,width-201,30),p.name+"  ·  "+(game.CareerOf(p)?.name??(p.route==""?"진로 미정":p.route)),21,cream,true);
+            OneLine(new Rect(x+105,786,width-125,24),"성장 "+LifeGame.Growth(p)+"/100 · "+LifeGame.Goals[p.goal],14,cream);
             if(Button(new Rect(x+width-88,754,66,33),"보기"))inspectedPlayer=i;
             Fill(new Rect(x+16,817,width-43,1),gold);
             float step=(width-33)/5;for(int j=0;j<5;j++){float sx=x+13+j*step;EventIcon(14+j,new Rect(count>2?sx+(step-21)/2:sx+6,828,21,21));if(count<=2)OneLine(new Rect(sx+29,826,step-32,25),LifeGame.StatNames[j],14,cream,true,TextAnchor.MiddleCenter);OneLine(new Rect(sx,852,step-3,24),p.stats[j].ToString(),18,cream,true,TextAnchor.MiddleCenter);if(j>0)Fill(new Rect(sx,830,1,40),gold*.6f);}

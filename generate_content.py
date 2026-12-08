@@ -56,6 +56,9 @@ from board_content import TILE_CARDS
 cards.extend(TILE_CARDS)
 from negative_content import NEGATIVE_CARDS
 cards.extend(NEGATIVE_CARDS)
+from career_content import JOB_CARDS, write_catalog
+cards.extend(JOB_CARDS)
+write_catalog(root)
 (root/'Assets/Resources/Cards/events.json').write_text(json.dumps(dict(cards=cards,endings=endings),ensure_ascii=False,indent=2),encoding='utf-8')
-assert len(cards)==68 and sum(len(c['choices']) for c in cards)==132
-print('68 cards / 132 choices / 6 endings generated')
+assert len(cards)==104 and sum(len(c['choices']) for c in cards)==240
+print('104 cards / 12 careers / 36 new endings / 6 legacy endings generated')
