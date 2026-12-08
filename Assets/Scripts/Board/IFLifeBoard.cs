@@ -10,13 +10,26 @@ namespace IFLife {
 public partial class IFLifeApp {
 
 
-    Vector2 BoardPoint(int position){
+    // Crop decorative margins, not playable tiles. Rendering and pawns share this transform.
+    public static readonly Rect BoardCrop=new Rect(20,50,1410,865);
+    public static Vector2 BoardScreenPoint(int position,Rect target){
         Vector2 p=BoardLayout.Centres[BoardLayout.Index(position)];
-        return new Vector2(19+p.x*1104,145+p.y*562);
+        return new Vector2(target.x+(p.x*1450-BoardCrop.x)/BoardCrop.width*target.width,target.y+(p.y*1088-BoardCrop.y)/BoardCrop.height*target.height);
+    }
+    Vector2 BoardPoint(int position){return BoardScreenPoint(position,new Rect(19,145,1104,562));}
+    void ExpandedBoard(){
+        Fill(new Rect(0,0,1600,900),navy);
+        var area=new Rect(12,16,1576,868);Crop(area,boardArt,BoardCrop);
+        for(int i=0;i<game.s.players.Count;i++){
+            var p=game.s.players[i];int slot=game.s.players.Take(i).Count(q=>q.position==p.position);
+            DrawBoardCharacter(p,i,BoardScreenPoint(p.position,area)+new Vector2(slot*40,0),false);
+        }
+        Frame(new Rect(26,28,420,44));OneLine(new Rect(38,34,395,32),"확대 보드 · 32칸 · "+game.Current.name+"의 차례",19,cream,true);
+        if(Button(new Rect(1330,28,240,48),"게임으로 돌아가기"))boardOnly=false;
     }
 
     void CityBoard(){
-        Frame(new Rect(12,138,1118,576));Image(new Rect(19,145,1104,562),boardArt);
+        Frame(new Rect(12,138,1118,576));Crop(new Rect(19,145,1104,562),boardArt,BoardCrop);
         for(int i=0;i<game.s.players.Count;i++){
             var p=game.s.players[i];int count=game.s.players.Count(q=>q.position==p.position),slot=game.s.players.Take(i).Count(q=>q.position==p.position);
             Vector2 offset=count>1?new Vector2((slot%2==0?-28:28),slot/2*38-7):Vector2.zero;
@@ -26,7 +39,7 @@ public partial class IFLifeApp {
             DrawBoardCharacter(p,i,displayedPositions[i],count>1);
         }
         Frame(new Rect(31,151,296,42));OneLine(new Rect(43,157,272,30),"32칸 도시 보드 · "+(game.s.round+1)+" / 2 라운드",14,cream,true,TextAnchor.MiddleCenter);
-        if(EventAction(new Rect(914,657,198,42),"보드 자세히 보기",19))boardOnly=true;
+        if(EventAction(new Rect(914,657,198,42),"보드 크게 보기",19))boardOnly=true;
     }
 
     void Dice(Rect r,int value){
