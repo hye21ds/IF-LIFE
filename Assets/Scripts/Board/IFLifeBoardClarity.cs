@@ -5,7 +5,7 @@ public partial class IFLifeApp {
     bool crispBoardLabels=true;
     Texture2D[] crispBoardIcons=new Texture2D[22];
     // Independent, high-resolution line pictograms. They do not sample enlarged bitmap icons.
-    static readonly int[] boardIconKinds={0,1,2,3,4,5,6,7,8,7,9,8,10,11,7,7,7,12,13,14,15,16,17,18,2,18,8,13,19,20,2,11};
+    static readonly int[] boardIconKinds={0,1,2,3,4,5,6,7,8,7,9,8,10,11,7,7,7,12,13,14,18,16,17,15,2,18,8,13,19,20,2,11};
     public static string CrispTileName(int index){string name=BoardLayout.Names[BoardLayout.Index(index)];if(index==0)return "대학생활\nSTART";int space=name.LastIndexOf(' ');if(space>0)return name.Substring(0,space)+"\n"+name.Substring(space+1);return name.Length>3?name.Substring(0,name.Length/2)+"\n"+name.Substring(name.Length/2):name;}
     void DrawCrispBoardLabels(Rect target){
         if(!crispBoardLabels)return;float scale=target.width/BoardCrop.width;
