@@ -11,15 +11,16 @@ public partial class IFLifeApp {
 
 
     // Crop decorative margins, not playable tiles. Rendering and pawns share this transform.
-    public static readonly Rect BoardCrop=new Rect(20,50,1410,865);
+    public static readonly Rect BoardCrop=new Rect(10,70,1415,835);
     public static Vector2 BoardScreenPoint(int position,Rect target){
         Vector2 p=BoardLayout.Centres[BoardLayout.Index(position)];
-        return new Vector2(target.x+(p.x*1450-BoardCrop.x)/BoardCrop.width*target.width,target.y+(p.y*1088-BoardCrop.y)/BoardCrop.height*target.height);
+        return new Vector2(target.x+(p.x*BoardLayout.SourceWidth-BoardCrop.x)/BoardCrop.width*target.width,target.y+(p.y*BoardLayout.SourceHeight-BoardCrop.y)/BoardCrop.height*target.height);
     }
+    void BoardArtCrop(Rect target){if(boardArt!=null)GUI.DrawTextureWithTexCoords(target,boardArt,new Rect(BoardCrop.x/BoardLayout.SourceWidth,1-(BoardCrop.y+BoardCrop.height)/BoardLayout.SourceHeight,BoardCrop.width/BoardLayout.SourceWidth,BoardCrop.height/BoardLayout.SourceHeight));}
     Vector2 BoardPoint(int position){return BoardScreenPoint(position,new Rect(19,145,1104,562));}
     void ExpandedBoard(){
         Fill(new Rect(0,0,1600,900),navy);
-        var area=new Rect(12,16,1576,868);Crop(area,boardArt,BoardCrop);
+        var area=new Rect(12,16,1576,868);BoardArtCrop(area);
         for(int i=0;i<game.s.players.Count;i++){
             var p=game.s.players[i];int slot=game.s.players.Take(i).Count(q=>q.position==p.position);
             DrawBoardCharacter(p,i,BoardPawnPoint(p,i,area)+new Vector2(slot*70,0),false);
@@ -29,7 +30,7 @@ public partial class IFLifeApp {
     }
 
     void CityBoard(){
-        Frame(new Rect(12,138,1118,576));Crop(new Rect(19,145,1104,562),boardArt,BoardCrop);
+        Frame(new Rect(12,138,1118,576));BoardArtCrop(new Rect(19,145,1104,562));
         for(int i=0;i<game.s.players.Count;i++){
             var p=game.s.players[i];int count=game.s.players.Count(q=>q.position==p.position),slot=game.s.players.Take(i).Count(q=>q.position==p.position);
             Vector2 offset=count>1?new Vector2((slot%2==0?-43:43),slot/2*48-7):Vector2.zero;

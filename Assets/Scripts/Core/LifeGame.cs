@@ -6,7 +6,7 @@ using UnityEngine;
 namespace IFLife {
 public partial class LifeGame {
     public Content content; public Session s=new Session(); public System.Random rng=new System.Random();
-    public static readonly int[] Starts={0,5,9,16,23,28},Ends={4,8,15,22,27,31};
+    public static readonly int[] Starts={0,5,9,17,24,27},Ends={4,8,16,23,26,31};
     public static readonly string[] Stages={"대학생활","진로 준비","진로 첫걸음","자립과 생활","관계와 안정","은퇴 이후"};
     public static readonly string[] StatNames={"돈","지식","건강","행복","인간관계"};
     public static readonly string[] Goals={"경제적 안정","행복한 일상","균형 있는 생활"};
