@@ -8,6 +8,10 @@ Unity 6.6 (6000.6.8f1), Windows용 2D 보드게임 프로토타입입니다.
 
 [변경 파일·규칙·엔딩 조건·검증 보고서](Docs/CAREER_SYSTEM_UPGRADE.md) · [36종 실제 플레이 재현](Docs/CAREER_ENDING_REPLAYS.txt)
 
+## 승리와 단계 이동
+
+6단계와 회고를 마친 뒤 가장 먼저 성장도100에 도달한 플레이어가 승리합니다. 동시 도달은 공동 승리가 가능하며, 나머지도 직업 엔딩을 보고 새 인생에 다시 도전할 수 있습니다. 1~6단계 버튼은 실제 진행을 이동합니다(멀티플레이는 방장만 조작). [상세 규칙](Docs/GROWTH_RACE_AND_STAGE_NAVIGATION.md)을 확인하세요.
+
 ## GitHub에서 처음 받았다면
 
 이 저장소를 내려받은 폴더 자체를 Unity Hub에 추가하고 `Assets/Scenes/IFLife.unity`를 열어 실행합니다. 실행 파일과 Unity 임시 폴더는 저장소에 포함하지 않습니다. 기존 PC의 실행 파일은 `Builds/Windows`에 있습니다.

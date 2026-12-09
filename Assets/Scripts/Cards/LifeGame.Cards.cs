@@ -31,11 +31,11 @@ public partial class LifeGame {
         if(s.phase!="choice")return false;var c=content.Get(s.card);if(index<0||index>=c.choices.Length)return false;var ch=c.choices[index];var p=Current;
         bool disc=s.discount&&ch.delta[0]<0;if(!Affordable(p,ch,disc))return false;
         var delta=(int[])ch.delta.Clone();if(disc){delta[0]=Math.Min(0,delta[0]+5);p.items.Remove(5);s.itemUsed=true;ShowItemCard(5,"used","이번 선택의 돈 비용 "+(delta[0]-ch.delta[0])+" 감소 · 할인권 1개 소모");}
-        var before=(int[])p.stats.Clone();Apply(p,delta);s.choiceBefore=before;s.choiceAfter=(int[])p.stats.Clone();s.choiceResultPending=true;for(int i=0;i<5;i++)delta[i]=p.stats[i]-before[i];if(!string.IsNullOrEmpty(ch.route))p.route=ch.route;if(c.id=="B01")p.vacation=ch.record;if(c.id=="B12")p.review=ch.record;
+        var before=(int[])p.stats.Clone();Apply(p,delta);s.choiceBefore=before;s.choiceAfter=(int[])p.stats.Clone();s.choiceResultPending=true;for(int i=0;i<5;i++)delta[i]=p.stats[i]-before[i];if(!string.IsNullOrEmpty(ch.route)){if(p.route!=ch.route){p.careerId="";p.finalEndingId="";p.finalReview=false;}p.route=ch.route;}if(c.id=="B01")p.vacation=ch.record;if(c.id=="B12")p.review=ch.record;
         int num=c.id.StartsWith("B")?int.Parse(c.id.Substring(1)):0;if(num>=3&&num<=11){if(index==0)p.a++;else p.b++;}
         string effect=Effect(new Choice{delta=delta,item=ch.item,route=ch.route});p.history.Add(new History{card=c.id,title=c.title,choice=ch.text,effect=effect,index=index,tags=ch.tags});p.recent=ch.text;
         Log(p.name+" · "+ch.text+"  /  "+effect);s.result=ch.text+"\n"+effect;s.phase="result";s.remaining=8;s.discount=false;
-        if(ch.item>=0)Reward(p,ch.item);return true;
+        if(ch.item>=0)Reward(p,ch.item);RecordGrowthRace(c.title);return true;
     }
 
     public bool ConfirmChoiceResult(){if(s.phase!="result"||!s.choiceResultPending)return false;s.choiceResultPending=false;if(pendingItem>=0){s.remaining=20;return true;}Next();return true;}
@@ -46,7 +46,7 @@ public partial class LifeGame {
     public bool UseItem(int index) {
         if((s.phase!="roll"&&s.phase!="choice")||s.itemUsed||index<0||index>=Current.items.Count)return false;
         int it=Current.items[index];if(it==5){if(s.phase!="choice"||!content.Get(s.card).choices.Any(c=>c.delta[0]<0))return false;s.discount=!s.discount;if(s.discount)ShowItemCard(5,"prepared","유료 선택의 돈 비용 최대 5 감소\n선택을 확정하면 카드가 소모됩니다.");return true;}
-        int stat=it==4?0:it+1,before=Current.stats[stat];var delta=new int[5];delta[stat]=10;Apply(Current,delta);ShowItemCard(it,"used",StatNames[stat]+" +"+(Current.stats[stat]-before)+" · "+before+" → "+Current.stats[stat]);Current.items.RemoveAt(index);s.itemUsed=true;s.discount=false;Log(Current.name+" · "+ItemNames[it]+" 사용");return true;
+        int stat=it==4?0:it+1,before=Current.stats[stat];var delta=new int[5];delta[stat]=10;Apply(Current,delta);ShowItemCard(it,"used",StatNames[stat]+" +"+(Current.stats[stat]-before)+" · "+before+" → "+Current.stats[stat]);Current.items.RemoveAt(index);s.itemUsed=true;s.discount=false;Log(Current.name+" · "+ItemNames[it]+" 사용");RecordGrowthRace(ItemNames[it]+" 사용");return true;
     }
 }
 }

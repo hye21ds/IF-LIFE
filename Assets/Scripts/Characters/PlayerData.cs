@@ -8,6 +8,7 @@ using UnityEngine;
 namespace IFLife {
 [Serializable] public class Player {
     public string name, vacation="",route="",reaction="",recent="",review="";
+    public int growthFinishStep,growthFinishStage,growthFinishTurn;public string growthFinishReason="";
     public int systemVersion;public string careerId="",finalEndingId="";public bool finalReview;
     public int avatar,goal,position,a,b; public int[] stats={10,10,10,10,10};
     public bool ready,connected=true; public float reactionUntil;

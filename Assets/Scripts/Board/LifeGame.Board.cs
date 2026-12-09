@@ -8,7 +8,7 @@ using UnityEngine;
 namespace IFLife {
 // Board 기능의 게임 규칙
 public partial class LifeGame {
-    void BeginTurn() { s.serial++;s.itemUsed=false;s.discount=false;s.remaining=20;s.result="";if(s.round==0){s.phase=s.stage==2&&string.IsNullOrEmpty(Current.careerId)?"career":"roll";s.card="";} else {Current.position=Ends[s.stage];Open(Major(Current));} }
+    void BeginTurn() { s.serial++;s.itemUsed=false;s.discount=false;s.remaining=20;s.result="";if(s.round==0){s.phase=s.stage>=2&&string.IsNullOrEmpty(Current.route)?"navigation-route":s.stage>=2&&string.IsNullOrEmpty(Current.careerId)?"career":"roll";s.card="";} else {Current.position=Ends[s.stage];Open(Major(Current));} }
 
     public void Roll(int first=0,int second=0) {
         if(s.phase!="roll"&&s.phase!="rolling")return;

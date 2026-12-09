@@ -37,7 +37,7 @@ public partial class IFLifeApp : MonoBehaviour {
     void Receive(NetworkSessionManager.Incoming incoming){
         if(incoming.text=="CONNECTED")return;
         if(incoming.text=="DISCONNECTED"){if(client){notice="방장과의 연결이 끊겼습니다. 메인으로 돌아가 새로 시작하세요.";game.s.running=false;game.DismissItemCard();}else if(incoming.peer.player>=0){game.s.players[incoming.peer.player].connected=false;game.Log(game.s.players[incoming.peer.player].name+" · 연결 끊김, 기본 선택으로 진행");}return;}
-        try{var p=JsonUtility.FromJson<Packet>(incoming.text);if(client){if(p.type=="welcome")me=p.player;if(p.type=="state"){game.s=p.state;started=true;}if(p.type=="error")notice=p.text;return;}
+        try{var p=JsonUtility.FromJson<Packet>(incoming.text);if(client){if(p.type=="welcome")me=p.player;if(p.type=="state"){bool retry=game.s.phase=="ending"&&p.state.phase=="lobby";game.s=p.state;started=true;if(retry)ResetMatchViews();}if(p.type=="error")notice=p.text;return;}
             if(p.type=="join"){if(game.s.phase!="lobby"||game.s.players.Count>=4||incoming.peer.player>=0){net.Send(incoming.peer,JsonUtility.ToJson(new Packet{type="error",text="시작한 방이거나 정원 4명이 찼습니다."}));return;}string n=(p.text??"친구").Trim();if(n.Length>12)n=n.Substring(0,12);if(string.IsNullOrEmpty(n))n="친구";while(game.s.players.Any(x=>x.name==n))n+="2";game.Add(n,p.value%4,0);incoming.peer.player=game.s.players.Count-1;net.Send(incoming.peer,JsonUtility.ToJson(new Packet{type="welcome",player=incoming.peer.player}));return;}
             if(incoming.peer.player<0||p.sequence<=incoming.peer.lastSequence)return;incoming.peer.lastSequence=p.sequence;p.player=incoming.peer.player;Execute(p);
         }catch(Exception e){Debug.LogWarning("Invalid packet: "+e.Message);}
@@ -51,11 +51,14 @@ public partial class IFLifeApp : MonoBehaviour {
         if(p.type=="chat"){if(string.IsNullOrWhiteSpace(p.text))return;s.chat.Add(who.name+"  "+p.text.Substring(0,Math.Min(60,p.text.Length)));if(s.chat.Count>30)s.chat.RemoveAt(0);game.RecordConversation("chat",who,p.text.Substring(0,Math.Min(60,p.text.Length)));return;}
         if(p.type=="reaction"){who.reaction=reactions[Mathf.Clamp(p.value,0,5)];who.reactionUntil=3;game.RecordConversation("reaction",who,who.reaction);return;}
         if(p.serial!=s.serial)return;
+        if(p.type=="retry"){if((!network||p.player==0)&&game.RetryMatch())ResetMatchViews();return;}
+        if(p.type=="jump-stage"){if((!network||p.player==0)&&!DiceVisible&&!BoardMoving&&!CharacterGrowthVisible&&game.JumpToStage(p.value)){saved=false;ResetPhysicalDice();boardOnly=false;inventoryOpen=false;inspectedPlayer=-1;notice=(p.value+1)+"단계로 진행을 이동했습니다. 능력치와 기록은 유지됩니다.";}return;}
         if(p.type=="vote"){game.Vote(p.player,p.value);return;}
         if(p.player!=s.turn)return;
         if(p.type=="dismiss-item"){game.DismissItemCard();return;}
         if(s.itemPopupRemaining>0||BoardMoving||CharacterGrowthVisible)return;
         if(p.type=="confirm-choice")game.ConfirmChoiceResult();
+        if(p.type=="navigation-route")game.SelectNavigationRoute(p.value);
         if(p.type=="career")game.SelectCareer(p.value);if(p.type=="grow")game.Grow(p.value);if(p.type=="review")game.CompleteReview();if(p.type=="roulette")game.SpinTurning();if(p.type=="turning-next")game.NextTurning();
         if(p.type=="roll")BeginPhysicalRoll();if(p.type=="choose")game.Choose(p.value);if(p.type=="next")game.Next();if(p.type=="item")game.UseItem(p.value);if(p.type=="reward")game.ResolveReward(p.value);
     }

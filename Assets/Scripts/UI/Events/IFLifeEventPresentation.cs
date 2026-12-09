@@ -19,7 +19,7 @@ public partial class IFLifeApp {
         if(EventAction(new Rect(1418,12,164,39),"처음으로 돌아가기",3))ReturnHome();
         Fill(new Rect(0,64,1600,1),gold*.6f);
     }
-    void StageBar(){for(int i=0;i<6;i++){float x=30+i*258;bool active=game.s.stage==i;Frame(new Rect(x,78,246,46),false,active);EventIcon(i==0?4:i<3?5:i==3?6:i==4?7:8,new Rect(x+17,90,29,25));OneLine(new Rect(x+51,87,185,29),(i+1)+"단계  "+LifeGame.Stages[i],17,cream,active,TextAnchor.MiddleCenter);}}
+    void StageBar(){for(int i=0;i<6;i++){float x=30+i*258;bool active=game.s.stage==i;Frame(new Rect(x,78,246,46),false,active);EventIcon(i==0?4:i<3?5:i==3?6:i==4?7:8,new Rect(x+17,90,29,25));OneLine(new Rect(x+51,87,185,29),(i+1)+"단계  "+LifeGame.Stages[i],17,cream,active,TextAnchor.MiddleCenter);bool previous=GUI.enabled;GUI.enabled=previous&&(!network||!client);if(GUI.Button(new Rect(x,78,246,46),new GUIContent("","이 단계로 실제 진행 이동"),GUIStyle.none))Send("jump-stage",i);GUI.enabled=previous;}}
 
     void EventScreen(){
         var s=game.s;if(s.phase=="result"){ResultScreen();return;}float x=1161,w=402;Frame(new Rect(1140,138,448,576),true);
@@ -50,7 +50,7 @@ public partial class IFLifeApp {
         for(int i=0;i<count;i++){
             var p=game.s.players[i];float x=16+i*width;bool active=i==game.s.turn;Frame(new Rect(x,740,width-10,142),false,active);
             Medallion(x+49,784,30,p.avatar);OneLine(new Rect(x+105,752,width-201,30),p.name+"  ·  "+(game.CareerOf(p)?.name??(p.route==""?"진로 미정":p.route)),21,cream,true);
-            OneLine(new Rect(x+105,786,width-125,24),"성장 "+LifeGame.Growth(p)+"/100 · "+LifeGame.Goals[p.goal],14,cream);
+            OneLine(new Rect(x+105,786,width-125,24),"성장 "+LifeGame.Growth(p)+"/100 · "+(p.growthFinishStep>0?"100 도달 "+game.RaceRank(p)+"위":LifeGame.Goals[p.goal]),14,cream);
             if(Button(new Rect(x+width-88,754,66,33),"보기"))inspectedPlayer=i;
             Fill(new Rect(x+16,817,width-43,1),gold);
             float step=(width-33)/5;for(int j=0;j<5;j++){float sx=x+13+j*step;EventIcon(14+j,new Rect(count>2?sx+(step-21)/2:sx+6,828,21,21));if(count<=2)OneLine(new Rect(sx+29,826,step-32,25),LifeGame.StatNames[j],14,cream,true,TextAnchor.MiddleCenter);OneLine(new Rect(sx,852,step-3,24),p.stats[j].ToString(),18,cream,true,TextAnchor.MiddleCenter);if(j>0)Fill(new Rect(sx,830,1,40),gold*.6f);}
