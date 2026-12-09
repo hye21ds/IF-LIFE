@@ -20,12 +20,13 @@ public partial class IFLifeApp {
     Vector2 BoardPoint(int position){return BoardScreenPoint(position,new Rect(19,145,1104,562));}
     void ExpandedBoard(){
         Fill(new Rect(0,0,1600,900),navy);
-        var area=new Rect(12,16,1576,868);BoardArtCrop(area);
+        var area=new Rect(12,16,1576,868);BoardArtCrop(area);DrawCrispBoardLabels(area);
         for(int i=0;i<game.s.players.Count;i++){
             var p=game.s.players[i];int slot=game.s.players.Take(i).Count(q=>q.position==p.position);
             DrawBoardCharacter(p,i,BoardPawnPoint(p,i,area)+new Vector2(slot*70,0),false);
         }
         Frame(new Rect(26,28,420,44));OneLine(new Rect(38,34,395,32),"확대 보드 · 32칸 · "+game.Current.name+"의 차례",19,cream,true);
+        if(Button(new Rect(468,28,250,44),crispBoardLabels?"선명한 칸 안내 켜짐":"원본 칸 보기"))crispBoardLabels=!crispBoardLabels;
         if(Button(new Rect(1330,28,240,48),"게임으로 돌아가기"))boardOnly=false;
     }
 
