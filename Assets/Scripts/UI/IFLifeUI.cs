@@ -17,7 +17,7 @@ public partial class IFLifeApp {
 
     void InitializeArtwork(){
         if(uiText!=null)return;
-        boardArt=Resources.Load<Texture2D>("Board/city-board");cardArt=Resources.Load<Texture2D>("Cards/item-cards");
+        boardArt=Resources.Load<Texture2D>("Board/city-board");balancedBoardArt=BuildBoardDisplay(boardArt);boardArt=balancedBoardArt;cardArt=Resources.Load<Texture2D>("Cards/item-cards");
         titleFont=Font.CreateDynamicFontFromOSFont(new[]{"Georgia","Times New Roman"},60);
         darkFrame=FrameStyle(navy,false);lightFrame=FrameStyle(new Color(.97f,.94f,.86f),true);goldFrame=FrameStyle(new Color(.46f,.30f,.12f),false);
         disc=new Texture2D(64,64,TextureFormat.RGBA32,false);for(int y=0;y<64;y++)for(int x=0;x<64;x++){float d=Vector2.Distance(new Vector2(x+.5f,y+.5f),new Vector2(32,32));disc.SetPixel(x,y,d>31?Color.clear:Color.white);}disc.Apply();
