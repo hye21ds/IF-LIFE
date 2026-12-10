@@ -24,7 +24,7 @@ public partial class IFLifeApp {
             var bounds=new Rect(x+(i%2)*(cellWidth+8),294+(i/2)*40,cellWidth,35);
             DrawWalkSeat(bounds,i,seat);
         }
-        string heading=network?"내 역할 고르기":s.players[seat].name+"의 역할 고르기";
+        string heading=network?"내 역할 고르기":"역할 고르기";
         OneLine(new Rect(x+4,377,width-137,32),heading,23,ink,true);
         if(Button(new Rect(x+width-128,377,128,32),showWalkEffects?"목표 보기":"효과 보기",showWalkEffects))
             showWalkEffects=!showWalkEffects;
