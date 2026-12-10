@@ -62,15 +62,19 @@ public static class PlaytestReviewSetup
     static void CheckEndingCeremony(Content content)
     {
         var game=new LifeGame(content);
-        foreach(string name in new[]{"느린 완주","첫 번째 우승","순위 없음","두 번째 우승"})
+        foreach(string name in new[]{"빠른 성장","첫 번째 우승","순위 없음","두 번째 우승"}){
             game.Add(name,0,0);
-        int[] rounds={7,4,0,4};
-        for(int i=0;i<rounds.Length;i++){
-            game.s.players[i].growthFinishRound=rounds[i];
-            game.s.players[i].growthFinishStep=rounds[i];
+            game.s.players.Last().ready=true;
         }
+        Require(game.StartPositionGame(),"The ceremony test must start a new ranked match.");
+        game.s.phase="ending";
+        game.s.players[0].goalFinishStats=new[]{28,10,10,10,10};
+        game.s.players[1].goalFinishStats=new[]{50,10,10,10,10};
+        game.s.players[3].goalFinishStats=new[]{51,10,10,10,10};
+        game.s.players[0].growthFinishRound=4;
+        game.s.players[0].growthFinishStep=1;
         Require(IFLifeApp.EndingCeremonyOrder(game).SequenceEqual(new[]{1,3,0,2})&&
-            game.s.players.Count(game.RaceWinner)==2,"The ceremony must preserve tied official round ranks.");
+            game.s.players.Count(game.RaceWinner)==2,"The ceremony must preserve tied goal ranks ahead of the first growth milestone.");
         game.s.freeStageNavigation=true;
         Require(IFLifeApp.EndingCeremonyOrder(game).SequenceEqual(new[]{0,1,2,3})&&
             !game.s.players.Any(game.RaceWinner),"Practice results must show without a competitive winner.");

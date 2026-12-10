@@ -48,8 +48,14 @@ public partial class IFLifeApp {
         var winners=ordered.Where(game.RaceWinner).ToArray();
         string headline=winners.Length>1?"이번 판 공동 우승":winners.Length==1?"이번 판 우승":"모두 완주했어요";
         string names=winners.Length>0?string.Join(" · ",winners.Select(player=>player.name)):"";
-        string criterion=winners.Length>0&&winners[0].growthFinishRound>0
-            ?"성장도 100 · "+winners[0].growthFinishRound+"라운드에 처음 도달":"각자의 인생 이야기가 열립니다";
+        string criterion="각자의 인생 이야기가 열립니다";
+        if(winners.Length>0){
+            var winner=winners[0];
+            if(game.UsesGoalRanking)
+                criterion="노후 설계 기준 · 목표 달성률 "+game.FinalGoalPercentText(winner);
+            else if(winner.growthFinishRound>0)
+                criterion="성장도 100 · "+winner.growthFinishRound+"라운드에 처음 도달";
+        }
 
         Fill(new Rect(411,126,778,182),new Color(.043f,.063f,.12f,.88f));
         Rule(432,143,736);
@@ -70,7 +76,7 @@ public partial class IFLifeApp {
             var card=new Rect(center-w/2,601,w,109);
             Frame(card,false,winner);
             OneLine(new Rect(card.x+12,card.y+12,w-24,44),person.name,30,cream,true,TextAnchor.MiddleCenter);
-            OneLine(new Rect(card.x+12,card.y+60,w-24,33),EndingRankLabel(person),23,winner?EndingGold:faint,true,TextAnchor.MiddleCenter);
+            OneLine(new Rect(card.x+12,card.y+60,w-24,33),EndingRankAndProgress(person),23,winner?EndingGold:faint,true,TextAnchor.MiddleCenter);
         }
 
         if(Button(new Rect(590,766,420,62),"나의 엔딩 보기  ›",true))FinishEndingCeremony();

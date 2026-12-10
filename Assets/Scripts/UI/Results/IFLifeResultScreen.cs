@@ -22,8 +22,9 @@ public partial class IFLifeApp {
         var s=game.s;
         if(game.pendingItem>=0)return "가방에 새 카드와 바꿀 자리를 고릅니다.";
         if(s.positionPrelude&&s.card=="B01")return "이어서 주사위 하나를 굴립니다.";
-        if(s.positionProgress&&s.card=="B12")return "모두 완주하면 마지막 성장과 회고를 진행합니다.";
-        if(s.positionProgress&&s.card=="G131")return "남은 이야기를 마치고 모두 완주하면 엔딩으로 이어집니다.";
+        if(s.positionProgress&&(s.card=="B12"||s.card=="G131"))return game.UsesGoalRanking
+            ?(game.Current.goalFinishStats?.Length==5?"목표 달성률을 기록했어요. 남은 이야기를 이어갑니다.":"노후 설계 선택을 반영해 목표 달성률을 기록합니다.")
+            :"남은 이야기를 마치고 모두 완주하면 엔딩으로 이어집니다.";
         if(game.PositionChoiceLimitReached&&(game.Current.pendingPositionStories.Count>0||
             !string.IsNullOrEmpty(s.positionLandingCard)||!string.IsNullOrEmpty(s.pendingLandingFollowup)))
             return "아직 보지 않은 이야기는 내 다음 차례에 이어집니다.";
@@ -52,6 +53,11 @@ public partial class IFLifeApp {
         ResultBlank(1156,452,458,39);DrawResultEffects(effect);
         bool showChanges=ChoiceResultVisible;
         float reveal=showChanges?ChoiceFeedbackProgress(state):1;
+        if(game.UsesGoalRanking){
+            ResultBlank(1148,495,478,34);
+            string target=showChanges?GoalChangeLabel(p,state.choiceAfter,state.choiceBefore):PlayerGoalLabel(p);
+            ResultText(1158,496,454,32,target,18,ink,true,TextAnchor.MiddleCenter);
+        }
         for(int i=0;i<5;i++){
             float x=1145+i*97.4f;ResultBlank(x+6,597,87,53);
             int before=showChanges?state.choiceBefore[i]:p.stats[i];

@@ -23,7 +23,9 @@ public partial class IFLifeApp {
             }
         }else if(s.phase=="growth"){
             var scene=game.ReflectionScene(p);
-            OneLine(new Rect(160,295,1280,33),"모두 완주했습니다 · 성장도가 100에 닿을 때까지 기억을 돌아봅니다.",22,cream,false,TextAnchor.MiddleCenter);
+            OneLine(new Rect(160,295,1280,33),game.UsesGoalRanking
+                ?"완주 목표 달성률 "+game.FinalGoalPercentText(p)+" 확정 · 남은 선택은 나의 엔딩에 반영됩니다."
+                :"모두 완주했습니다 · 성장도가 100에 닿을 때까지 기억을 돌아봅니다.",22,cream,false,TextAnchor.MiddleCenter);
             OneLine(new Rect(160,334,1280,38),scene.title+" · 마지막 이야기 "+(p.reflectionCount+1)+"회차",26,gold,true,TextAnchor.MiddleCenter);
             Txt(new Rect(170,380,1260,73),"돌아보는 기억 · "+game.ReflectionMemory(p)+"\n"+scene.description,22,cream,false,TextAnchor.MiddleCenter);
             for(int i=0;i<scene.choices.Length;i++){
@@ -33,7 +35,8 @@ public partial class IFLifeApp {
                 Frame(new Rect(x,464,420,228),true);
                 Txt(new Rect(x+22,480,376,81),scene.choices[i].text,24,ink,true,TextAnchor.MiddleCenter);
                 OneLine(new Rect(x+22,565,376,30),LifeGame.Effect(new Choice{delta=delta}),19,ink,true,TextAnchor.MiddleCenter);
-                OneLine(new Rect(x+22,601,376,29),LifeGame.GoalChoiceProgress(p,projected),18,new Color(.14f,.30f,.22f),true,TextAnchor.MiddleCenter);
+                if(!game.UsesGoalRanking)
+                    OneLine(new Rect(x+22,601,376,29),LifeGame.GoalChoiceProgress(p,projected),18,new Color(.14f,.30f,.22f),true,TextAnchor.MiddleCenter);
                 if(Button(new Rect(x+30,637,360,42),i==1?"이 선택으로 계속 · 기본":"이 선택으로 계속",true,MyTurn))Send("grow",i);
             }
             var nextGrowth=LifeGame.Growth(p)+game.ReflectionDelta(p,0).Sum();

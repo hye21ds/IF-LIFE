@@ -6,6 +6,9 @@ namespace IFLife {
 // 사건 화면의 배치와 장식만 담당합니다. 선택 결과와 타이머는 기존 게임 규칙을 사용합니다.
 public partial class IFLifeApp {
     Texture2D eventReference;
+    readonly int[] observedGrowthFinish=new int[4];
+    string growthMilestoneNames="";
+    float growthMilestoneDetected=-1,growthMilestoneStarted=-1;
     readonly Rect[] eventIcons={new Rect(1111,21,27,29),new Rect(1263,22,32,27),new Rect(1398,19,31,30),new Rect(1491,21,31,29),new Rect(81,94,32,24),new Rect(350,92,32,27),new Rect(893,92,32,28),new Rect(1153,92,35,28),new Rect(1430,92,32,28),new Rect(1257,654,30,31),new Rect(1218,851,36,35),new Rect(1442,847,36,39),new Rect(1358,408,39,33),new Rect(1344,522,38,35),new Rect(65,864,26,27),new Rect(166,864,27,27),new Rect(264,861,29,28),new Rect(365,864,27,27),new Rect(465,861,29,29),new Rect(977,695,30,28),new Rect(684,16,29,32),new Rect(31,8,28,48)};
     void EventIcon(int id,Rect target){if(eventReference==null)eventReference=Resources.Load<Texture2D>("Events/event-reference");if(eventReference!=null)Crop(target,eventReference,eventIcons[Mathf.Clamp(id,0,eventIcons.Length-1)]);}
     bool EventAction(Rect r,string text,int icon,bool primary=false,bool enabled=true){
@@ -119,7 +122,7 @@ public partial class IFLifeApp {
             string rollGuide=firstMove
                 ?"주사위 눈만큼 이동합니다. 새로 멈춘 칸에서 무엇을 할지 고르세요."
                 :game.Current.growthFinishRound>0
-                    ?"성장도 100 도달 라운드는 기록했습니다.\n남은 선택은 내 목표와 엔딩에 이어집니다."
+                    ?"성장도 100 도달을 기록했어요.\n남은 선택이 내 목표와 엔딩을 바꿉니다."
                     :"주사위 눈만큼 이동합니다.\n도착한 칸이나 새 단계에서 이야기가 열립니다.";
             Txt(new Rect(x+13,firstMove?305:294,w-26,70),rollGuide,20,ink,false,TextAnchor.MiddleCenter);
             GoldDice(s.singleDie?new Rect(x+50,347,302,172):new Rect(x+102,370,198,141));
@@ -145,8 +148,10 @@ public partial class IFLifeApp {
             context=label+" · "+BoardLayout.Names[tile];
         }
         if(card.id=="B02")context="2단계 진로 준비 · 진로 선택";
-        if(card.id=="B12")context="마지막 칸 · 회고 주제 선택";
+        if(card.id=="B12"||card.id=="G131")context="마지막 칸 · 노후 설계";
         if(card.id=="G102")context="개인 사건 · 동아리 활동 칸";
+        bool goalFrozen=game.UsesGoalRanking&&player.goalFinishStats?.Length==5;
+        if(goalFrozen)context+=" · 목표 "+game.FinalGoalPercentText(player)+" 확정";
         if(firstChoice||firstArrival)OpeningSteps(x,208,w,firstChoice?0:2);
         else OneLine(new Rect(x+9,205,w-18,26),context,18,ink,true,TextAnchor.MiddleCenter);
         OneLine(new Rect(x,234,w,42),card.title,29,navy,true,TextAnchor.MiddleCenter);
@@ -154,7 +159,9 @@ public partial class IFLifeApp {
         string story=game.ChoiceStoryContext(player,card);
         if(firstChoice){
             Txt(new Rect(x+10,289,w-20,54),"첫 여름방학에 무엇을 할까요? 아래에서 하나를 고르면 바로 결과를 볼 수 있어요.",21,ink);
-            OneLine(new Rect(x+10,350,w-20,27),"＋ 오르는 능력치    − 줄어드는 능력치",17,muted,true);
+            OneLine(new Rect(x+10,350,w-20,27),game.UsesGoalRanking
+                ?"능력치 변화와 내 목표 달성률을 확인하세요."
+                :"＋ 오르는 능력치    − 줄어드는 능력치",17,muted,true);
         }else if(string.IsNullOrEmpty(story)){
             Txt(new Rect(x+9,289,w-18,73),card.description,21,ink);
         }
@@ -162,7 +169,7 @@ public partial class IFLifeApp {
             Txt(new Rect(x+9,289,w-18,49),card.description,20,ink);
             Txt(new Rect(x+9,340,w-18,47),story,17,new Color(.36f,.25f,.14f),true);
         }
-        bool showGoalImpact=!firstChoice&&(!s.positionProgress||s.stage>=2||player.growthFinishRound>0);
+        bool showGoalImpact=game.UsesGoalRanking?!goalFrozen:!firstChoice&&(!s.positionProgress||s.stage>=2||player.growthFinishRound>0);
         float gap=card.choices.Length>2?84:113;
         int defaultIndex=game.DefaultChoiceIndex(card);
         for(int i=0;i<card.choices.Length;i++){
@@ -172,7 +179,7 @@ public partial class IFLifeApp {
             string goal="";
             if(affordable&&showGoalImpact){
                 var projected=game.PreviewChoiceStats(player,choice,s.discount);
-                goal=LifeGame.GoalChoiceProgress(player,projected);
+                goal=game.UsesGoalRanking?GoalChangeLabel(player,projected):LifeGame.GoalChoiceProgress(player,projected);
                 if(LifeGame.Growth(player)==100&&choice.item<0&&string.IsNullOrEmpty(choice.route)&&
                     choice.delta.Any(change=>change>0)&&projected.SequenceEqual(player.stats))
                     effect="성장도 100 · 능력치 유지";
@@ -204,24 +211,84 @@ public partial class IFLifeApp {
         Fill(new Rect(r.x+9,r.y+10,3,r.height-20),stripe);
 
         bool hasGoal=!string.IsNullOrEmpty(goal);
-        float textTop=r.y+(r.height-(hasGoal?72:54))/2;
-        OneLine(new Rect(r.x+20,textTop,r.width-52,29),title,22,affordable?navy:muted,true);
-        OneLine(new Rect(r.x+20,textTop+29,r.width-(automatic?90:40),25),affordable?effect:"비용 부족 · "+effect,18,affordable?ink:new Color(.54f,.24f,.16f));
+        float textTop=r.y+(r.height-(hasGoal?67:54))/2;
+        float effectY=textTop+(hasGoal?25:29);
+        OneLine(new Rect(r.x+20,textTop,r.width-52,hasGoal?25:29),title,22,affordable?navy:muted,true);
+        OneLine(new Rect(r.x+20,effectY,r.width-(automatic?90:40),hasGoal?21:25),affordable?effect:"비용 부족 · "+effect,18,affordable?ink:new Color(.54f,.24f,.16f));
         if(automatic){
-            var badge=new Rect(r.xMax-65,textTop+29,51,23);
+            var badge=new Rect(r.xMax-65,effectY,51,23);
             Fill(badge,new Color(.89f,.79f,.60f));
             OneLine(badge,"자동",14,ink,true,TextAnchor.MiddleCenter);
         }
-        if(hasGoal)OneLine(new Rect(r.x+20,textTop+52,r.width-40,22),goal,17,new Color(.14f,.30f,.22f),true);
+        if(hasGoal)OneLine(new Rect(r.x+20,textTop+46,r.width-40,21),goal,17,ink,true);
         if(canClick)OneLine(new Rect(r.xMax-32,textTop,22,29),"›",25,stripe,true,TextAnchor.MiddleCenter);
 
         bool wasEnabled=GUI.enabled;
         GUI.enabled=canClick;
         GUI.SetNextControlName(control);
-        bool picked=GUI.Button(r,new GUIContent("",title+" · "+effect),GUIStyle.none);
+        bool picked=GUI.Button(r,new GUIContent("",title+" · "+effect+(hasGoal?" · "+goal:"")),GUIStyle.none);
         GUI.enabled=wasEnabled;
         if(picked)PlaySound("ui-click",.4f);
         return picked;
+    }
+
+    string GoalName(Player player)=>LifeGame.Goals[Mathf.Clamp(player.goal,0,LifeGame.Goals.Length-1)];
+
+    string GoalChangeLabel(Player player,int[] after,int[] before=null){
+        if(player.goalFinishStats?.Length==5)return PlayerGoalLabel(player);
+        string current=LifeGame.GoalPercentText(player,before);
+        string next=LifeGame.GoalPercentText(player,after);
+        return GoalName(player)+" · "+(next==current?next+" 유지":current+" → "+next);
+    }
+
+    string PlayerGoalLabel(Player player){
+        if(!game.UsesGoalRanking)return "개인 목표 · "+LifeGame.GoalProgress(player);
+        string score=game.FinalGoalPercentText(player);
+        return GoalName(player)+" · "+score+(player.goalFinishStats?.Length==5?" 확정":"");
+    }
+
+    void ObserveGrowthMilestones(){
+        if(Event.current.type!=EventType.Repaint||qaMode)return;
+        if(!started||game.s.phase=="lobby"){
+            Array.Clear(observedGrowthFinish,0,observedGrowthFinish.Length);
+            growthMilestoneNames="";
+            return;
+        }
+        string newlyReached="";
+        for(int i=0;i<game.s.players.Count;i++){
+            var player=game.s.players[i];
+            if(player.growthFinishStep>0&&observedGrowthFinish[i]==0)
+                newlyReached+=(newlyReached.Length==0?"":" · ")+player.name;
+            observedGrowthFinish[i]=player.growthFinishStep;
+        }
+        if(newlyReached.Length==0)return;
+        growthMilestoneNames=newlyReached;
+        growthMilestoneDetected=Time.unscaledTime;
+        growthMilestoneStarted=-1;
+    }
+
+    void DrawGrowthMilestone(Rect area){
+        if(Event.current.type!=EventType.Repaint||growthMilestoneNames.Length==0||
+            Time.unscaledTime-growthMilestoneDetected>8f)return;
+        if(growthMilestoneStarted<0){
+            growthMilestoneStarted=Time.unscaledTime;
+            PlaySound("stage-up",.38f);
+        }
+        float elapsed=Time.unscaledTime-growthMilestoneStarted;
+        if(elapsed>2.4f)return;
+        float entrance=reduceMotion?1:Mathf.SmoothStep(0,1,Mathf.Clamp01(elapsed/.24f));
+        area.y+=(1-entrance)*7f;
+        Frame(area,false,true);
+        EventIcon(20,new Rect(area.x+16,area.y+10,24,26));
+        OneLine(new Rect(area.x+51,area.y+2,area.width-69,area.height-4),
+            growthMilestoneNames+" · 성장도 100 첫 도달",20,cream,true);
+        if(reduceMotion||elapsed>=.8f)return;
+        float flash=Mathf.Sin(elapsed/.8f*Mathf.PI)*.64f;
+        for(int i=0;i<5;i++){
+            float x=area.xMax-17-i*26;
+            float y=area.y+6-i%2*4-elapsed*12f;
+            DrawMotionGlint(new Vector2(x,y),i%2==0?6:4,gold,flash);
+        }
     }
 
     void PlayerStrip(){
@@ -247,7 +314,7 @@ public partial class IFLifeApp {
             OneLine(new Rect(textX,top+40,x+width-24-textX,24),growth+(string.IsNullOrEmpty(status)?"":" · "+status),17,gold,true);
             Fill(new Rect(x+15,top+73,width-40,1),gold*.65f);
             if(detailed){
-                OneLine(new Rect(x+15,top+76,width-40,21),"개인 목표 · "+LifeGame.GoalProgress(p),17,cream,true);
+                OneLine(new Rect(x+15,top+76,width-40,21),PlayerGoalLabel(p),17,cream,true);
                 float unit=(width-30)/5;
                 for(int j=0;j<5;j++){
                     float sx=x+13+j*unit;
@@ -255,7 +322,8 @@ public partial class IFLifeApp {
                     OneLine(new Rect(sx+23,top+98,unit-26,29),p.stats[j].ToString(),18,cream,true);
                 }
             }else{
-                string detail=p.boardComplete?"엔딩 준비 중":game.CareerOf(p)?.name??(string.IsNullOrEmpty(p.route)?"진로 미정":p.route);
+                string detail=game.UsesGoalRanking?PlayerGoalLabel(p):p.boardComplete?"엔딩 준비 중":
+                    game.CareerOf(p)?.name??(string.IsNullOrEmpty(p.route)?"진로 미정":p.route);
                 OneLine(new Rect(x+16,top+79,width-37,30),detail,18,cream);
             }
             x+=width;

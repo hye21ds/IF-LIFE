@@ -26,7 +26,9 @@ public partial class IFLifeApp {
 
         int changedStats=DrawJournalChanges(state,player,history,reveal);
         if(changedStats<=3)
-            OneLine(new Rect(111,491,567,36),"개인 목표  ·  "+LifeGame.GoalProgress(player),21,cream,true);
+            OneLine(new Rect(111,491,567,36),game.UsesGoalRanking
+                ?GoalChangeLabel(player,state.choiceAfter,state.choiceBefore)
+                :PlayerGoalLabel(player),21,cream,true);
 
         int before=state.choiceBefore.Sum(),after=state.choiceAfter.Sum(),change=after-before;
         string growthChange=change==0?"":(change>0?"  ·  +":"  ·  ")+change;

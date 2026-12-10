@@ -98,9 +98,10 @@ public partial class IFLifeApp {
             GUI.matrix=Matrix4x4.identity;
             return;
         }
+        ObserveGrowthMilestones();
         if(CharacterGrowthVisible&&!MenuOverlayOpen){GUI.enabled=true;Backdrop(.77f);CharacterGrowthScreen();TransitionReactions();GUI.matrix=Matrix4x4.identity;return;}
         bool featureResult=ChoiceResultVisible&&!boardOnly&&(game.s.card=="B01"||game.s.card=="B02"||game.s.card=="B12");
-        if(featureResult&&!ItemPopupVisible&&!DiceVisible&&!BoardMoving&&!MenuOverlayOpen){GUI.enabled=true;Backdrop(.78f);ChoiceResultScreen();TransitionReactions();GUI.matrix=Matrix4x4.identity;return;}
+        if(featureResult&&!ItemPopupVisible&&!DiceVisible&&!BoardMoving&&!MenuOverlayOpen){GUI.enabled=true;Backdrop(.78f);ChoiceResultScreen();TransitionReactions();DrawGrowthMilestone(new Rect(857,76,580,49));GUI.matrix=Matrix4x4.identity;return;}
         if(ItemPopupVisible)inventoryOpen=false;
         if(!NegativeEventVisible)negativeVisualSerial=-1;
         bool blockingTransition=NegativeEventVisible||ItemPopupVisible||DiceVisible;
@@ -146,6 +147,8 @@ public partial class IFLifeApp {
         if(DiceVisible&&!DevelopmentMenuVisible){GUI.enabled=true;DiceAnimationScreen();TransitionReactions();}
         GUI.enabled=true;
         if(ItemPopupVisible&&!DevelopmentMenuVisible)ItemCardPopup();
+        if(boardVisible&&game.s.running&&!BoardMoving&&!blockingTransition&&!MenuOverlayOpen)
+            DrawGrowthMilestone(CareerScreenVisible?new Rect(32,840,530,46):new Rect(32,659,530,46));
         if(DevelopmentMenuVisible)DrawDevelopmentMenu();
         GUI.matrix=Matrix4x4.identity;
     }

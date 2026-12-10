@@ -122,7 +122,7 @@ public partial class IFLifeApp {
             float left=card.x+80;
             string name=person.name+(network&&i==me?" · 나":"");
             OneLine(new Rect(left,card.y+10,width-90,32),name,22,cream,true);
-            OneLine(new Rect(left,card.y+44,width-90,26),EndingRankLabel(person),17,game.RaceWinner(person)?EndingGold:faint);
+            OneLine(new Rect(left,card.y+44,width-90,26),EndingRankAndProgress(person),17,game.RaceWinner(person)?EndingGold:faint);
             GUI.SetNextControlName(control);
             if(GUI.Button(card,new GUIContent("",person.name+"의 엔딩 보기"),GUIStyle.none))SelectEndingPlayer(i);
         }
@@ -175,14 +175,16 @@ public partial class IFLifeApp {
 
         string rank=EndingRankLabel(person);
         string award=game.RaceWinner(person)?(rank.StartsWith("공동",StringComparison.Ordinal)?"공동 우승":"우승"):rank;
-        string rankSummary=person.growthFinishRound>0&&!game.s.freeStageNavigation?award+" · "+person.growthFinishRound+"라운드":award;
+        string rankSummary=!game.UsesGoalRanking&&person.growthFinishRound>0&&!game.s.freeStageNavigation
+            ?award+" · "+person.growthFinishRound+"라운드":award;
         EndingBadge(new Rect(94,textY+295,242,52),rankSummary,game.RaceWinner(person)?EndingGold:cream);
-        EndingBadge(new Rect(350,textY+295,390,52),GoalCaption(person),LifeGame.GoalMet(person)?new Color(.70f,.90f,.73f):cream);
+        EndingBadge(new Rect(350,textY+295,390,52),GoalCaption(person),game.FinalGoalMet(person)?new Color(.70f,.90f,.73f):cream);
     }
 
     string GoalCaption(Player person){
         int index=Mathf.Clamp(person.goal,0,LifeGame.Goals.Length-1);
-        return LifeGame.Goals[index]+" · "+(LifeGame.GoalMet(person)?"달성":"미달성");
+        string progress=game.UsesGoalRanking?game.FinalGoalPercentText(person):(game.FinalGoalMet(person)?"달성":"미달성");
+        return LifeGame.Goals[index]+" · "+progress;
     }
 
     void EndingBadge(Rect r,string text,Color tint){
@@ -216,10 +218,15 @@ public partial class IFLifeApp {
 
     string EndingRankLabel(Player person){
         if(game.s.freeStageNavigation)return "자유 진행";
-        if(person.growthFinishStep==0)return "도달 기록 없음";
         int rank=game.RaceRank(person);
+        if(rank==0)return "순위 기록 없음";
         bool tied=game.s.players.Count(player=>game.RaceRank(player)==rank)>1;
         return (tied?"공동 ":"")+rank+"위";
+    }
+
+    string EndingRankAndProgress(Player person){
+        string rank=EndingRankLabel(person);
+        return game.UsesGoalRanking&&game.RaceRank(person)>0?rank+" · "+game.FinalGoalPercentText(person):rank;
     }
 
     Texture2D SharedSceneTexture(string card){
@@ -291,9 +298,12 @@ public partial class IFLifeApp {
         }
         if(Button(new Rect(1175,150,181,42),"닫기",true))showEndingHistory=false;
         Rule(248,204,1104);
-        OneLine(new Rect(250,224,500,30),GoalCaption(person)+"  ·  "+LifeGame.GoalProgress(person,true),20,ink,true);
-        string rank=person.growthFinishRound>0&&!game.s.freeStageNavigation?EndingRankLabel(person)+" · "+person.growthFinishRound+"라운드에 처음 100 도달":EndingRankLabel(person);
-        OneLine(new Rect(769,224,568,30),rank,19,muted,false,TextAnchor.MiddleRight);
+        string goalHeading=game.UsesGoalRanking?"노후 설계 기준 · "+GoalCaption(person):GoalCaption(person);
+        OneLine(new Rect(250,216,730,27),goalHeading,21,ink,true);
+        OneLine(new Rect(250,243,730,23),game.FinalGoalProgress(person,true),16,muted);
+        OneLine(new Rect(1000,216,336,27),EndingRankLabel(person),21,ink,true,TextAnchor.MiddleRight);
+        if(person.growthFinishRound>0&&!game.s.freeStageNavigation)
+            OneLine(new Rect(985,243,351,23),"성장도 100 첫 도달 · "+person.growthFinishRound+"라운드",16,muted,false,TextAnchor.MiddleRight);
         for(int i=0;i<5;i++){
             var stat=new Rect(250+i*220,272,205,59);
             Fill(stat,new Color(.88f,.84f,.73f));
@@ -302,7 +312,9 @@ public partial class IFLifeApp {
         }
         var story=game.DescribeEnding(person,ending);
         string why=ending.id?.EndsWith("_GENERAL",StringComparison.Ordinal)==true?story.Line:ending.description;
-        if(!string.IsNullOrEmpty(why))Txt(new Rect(250,348,1100,63),why,20,ink);
+        if(game.UsesGoalRanking)
+            OneLine(new Rect(250,334,1100,19),"마지막 성장까지 반영한 능력치",14,muted);
+        if(!string.IsNullOrEmpty(why))Txt(new Rect(250,359,1100,56),why,20,ink);
         DrawFullEndingHistory(person,ending,story.Evidence,new Rect(250,424,1100,360));
     }
 
