@@ -2,6 +2,7 @@ using UnityEngine;
 namespace IFLife {
 public partial class IFLifeApp {
     const float BoardStepSeconds=.30f;
+    const float BoardLandingEffectSeconds=1.15f;
     int observedBoardMove=-1;bool boardWalkActive;float boardWalkStarted=-1;
     bool BoardMoving {get{return started&&game.s.boardMoveSerial>0&&game.s.boardMoveSerial==game.s.serial&&(observedBoardMove!=game.s.boardMoveSerial||boardWalkActive);}}
     int VisibleMoveDestination {get{return game.s.positionProgress?Mathf.Min(game.s.boardMoveTo,BoardLayout.Count-1):game.s.boardMoveTo;}}
@@ -56,17 +57,20 @@ public partial class IFLifeApp {
         if(end<=start)return;
 
         var guideColor=moving?gold:new Color(.59f,.94f,.91f);
+        float travelled=moving?BoardWalkElapsed/BoardStepSeconds:0;
         Vector2 previous=BoardGuidePoint(area,start);
         for(int tile=start+1;tile<=end;tile++){
             Vector2 point=BoardGuidePoint(area,tile);
-            DrawBoardGuideSegment(previous,point,guideColor);
+            DrawBoardGuideSegment(previous,point,guideColor,moving?Mathf.Clamp01(travelled-(tile-start-1)):1);
             previous=point;
         }
         for(int tile=start+1;tile<=end;tile++){
             Vector2 point=BoardGuidePoint(area,tile);
-            Circle(point.x,point.y,13,guideColor);
+            bool reached=moving&&tile-start<=travelled;
+            if(reached&&!reduceMotion)Circle(point.x,point.y,17,new Color(guideColor.r,guideColor.g,guideColor.b,.28f));
+            Circle(point.x,point.y,13,reached?cream:guideColor);
             Circle(point.x,point.y,11,navy);
-            OneLine(new Rect(point.x-11,point.y-11,22,22),(tile-start).ToString(),17,cream,true,TextAnchor.MiddleCenter);
+            OneLine(new Rect(point.x-11,point.y-11,22,22),(tile-start).ToString(),17,reached?guideColor:cream,true,TextAnchor.MiddleCenter);
         }
     }
 
@@ -75,13 +79,58 @@ public partial class IFLifeApp {
         return point+(area.center-point).normalized*27;
     }
 
-    void DrawBoardGuideSegment(Vector2 from,Vector2 to,Color color){
+    void DrawBoardGuideSegment(Vector2 from,Vector2 to,Color color,float travelled){
         int gaps=Mathf.Max(1,Mathf.CeilToInt(Vector2.Distance(from,to)/7));
         for(int i=1;i<gaps;i++){
-            Vector2 point=Vector2.Lerp(from,to,(float)i/gaps);
+            float segment=(float)i/gaps;
+            Vector2 point=Vector2.Lerp(from,to,segment);
+            bool reached=segment<=travelled;
             Circle(point.x,point.y,3,navy);
-            Circle(point.x,point.y,1.7f,color);
+            Circle(point.x,point.y,reached?2.1f:1.5f,new Color(color.r,color.g,color.b,reached?1:.57f));
         }
+    }
+
+    bool TryBoardLandingEffect(out int tile,out float progress){
+        var s=game.s;
+        int destination=VisibleMoveDestination;
+        tile=BoardLayout.Wrap(destination);
+        int distance=destination-s.boardMoveFrom;
+        if(distance<=0||s.boardMoveSerial<=0||s.boardMoveSerial!=s.serial||observedBoardMove!=s.boardMoveSerial||
+            boardWalkStarted<0||DiceVisible){
+            progress=0;
+            return false;
+        }
+        float elapsed=BoardWalkElapsed-distance*BoardStepSeconds;
+        progress=elapsed/BoardLandingEffectSeconds;
+        return progress>=0&&progress<1;
+    }
+
+    Color BoardLandingAccent(int tile)=>BoardLayout.IsWarning(tile)?new Color(1f,.60f,.30f):new Color(1f,.83f,.44f);
+
+    void DrawBoardLandingEffect(Rect area,int tile,float progress){
+        if(reduceMotion||Event.current.type!=EventType.Repaint)return;
+        Vector2 center=BoardScreenPoint(tile,area);
+        Color color=BoardLandingAccent(tile);
+        float expansion=1-(1-progress)*(1-progress);
+        float opacity=Mathf.SmoothStep(0,1,progress*9)*(1-progress);
+        float radius=Mathf.Lerp(26,64,expansion);
+        for(int i=0;i<30;i++){
+            float angle=i*2*Mathf.PI/30;
+            var point=center+new Vector2(Mathf.Cos(angle)*radius,Mathf.Sin(angle)*radius*.49f);
+            if(area.Contains(point))Circle(point.x,point.y,2.6f-progress,new Color(color.r,color.g,color.b,opacity*.8f));
+        }
+        for(int i=0;i<8;i++){
+            float angle=(i+.38f)*2*Mathf.PI/8;
+            var point=center+new Vector2(Mathf.Cos(angle)*radius*1.23f,Mathf.Sin(angle)*radius*.68f-9*expansion);
+            if(area.Contains(point))DrawMotionGlint(point,Mathf.Lerp(5,2,progress),color,opacity*.87f);
+        }
+    }
+
+    void DrawMotionGlint(Vector2 point,float length,Color color,float opacity){
+        color.a=opacity;
+        Fill(new Rect(point.x-.7f,point.y-length*.72f,1.4f,length*1.44f),color);
+        Fill(new Rect(point.x-length*.59f,point.y-.7f,length*1.18f,1.4f),color);
+        Circle(point.x,point.y,1.4f,new Color(1f,.95f,.78f,opacity));
     }
 
     string BoardMoveLabel(){

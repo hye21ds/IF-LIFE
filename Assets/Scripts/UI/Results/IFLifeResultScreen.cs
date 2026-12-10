@@ -32,7 +32,8 @@ public partial class IFLifeApp {
 
     void ResultScreen(){
         if(NegativeEventVisible)return;
-        bool confirm=game.s.choiceResultPending;
+        var state=game.s;
+        bool confirm=state.choiceResultPending;
         if(game.pendingItem>=0&&!confirm){Frame(new Rect(1140,138,448,576),true);Frame(new Rect(1152,149,423,49));OneLine(new Rect(1164,158,399,34),"새로운 보상 · 가방 정리",22,cream,true,TextAnchor.MiddleCenter);EventReward(1161,402);return;}
         string next=confirm?"confirm-choice":"next";
         string buttonText=(MyTurn?ChoiceResultNextAction():game.Current.name+" 님이 결과를 확인하는 중")+" · "+TurnSeconds+"초";
@@ -49,10 +50,15 @@ public partial class IFLifeApp {
         ResultText(1274,320,329,34,action,24,ink,true);
         Txt(ResultRect(1274,356,326,48),ChoiceResultTransitionNote(),18,ink);
         ResultBlank(1156,452,458,39);DrawResultEffects(effect);
+        bool showChanges=ChoiceResultVisible;
+        float reveal=showChanges?ChoiceFeedbackProgress(state):1;
         for(int i=0;i<5;i++){
             float x=1145+i*97.4f;ResultBlank(x+6,597,87,53);
-            ResultText(x+7,596,85,34,p.stats[i].ToString(),25,ink,true,TextAnchor.MiddleCenter);
-            Rect bar=ResultRect(x+10,633,77,12);Fill(bar,new Color(.75f,.69f,.56f));Fill(new Rect(bar.x,bar.y,bar.width*Mathf.Clamp01(p.stats[i]/100f),bar.height),itemTints[i==0?4:i==1?0:i==2?1:i==3?2:3]);
+            int before=showChanges?state.choiceBefore[i]:p.stats[i];
+            int after=showChanges?state.choiceAfter[i]:p.stats[i];
+            DrawChoiceDeltaAccent(ResultRect(x+6,597,87,53),after-before,reveal);
+            ResultText(x+7,596,85,34,after.ToString(),25,ink,true,TextAnchor.MiddleCenter);
+            Rect bar=ResultRect(x+10,633,77,12);Fill(bar,new Color(.75f,.69f,.56f));Fill(new Rect(bar.x,bar.y,bar.width*Mathf.Clamp01(Mathf.Lerp(before,after,reveal)/100f),bar.height),itemTints[i==0?4:i==1?0:i==2?1:i==3?2:3]);
         }
         if(Button(ResultRect(1150,668,468,55),buttonText,true,MyTurn))Send(next);
     }

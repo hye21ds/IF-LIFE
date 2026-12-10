@@ -139,7 +139,11 @@ public partial class IFLifeApp {
         if(Button(new Rect(808,291,270,49),"1600 × 900"))Screen.SetResolution(1600,900,FullScreenMode.Windowed);
         if(Button(new Rect(520,359,558,49),Screen.fullScreen?"창 모드로 전환":"전체 화면으로 전환"))Screen.fullScreen=!Screen.fullScreen;
         Rule(520,431,558);AudioSettingsPanel();
-        OneLine(new Rect(520,661,558,28),"음악과 효과음 설정은 이 PC에 저장됩니다.",16,muted,false,TextAnchor.MiddleCenter);
+        if(Button(new Rect(520,650,558,47),reduceMotion?"화면 효과 · 간소화":"화면 효과 · 기본")){
+            reduceMotion=!reduceMotion;
+            PlayerPrefs.SetInt(ReduceMotionPreference,reduceMotion?1:0);
+            PlayerPrefs.Save();
+        }
         if(CanOpenPractice&&Button(new Rect(520,711,265,43),"단계 연습 · 자유 진행"))practicePickerOpen=true;
         if(Button(new Rect(833,711,245,43),"설정 닫기",true))settings=false;
     }

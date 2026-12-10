@@ -8,6 +8,8 @@ public partial class IFLifeApp {
     int[] observedPlayerStages={-1,-1,-1,-1};
     int observedCharacterStage=-1;
     float growthStarted=-100;
+    int communityRevealSerial=-1;
+    float communityRevealStarted;
     Texture2D clubGatheringPlaza;
     bool CharacterGrowthVisible {get{return started&&game.s.phase!="lobby"&&Time.unscaledTime-growthStarted<CharacterGrowthDuration;}}
     int CharacterStage {get{return started&&game.s.players.Count>0&&game.s.phase!="lobby"?CharacterStageFor(game.Current):0;}}
@@ -19,7 +21,7 @@ public partial class IFLifeApp {
         }
         return game.StageOf(p);
     }
-    void ResetCharacterPresentation(){observedBoardMove=-1;boardWalkActive=false;boardWalkStarted=-1;observedCharacterStage=-1;for(int i=0;i<observedPlayerStages.Length;i++)observedPlayerStages[i]=-1;growthFromStage=growthToStage=-1;growthStarted=-100;inspectedBoardTile=-1;careerCatalogSerial=-1;}
+    void ResetCharacterPresentation(){observedBoardMove=-1;boardWalkActive=false;boardWalkStarted=-1;observedCharacterStage=-1;for(int i=0;i<observedPlayerStages.Length;i++)observedPlayerStages[i]=-1;growthFromStage=growthToStage=-1;growthStarted=-100;inspectedBoardTile=-1;careerCatalogSerial=-1;communityRevealSerial=choiceRevealSerial=-1;}
     void UpdateCharacterPresentation(){
         if(game==null||!started||game.s.phase=="lobby"){ResetCharacterPresentation();return;}
         if(BoardMoving||DiceVisible)return;
@@ -71,12 +73,20 @@ public partial class IFLifeApp {
     void CharacterSceneOverlay(){
         var s=game.s;
         if(s.phase!="social-result"||BoardMoving||boardOnly||s.communityParticipants.Length==0)return;
+        if(Event.current.type==EventType.Repaint&&communityRevealSerial!=s.communitySerial){
+            communityRevealSerial=s.communitySerial;
+            communityRevealStarted=Time.unscaledTime;
+        }
+        float reveal=reduceMotion?1:Mathf.Clamp01((Time.unscaledTime-communityRevealStarted)/.88f);
+        float ease=Mathf.SmoothStep(0,1,reveal);
         var scene=new Rect(271,375,600,232);
         Frame(scene);
         var artwork=new Rect(scene.x+6,scene.y+6,scene.width-12,scene.height-12);
         var sceneTexture=SharedSceneTexture(s.card);
         if(sceneTexture!=null)GUI.DrawTexture(artwork,sceneTexture,ScaleMode.ScaleAndCrop);
-        Fill(artwork,new Color(.015f,.027f,.05f,.34f));
+        Fill(artwork,new Color(.015f,.027f,.05f,Mathf.Lerp(.53f,.29f,ease)));
+        DrawCommunityPhotoCorners(artwork,ease);
+        if(s.communityParticipants.Length>1&&reveal<1)DrawCommunityGlints(artwork,reveal);
         Fill(new Rect(artwork.x,artwork.y,artwork.width,43),new Color(.015f,.027f,.05f,.77f));
         var card=game.content.Get(s.card);
         OneLine(new Rect(artwork.x+10,artwork.y+3,artwork.width-20,38),card.title+" · 모임의 기억",24,gold,true,TextAnchor.MiddleCenter);
@@ -84,9 +94,41 @@ public partial class IFLifeApp {
         for(int j=0;j<s.communityParticipants.Length;j++){
             var p=s.players[s.communityParticipants[j]];
             float center=scene.center.x+(j-(s.communityParticipants.Length-1)/2f)*step;
-            CharacterImage(new Rect(center-41,scene.y+52,82,123),CharacterArtwork.Body(p.avatar,s.positionProgress?CharacterStageFor(p):s.communityStage));
+            CharacterImage(new Rect(center-31,scene.y+150,62,24),CharacterArtwork.Load("Effects/character_shadow"));
+            var previousColor=GUI.color;
+            var actorColor=previousColor;
+            actorColor.a*=Mathf.Lerp(.62f,1,ease);
+            GUI.color=actorColor;
+            CharacterImage(new Rect(center-41,scene.y+52+7*(1-ease),82,123),CharacterArtwork.Body(p.avatar,s.positionProgress?CharacterStageFor(p):s.communityStage));
+            GUI.color=previousColor;
             Frame(new Rect(center-62,scene.y+175,124,37));
             OneLine(new Rect(center-56,scene.y+179,112,28),p.name,19,cream,true,TextAnchor.MiddleCenter);
+        }
+    }
+    void DrawCommunityPhotoCorners(Rect scene,float reveal){
+        const float inset=8,topOffset=51,line=2;
+        float length=Mathf.Lerp(8,21,reveal);
+        var tint=new Color(gold.r,gold.g,gold.b,.66f);
+        float left=scene.x+inset,right=scene.xMax-inset;
+        float top=scene.y+topOffset,bottom=scene.yMax-inset;
+        Fill(new Rect(left,top,length,line),tint);
+        Fill(new Rect(left,top,line,length),tint);
+        Fill(new Rect(right-length,top,length,line),tint);
+        Fill(new Rect(right-line,top,line,length),tint);
+        Fill(new Rect(left,bottom-line,length,line),tint);
+        Fill(new Rect(left,bottom-length,line,length),tint);
+        Fill(new Rect(right-length,bottom-line,length,line),tint);
+        Fill(new Rect(right-line,bottom-length,line,length),tint);
+    }
+    void DrawCommunityGlints(Rect scene,float reveal){
+        for(int i=0;i<8;i++){
+            float progress=Mathf.Clamp01((reveal-(i%4)*.09f)*1.35f);
+            float opacity=.42f*Mathf.Sin(progress*Mathf.PI);
+            if(opacity<=.015f)continue;
+            float inward=20+(i%4)*19+progress*12;
+            float x=i<4?scene.x+inward:scene.xMax-inward;
+            float y=scene.y+83+(i*43%73)-progress*18;
+            Circle(x,y,i%3==0?2.4f:1.6f,new Color(1f,.83f,.55f,opacity));
         }
     }
 }

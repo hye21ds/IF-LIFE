@@ -31,6 +31,7 @@ public partial class IFLifeApp {
             if(phase=="rolling")PlaySound("dice-shake",.65f);
             if(audioPhase=="rolling"&&phase!="rolling")PlaySound("dice-result",.55f);
             if(phase=="ending")PlaySound("ending",.7f);
+            if(phase=="social-result"&&game.s.communityParticipants.Length>=2)PlaySound("stage-up",.42f);
             audioPhase=phase;
         }
         if(!started){audioCard="";audioWalkSerial=-1;return;}

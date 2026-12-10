@@ -1,8 +1,8 @@
 # 엔딩 화면
 
-모든 플레이어가 31번 노후 설계와 남은 이야기를 마치면, 성장도가 부족한 사람만 마지막 성장을 합니다. 그 뒤 모든 참가자의 엔딩이 함께 열립니다. 아래 초상화를 누르거나 좌우 방향키로 서로의 엔딩을 볼 수 있습니다. LAN 참가자는 자신의 엔딩부터 봅니다.
+모든 플레이어가 31번 노후 설계와 남은 이야기를 마치면, 성장도가 부족한 사람만 마지막 성장을 합니다. 완주 광장에서 이번 판 순위를 짧게 발표한 뒤 각자의 엔딩이 열립니다. 기다리거나 `나의 엔딩 보기`로 바로 들어갑니다. 아래 초상화를 누르거나 좌우 방향키로 서로의 결과를 볼 수 있습니다. LAN 참가자는 자신의 엔딩부터 봅니다.
 
-첫 화면은 직업 결말에 맞는 배경, 은퇴한 캐릭터, 한 문장, 순위와 개인 목표를 표시합니다. `전체 기록`에서 최종 능력치와 엔딩에 반영된 실제 사건을 볼 수 있습니다. 가장 최근에 함께 참가한 공동 활동이 있으면 바로 아래에 당시 장면을 보여줍니다. 활동 기록과 참가자의 성장 단계를 불러와 당시의 캐릭터를 배치합니다.
+개인 화면은 직업 결말에 맞는 배경, 은퇴한 캐릭터, 선택이 남긴 결과, 순위와 개인 목표를 표시합니다. 일반 엔딩도 실제 마지막 직업 선택에 맞는 결과를 보여줍니다. `전체 기록`에서 최종 능력치와 엔딩에 반영된 실제 사건을 볼 수 있습니다. `결과 다시 보기`는 완주 발표를 다시 엽니다. 가장 최근에 함께 참가한 공동 활동이 있으면 바로 아래에 당시 장면을 보여줍니다. 활동 기록과 참가자의 성장 단계를 불러와 당시의 캐릭터를 배치합니다.
 
 ## 새 이미지
 
@@ -13,8 +13,13 @@ Codex 내장 ImageGen으로 만든 배경에 Unity가 현재 판의 캐릭터와
 - [새 출발의 강변](../Assets/Resources/Endings/epilogue-bridge.png)
 - [동네 산책](../Assets/Resources/Events/river-walk-memory.png)
 - [작은 문화 모임](../Assets/Resources/Events/culture-courtyard-memory.png)
+- [완주 발표 광장](../Assets/Resources/Endings/finish-plaza.png)
 
 ## 생성 프롬프트
+
+**완주 발표 광장**
+
+> Use case: stylized-concept. Wide full-bleed 16:9 environment illustration for the short finale of a cozy Korean university-town life board game. An inviting open brick plaza viewed at standing eye level at blue hour, with a small low stone fountain choreographed visually in the midbackground, and buildings and tall lanterns in well-defined soft layers. A familiar brick university clock tower in the distance, subtle warm lanterns and a few tiny soft golden motes in the upper outer edges. A broad quiet low-detail center and shaded lower area where 2–4 live player cards will be displayed over the background. Dark midnight navy architectural shadows, honey lights, dusty twilight plum and copper highlights; painterly premium 3D miniature diorama with beautiful materials and tasteful cinematic restraint. No lettering, numbers, logos, people, objects resembling UI, frames, podium, or graphic overlay.
 
 **커리어 성취의 옥상**
 

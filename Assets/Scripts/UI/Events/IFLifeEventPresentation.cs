@@ -26,7 +26,7 @@ public partial class IFLifeApp {
         else Txt(new Rect(240,23,310,23),"CHOOSE · EXPERIENCE · LOOK BACK",12,gold);
         if(started&&game.s.players.Count>0){
             var s=game.s;
-            string status=s.phase=="ending"?"게임 종료":
+            string status=s.phase=="ending"?(EndingCeremonyVisible?"이번 판 결과":"게임 종료"):
                 s.phase=="lobby"?"대기실":
                 s.phase=="social"?"모두의 차례 · 공동 활동":
                 s.phase=="social-result"?"공동 활동 결과":

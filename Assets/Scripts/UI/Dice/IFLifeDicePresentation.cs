@@ -23,14 +23,31 @@ public partial class IFLifeApp {
         }
         DrawDiceProgress(new Rect(371,683,807,31),DicePresentationProgress(diceTable==null?0:diceTable.Elapsed,!rolling));
         if(rolling)OneLine(new Rect(360,746,830,43),"바닥에 닿아 완전히 멈추면 결과가 결정됩니다",21,cream,true,TextAnchor.MiddleCenter);
-        else { Frame(new Rect(350,385,900,130),false,true);Frame(new Rect(355,390,890,120));OneLine(new Rect(375,394,850,112),game.s.dice+"칸으로 이동",68,gold,true,TextAnchor.MiddleCenter);OneLine(new Rect(360,746,830,43),"도시의 칸을 따라 이동합니다",21,cream,true,TextAnchor.MiddleCenter); }
+        else{
+            var banner=new Rect(350,385,900,130);
+            Frame(banner,false,true);
+            Frame(new Rect(355,390,890,120));
+            DrawDiceResultGlints(banner);
+            int distance=Mathf.Max(0,VisibleMoveDestination-game.s.boardMoveFrom);
+            string movement=distance<game.s.dice?"마지막 칸까지 "+distance+"칸 이동합니다":"도시의 칸을 따라 이동합니다";
+            OneLine(new Rect(375,394,850,112),game.s.dice+"칸",68,gold,true,TextAnchor.MiddleCenter);
+            OneLine(new Rect(360,746,830,43),movement,21,cream,true,TextAnchor.MiddleCenter);
+        }
     }
-    void DiceOrbit(Vector3 viewport,int index){
-        if(viewport.z<=0)return;Vector2 center=new Vector2(DiceView.x+viewport.x*DiceView.width,DiceView.y+(1-viewport.y)*DiceView.height);float phase=Time.unscaledTime*2.3f+index*Mathf.PI;
-        for(int i=0;i<32;i++){
-            float angle=phase-i*.055f;Vector2 point=center+new Vector2(Mathf.Cos(angle)*76,Mathf.Sin(angle)*31);
-            if(point.x<350||point.x>1250||point.y<350||point.y>655)continue;
-            float alpha=(1-i/32f)*.65f;Circle(point.x,point.y,i<3?3.2f:1.7f,new Color(1,.72f,.20f,alpha));if(i==0)Circle(point.x,point.y,1.7f,new Color(1,1,.87f,.9f));
+
+    void DrawDiceResultGlints(Rect banner){
+        if(reduceMotion||Event.current.type!=EventType.Repaint)return;
+        float progress=Mathf.Clamp01(1-(diceResultUntil-Time.unscaledTime)/DiceResultDuration);
+        float opacity=Mathf.SmoothStep(0,1,progress*8)*(1-progress);
+        float expansion=1-(1-progress)*(1-progress);
+        var highlight=new Color(1f,.84f,.43f,opacity*.85f);
+        float streak=Mathf.Lerp(60,320,expansion);
+        Fill(new Rect(banner.center.x-streak*.5f,banner.y+5,streak,2),highlight);
+        Fill(new Rect(banner.center.x-streak*.5f,banner.yMax-6,streak,2),highlight);
+        for(int i=0;i<12;i++){
+            float angle=(i+.3f)*2*Mathf.PI/12;
+            var point=banner.center+new Vector2(Mathf.Cos(angle)*(318+147*expansion),Mathf.Sin(angle)*(37+43*expansion));
+            DrawMotionGlint(point,(i%3==0?8:5)*(1-progress*.45f),highlight,opacity*.88f);
         }
     }
     void DrawDiceProgress(Rect r,float value){

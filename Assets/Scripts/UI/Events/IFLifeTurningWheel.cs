@@ -86,6 +86,7 @@ public partial class IFLifeApp {
         if(Event.current.type==EventType.Repaint&&spinning){int tick=Mathf.FloorToInt(angle/45);if(tick!=lastTurningTick&&Time.unscaledTime-lastTurningTickTime>.08f){lastTurningTick=tick;lastTurningTickTime=Time.unscaledTime;PlaySound("ui-click",.4f);}}
         if(result&&!spinning){
             if(animate&&Event.current.type==EventType.Repaint&&turningResultSound!=s.serial){turningResultSound=s.serial;PlaySound("stage-up",.6f);}
+            if(animate&&!reduceMotion)DrawTurningReveal(s.turningIndex,Time.unscaledTime-turningStarted-LifeGame.TurningSpinSeconds);
             var turning=game.careers.turnings[s.turningIndex];
             TurningText(1001,380,450,92,turning.title,32,gold);
             Txt(TurningRect(963,510,532,46),turning.description,22,cream,false,TextAnchor.MiddleCenter);
@@ -102,6 +103,22 @@ public partial class IFLifeApp {
         string time=spinning?"룰렛이 멈추면 결과가 공개됩니다":Mathf.CeilToInt(s.remaining)+"초 · "+(MyTurn?"시간이 지나면 자동으로 진행됩니다":"현재 플레이어의 선택을 기다립니다");
         TurningText(645,874,450,35,time,17,cream,false);
     }
+
+    void DrawTurningReveal(int index,float elapsed){
+        if(Event.current.type!=EventType.Repaint||elapsed<0||elapsed>1.35f)return;
+        var rect=TurningRect(952,340,548,156);
+        float life=Mathf.Clamp01(elapsed/1.35f);
+        float light=Mathf.Sin(life*Mathf.PI);
+        Color tint=Color.Lerp(gold,TurningSectorColors[Mathf.Clamp(index,0,TurningSectorColors.Length-1)],.26f);
+        tint.a=.52f*light;
+        Outline(new Rect(rect.x-3-life*6,rect.y-3-life*5,rect.width+6+life*12,rect.height+6+life*10),2,tint);
+        for(int i=0;i<6;i++){
+            float x=rect.x+rect.width*(i%3+1)/4;
+            float y=i<3?rect.y-5-life*12:rect.yMax+5+life*12;
+            Circle(x+(i%3-1)*life*15,y,2.5f+(i%2),tint);
+        }
+    }
+
     void ReleaseTurningWheel(){if(turningDisk!=null)Destroy(turningDisk);if(turningPointer!=null)Destroy(turningPointer);}
 }
 }

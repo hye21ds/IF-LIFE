@@ -8,6 +8,8 @@ public partial class IFLifeApp : MonoBehaviour {
     LifeGame game; NetworkSessionManager net; bool network,client,started,saved,showRecords,settings,chatOpen=true;
     int me,sequence,selectedPlayer,previewAvatar,previewGoal; float sync,lastChat=-5,lastReaction=-5;
     string playerName="혜나",address="127.0.0.1",chatInput="",notice="",recordText="";
+    const string ReduceMotionPreference="IFLife.Visual.ReduceMotion";
+    bool reduceMotion;
     string[] hostLanAddresses=Array.Empty<string>();
     int hostLanAddressIndex;
     float lanJoinDeadline;
@@ -19,7 +21,7 @@ public partial class IFLifeApp : MonoBehaviour {
     readonly string[] reactions={"박수","축하","응원","놀람","슬픔","고민"};
     public static bool BootToDemo;
     public LifeGame Game {get{return game;}}
-    void Awake(){Input.imeCompositionMode=IMECompositionMode.On;Application.runInBackground=true;Application.targetFrameRate=60;game=new LifeGame(JsonUtility.FromJson<Content>(Resources.Load<TextAsset>("Cards/events").text));font=Font.CreateDynamicFontFromOSFont(new[]{"Malgun Gothic","맑은 고딕","Arial"},18);white=Texture2D.whiteTexture;chatOpen=false;InitializeLogin();if(BootToDemo){SetupLocal();StartGame();BootToDemo=false;} }
+    void Awake(){Input.imeCompositionMode=IMECompositionMode.On;Application.runInBackground=true;Application.targetFrameRate=60;game=new LifeGame(JsonUtility.FromJson<Content>(Resources.Load<TextAsset>("Cards/events").text));font=Font.CreateDynamicFontFromOSFont(new[]{"Malgun Gothic","맑은 고딕","Arial"},18);white=Texture2D.whiteTexture;chatOpen=false;reduceMotion=PlayerPrefs.GetInt(ReduceMotionPreference,0)!=0;InitializeLogin();if(BootToDemo){SetupLocal();StartGame();BootToDemo=false;} }
     void OnDestroy(){ReleaseFinalReview();ReleaseEndingArt();ReleaseTurningWheel();ReleaseBoardIcons();if(balancedBoardArt!=null&&balancedBoardArt.name=="IF LIFE natural board")Destroy(balancedBoardArt);net?.Dispose();ResetPhysicalDice();Input.imeCompositionMode=IMECompositionMode.Auto;}
     void OnApplicationFocus(bool focused){if(focused)Input.imeCompositionMode=IMECompositionMode.On;}
     void Start(){

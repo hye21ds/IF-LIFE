@@ -132,7 +132,7 @@ public partial class IFLifeApp {
     IEnumerator ReviewScreens(){
         string[] allScreens={"01-main","02-lobby","03-board","04-event","05-followup","06-social","07-inventory","08-ending","09-records","10-settings","11-chat","12-four-player-social","13-help","14-player","15-reward","16-result","17-four-ending","18-four-lobby","19-board-full","20-characters-four","21-characters-growth","22-characters-community","23-character-aged","24-characters-reactions","25-conversation-all","26-conversation-chat","27-conversation-reaction","28-conversation-empty","29-conversation-history","30-item-book","31-item-health","32-item-hobby","33-item-social","34-item-money","35-item-discount-ready","36-item-discount-used","37-dice-popup-rolling","38-dice-popup-result","39-negative-warning","40-board-walk","41-career-choice","42-final-growth","43-final-review","44-career-ending","45-turning-wheel","46-negative-bag","47-four-pawn-stack","48-three-ending","49-four-ending-lan-guest","50-four-ending-history","51-four-ending-chat","52-four-ending-general"};
         string[] gameplayScreens={"53-community-vote-chat","54-community-result","55-first-wheel","56-shared-wheel","57-career-callback","58-community-ending","59-docked-goal"};
-        string[] journeyScreens={"60-guest-entry","61-first-choice-result","62-first-dice","63-last-tile","64-leave-match","65-deferred-story","66-retirement-at-cap","67-journal-retirement","68-ending-two-host","69-ending-two-guest","70-ending-shared-scene","71-ending-achievement","72-ending-relations"};
+        string[] journeyScreens={"60-guest-entry","61-first-choice-result","62-first-dice","63-last-tile","64-leave-match","65-deferred-story","66-retirement-at-cap","67-journal-retirement","68-ending-two-host","69-ending-two-guest","70-ending-shared-scene","71-ending-achievement","72-ending-relations","73-board-landing-effect","74-ending-ceremony-winner","75-ending-ceremony-tie","76-turning-reveal"};
         string[] args=Environment.GetCommandLineArgs();
         int filter=Array.IndexOf(args,"-qa-ui-only");
         var screens=allScreens.Concat(gameplayScreens).Concat(journeyScreens).ToArray();
@@ -240,6 +240,33 @@ public partial class IFLifeApp {
     }
 
     void PrepareJourneyReview(string screen){
+        if(screen=="73-board-landing-effect"){
+            reduceMotion=false;
+            StartGame();
+            game.s.positionPrelude=false;
+            game.s.phase="roll";
+            game.Roll(3);
+            UpdateBoardMovement();
+            boardWalkStarted=Time.unscaledTime-(VisibleMoveDestination-game.s.boardMoveFrom)*BoardStepSeconds+.28f;
+            return;
+        }
+        if(screen=="74-ending-ceremony-winner"||screen=="75-ending-ceremony-tie"){
+            reduceMotion=false;
+            if(screen=="74-ending-ceremony-winner")PrepareEndingPreview(2);
+            else PrepareJourneyReview("68-ending-two-host");
+            InitializeEndingPresentation(game.s.players.Count);
+            endingCeremonyStarted=Time.unscaledTime-.23f;
+            endingStoryStarted=endingCeremonyStarted+EndingCeremonyDuration;
+            return;
+        }
+        if(screen=="76-turning-reveal"){
+            reduceMotion=false;
+            PrepareGameplayRevisionPreview("55-first-wheel");
+            game.rng=new System.Random(132);
+            game.SpinTurning();
+            game.s.remaining=LifeGame.TurningReadSeconds-.18f;
+            return;
+        }
         if(screen=="60-guest-entry"){
             previewGuestEntry=true;
             authUsername=authPassword="";

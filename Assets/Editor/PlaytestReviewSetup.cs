@@ -55,7 +55,28 @@ public static class PlaytestReviewSetup
         CheckRecords(content);
         CheckLeaveConfirmation(content);
         CheckDevelopmentPreview(content);
+        CheckEndingCeremony(content);
         Debug.Log("PLAYTEST PRESENTATION/RECORDS PASSED: pawn markers, ending previews, record privacy and isolation, in-progress leave confirmation.");
+    }
+
+    static void CheckEndingCeremony(Content content)
+    {
+        var game=new LifeGame(content);
+        foreach(string name in new[]{"느린 완주","첫 번째 우승","순위 없음","두 번째 우승"})
+            game.Add(name,0,0);
+        int[] rounds={7,4,0,4};
+        for(int i=0;i<rounds.Length;i++){
+            game.s.players[i].growthFinishRound=rounds[i];
+            game.s.players[i].growthFinishStep=rounds[i];
+        }
+        Require(IFLifeApp.EndingCeremonyOrder(game).SequenceEqual(new[]{1,3,0,2})&&
+            game.s.players.Count(game.RaceWinner)==2,"The ceremony must preserve tied official round ranks.");
+        game.s.freeStageNavigation=true;
+        Require(IFLifeApp.EndingCeremonyOrder(game).SequenceEqual(new[]{0,1,2,3})&&
+            !game.s.players.Any(game.RaceWinner),"Practice results must show without a competitive winner.");
+        var art=Resources.Load<Texture2D>("Endings/finish-plaza");
+        Require(art!=null&&Mathf.Abs(art.width/(float)art.height-16f/9)<.025f,"Missing wide finish plaza artwork.");
+        Debug.Log("IF LIFE FINISH CEREMONY CHECKS PASSED: tied winners, stable order, practice and scene artwork.");
     }
 
     static void CheckDevelopmentPreview(Content content)
