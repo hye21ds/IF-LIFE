@@ -79,6 +79,12 @@ public partial class IFLifeApp {
             followup?"이전 방학의 선택에서 이어진 이야기":
             s.round==1?"단계 주요 사건":
             "도착 칸 · "+BoardLayout.Names[BoardLayout.Index(game.Current.position)];
+        if(s.positionProgress&&card.id.Length==4&&card.id[0]=='G'&&int.TryParse(card.id.Substring(1),out int tileCard)&&
+            tileCard>=100&&tileCard<100+BoardLayout.Count){
+            int tile=tileCard-100;
+            string label=s.positionLanding&&tile==game.Current.position?"도착 칸":"이전 도착 칸";
+            context=label+" · "+BoardLayout.Names[tile];
+        }
         if(card.id=="B02")context="2단계 진로 준비 · 진로 선택";
         OneLine(new Rect(x+9,197,w-18,27),context,17,muted,true,TextAnchor.MiddleCenter);
         OneLine(new Rect(x,225,w,40),card.title,28,navy,true,TextAnchor.MiddleCenter);

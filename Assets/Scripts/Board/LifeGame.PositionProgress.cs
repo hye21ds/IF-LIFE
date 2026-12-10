@@ -35,6 +35,14 @@ public partial class LifeGame {
     }
 
     void ContinuePositionLanding(){
+        // A warning applies on arrival and does not spend a player's choice.
+        if(s.positionLanding&&!string.IsNullOrEmpty(s.positionLandingCard)&&content.Get(s.positionLandingCard).kind=="negative"){
+            string warning=s.positionLandingCard;
+            s.positionLandingCard="";
+            s.round=0;
+            Open(warning);
+            return;
+        }
         if(s.positionChoices>=PositionChoicesPerTurn){
             FinishPositionTurn();
             return;
@@ -67,7 +75,7 @@ public partial class LifeGame {
             FinishPositionTurn();
             return;
         }
-        s.phase="roll";s.card="";s.remaining=20;
+        s.phase="roll";s.card="";s.round=0;s.remaining=20;
     }
 
     void OpenPositionChoice(string id){

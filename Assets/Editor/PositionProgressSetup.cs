@@ -82,6 +82,16 @@ public static class PositionProgressSetup {
   retired.Roll(6);
   Check(retired.s.dice==6&&retired.s.boardMoveTo==32&&retired.Current.position==31&&retired.s.stage==5,
     "crossing the end retains the rolled face and stops before START");
+
+  var warning=New();
+  warning.Current.position=2;
+  warning.s.positionChoices=1;
+  warning.s.phase="roll";
+  warning.Roll(6);
+  Check(warning.s.phase=="result"&&warning.Current.negativeCards.Count==1&&warning.s.positionChoices==1,
+    "a warning applies at the landing even when the next phase is a route choice");
+  Step(warning,0,6,6);
+  Check(warning.s.phase=="choice"&&warning.s.card=="B02","mandatory route remains available after a warning");
  }
 
  public static void Tests(){
