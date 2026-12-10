@@ -41,9 +41,9 @@ public static class LoginSetup {
         var diceContent=JsonUtility.FromJson<Content>(Resources.Load<TextAsset>("Cards/events").text);
         for(int first=1;first<=6;first++)for(int second=1;second<=6;second++){
             var g=new LifeGame(diceContent);g.Add("A",0,0);g.Add("B",1,1);foreach(var player in g.s.players)player.ready=true;g.Start();g.Roll(first,second);
-            Require(g.s.diceA==Math.Min(2,first)&&g.s.diceB==Math.Min(2,second)&&g.s.dice==Math.Min(2,first)+Math.Min(2,second),"two independent faces and sum");
-            Require(g.Current.position==Math.Min(LifeGame.Ends[0],Math.Min(2,first)+Math.Min(2,second))&&g.s.phase=="choice","sum controls bounded board movement");
-            g.Roll(1,1);Require(g.s.dice==Math.Min(2,first)+Math.Min(2,second),"duplicate roll rejected");
+            Require(g.s.diceA==first&&g.s.diceB==second&&g.s.dice==first+second,"two independent faces and sum");
+            Require(g.Current.position==Math.Min(LifeGame.Ends[0],first+second)&&g.s.phase=="choice","sum controls bounded board movement");
+            g.Roll(1,1);Require(g.s.dice==first+second,"duplicate roll rejected");
         }
         Require(PhysicalDiceTable.UpperFace(Quaternion.identity)==1,"physical top face");
         Require(PhysicalDiceTable.UpperFace(Quaternion.Euler(180,0,0))==6,"physical opposite face");
@@ -51,7 +51,7 @@ public static class LoginSetup {
             tray.Throw(seed);bool moved=false;Vector3 initial=tray.Position(0);Quaternion rotation=tray.Rotation(0);
             for(int step=0;step<900&&!tray.Settled;step++){tray.Step();moved|=Vector3.Distance(initial,tray.Position(0))>.2f&&Quaternion.Angle(rotation,tray.Rotation(0))>10;}
             Require(tray.Settled&&moved,"rigidbodies really move rotate and settle");
-            Require(tray.First>=1&&tray.First<=2&&tray.Second>=1&&tray.Second<=2,"physical faces in range");
+            Require(tray.First>=1&&tray.First<=6&&tray.Second>=1&&tray.Second<=6,"physical faces in range");
             Require(tray.Position(0).y>.35f&&tray.Position(1).y>.35f,"both dice collide with floor");
             Require(PhysicalDiceTable.FaceAlignment(tray.Rotation(0))>.96f&&PhysicalDiceTable.FaceAlignment(tray.Rotation(1))>.96f,"both dice settle on faces");
         }
