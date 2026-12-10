@@ -1,8 +1,8 @@
 # 엔딩 화면
 
-각 플레이어의 승부용 목표 달성률은 31번 노후 설계의 선택 결과가 반영될 때 확정됩니다. 모두 남은 이야기와 마지막 성장을 마치면 완주 광장에 그 점수와 순위를 발표하고, 각자의 엔딩을 엽니다. 기다리거나 `나의 엔딩 보기`로 바로 들어갑니다. 아래 초상화를 누르거나 좌우 방향키로 서로의 결과를 볼 수 있습니다. LAN 참가자는 자신의 엔딩부터 봅니다.
+모두 31번 칸까지 이동하고 남은 이야기를 마치면 동네 문화제를 열고, 각자 노후 설계를 고릅니다. 두 활동을 정산하면 전원의 목표 달성률이 확정되고 완주 광장에서 순위를 발표합니다. `나의 엔딩 보기`로 개인 엔딩을 엽니다. 필요한 플레이어는 마지막 성장 선택을 한 번 해서 개인 결말을 바꿀 수 있습니다. 아래 초상화를 누르거나 좌우 방향키로 서로의 결과를 볼 수 있습니다. LAN 참가자는 자신의 엔딩부터 봅니다.
 
-개인 화면은 직업 결말에 맞는 배경, 은퇴한 캐릭터, 선택이 남긴 결과, 순위와 개인 목표를 표시합니다. 일반 엔딩도 실제 마지막 직업 선택에 맞는 결과를 보여줍니다. `전체 기록`에서 노후 설계 당시의 목표 달성률, 성장도 100을 처음 기록한 라운드, 최종 능력치와 엔딩에 반영된 사건을 볼 수 있습니다. `결과 다시 보기`는 완주 발표를 다시 엽니다. 가장 최근에 함께 참가한 공동 활동이 있으면 바로 아래에 당시 장면을 보여줍니다. 활동 기록과 참가자의 성장 단계를 불러와 당시의 캐릭터를 배치합니다.
+개인 화면에는 첫 결정과 이후 사건, 직업에 남긴 선택, 함께한 장면이 있습니다. 일반 엔딩도 실제 마지막 직업 선택에 맞는 결과를 보여줍니다. `전체 기록`에서 노후 설계 당시의 목표 달성률, 성장도 100을 처음 기록한 라운드, 최종 능력치와 엔딩에 반영된 사건을 볼 수 있습니다. `결과 다시 보기`는 완주 발표를 다시 엽니다. 가장 최근에 함께 참가한 공동 활동의 참가자와 성장 단계로 당시 장면을 복원하고, 문화제에 참여했다면 각자의 역할도 표시합니다.
 
 ## 새 이미지
 
@@ -14,8 +14,13 @@ Codex 내장 ImageGen으로 만든 배경에 Unity가 현재 판의 캐릭터와
 - [동네 산책](../Assets/Resources/Events/river-walk-memory.png)
 - [작은 문화 모임](../Assets/Resources/Events/culture-courtyard-memory.png)
 - [완주 발표 광장](../Assets/Resources/Endings/finish-plaza.png)
+- [동네 문화제 광장](../Assets/Resources/Events/neighborhood-festival.png)
 
 ## 생성 프롬프트
+
+**동네 문화제 광장**
+
+> Use case: illustration-story. Asset type: widescreen 16:9 Unity game environment for an illustrated Korean university-town life board game. Create a warmly lit neighborhood cultural festival the players prepared together, set in a small brick courtyard at blue hour. A tiny wooden market canopy with handcrafted objects on one rear side, a modest community stage with folded paper lanterns and simple drapery on the other, stacked folding chairs and a glimpse of campus rooftops behind. The focal point is the clear open foreground plaza where the real player sprites will be placed. A low eye-level wide composition, deliberate open ground across middle and lower center for 2–4 standing sprites. Keep enough feature detail in a wide center crop, with fewer objects near the frame bottom. Cozy handcrafted miniature diorama, premium painterly 3D board-game art matching IF LIFE's warm amber lanterns, navy twilight, spring cherry blossoms and brick textures, delicate amber light reflected on old stone, readable large silhouettes, restrained palette. No people or NPC silhouettes, no lettering/logos/numbers, no text, no interface, no frame. This is a new location illustration, full bleed.
 
 **완주 발표 광장**
 
