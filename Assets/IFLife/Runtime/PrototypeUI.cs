@@ -342,29 +342,52 @@ namespace IFLife
 
         void DrawBoard(GameState state)
         {
-            const int rows = 5, columns = 8;
+            const int columns = 8, rows = LifeBoard.TileCount / columns;
             const float rowHeight = 81, gap = 3;
+            DrawBoardProgress(state.stage);
+            GUILayout.Label("1라운드 주사위 이동  ·  2라운드 체크포인트에서 주요 사건", detail);
             Rect board = GUILayoutUtility.GetRect(0, rows * rowHeight, GUILayout.ExpandWidth(true));
             float colWidth = board.width / columns;
+            bool showLocation = !state.community && state.rewardOwner.Length == 0;
+            int currentTile = showLocation ? state.players[state.turn].position : -1;
             for (int row = 0; row < rows; row++)
             {
                 for (int col = 0; col < columns; col++)
                 {
                     int tile = row * columns + (row % 2 == 0 ? col : columns - 1 - col);
+                    int stage = LifeBoard.StageAt(tile);
                     var rect = new Rect(board.x + col * colWidth, board.y + row * rowHeight, colWidth - gap, rowHeight - gap);
-                    Fill(rect, TileColors[TileStage(tile)]);
-                    string number = tile == 0 ? "START" : (tile + 1).ToString();
-                    GUI.Label(new Rect(rect.x + 3, rect.y + 1, rect.width - 5, 19), number, detail);
+                    Fill(rect, TileColors[stage - 1]);
+                    string number = (tile + 1).ToString();
+                    string marker = tile == 0 ? "출발"
+                        : tile == LifeBoard.Checkpoint(stage) ? (tile == LifeBoard.TileCount - 1 ? "도착" : "체크")
+                        : tile == LifeBoard.Start(stage) ? "S0" + stage : "";
+                    if (tile == currentTile)
+                        Fill(new Rect(rect.x, rect.y, rect.width, 2), Gold);
+                    GUI.Label(new Rect(rect.x + 3, rect.y + 2, rect.width - 6, 20), number, detail);
+                    if (marker.Length > 0 && rect.width >= 45)
+                        GUI.Label(new Rect(rect.x + 26, rect.y + 2, rect.width - 27, 20), marker, centeredGold);
                     DrawTilePlayers(state, tile, rect);
                 }
             }
             GUILayout.Space(10);
         }
 
-        static int TileStage(int tile)
+        void DrawBoardProgress(int currentStage)
         {
-            // The six stage boundaries on the 40-cell board.
-            return tile < 28 ? tile / 7 : tile < 34 ? 4 : 5;
+            const float gap = 4;
+            Rect row = GUILayoutUtility.GetRect(0, 32, GUILayout.ExpandWidth(true));
+            float width = (row.width - gap * (LifeBoard.StageCount - 1)) / LifeBoard.StageCount;
+            for (int stage = 1; stage <= LifeBoard.StageCount; stage++)
+            {
+                var rect = new Rect(row.x + (stage - 1) * (width + gap), row.y, width, row.height);
+                bool current = stage == currentStage;
+                Fill(rect, stage < currentStage ? Panel : TileColors[stage - 1]);
+                if (current)
+                    Fill(new Rect(rect.x, rect.yMax - 3, rect.width, 3), Gold);
+                string text = width >= 80 ? Stages[stage - 1] : "S0" + stage;
+                GUI.Label(rect, text, current ? centeredGold : centered);
+            }
         }
 
         void DrawTilePlayers(GameState state, int tile, Rect rect)

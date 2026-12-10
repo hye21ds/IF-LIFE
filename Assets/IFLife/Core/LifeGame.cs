@@ -48,8 +48,6 @@ namespace IFLife
         public readonly GameState State=new GameState();
         readonly Random random;
         readonly Catalog catalog;
-        static readonly int[] Starts={0,7,14,21,28,34};
-        static readonly int[] Ends={6,13,20,27,33,39};
         public LifeGame(Catalog catalog,int seed=1) { this.catalog=catalog??throw new ArgumentNullException(nameof(catalog));random=new Random(seed); }
         public Player Join(string id,string name,int goal,int avatar=0)
         {
@@ -81,7 +79,8 @@ namespace IFLife
             State.itemUsed=false;State.discount=false;
             var p=State.players[State.turn];
             State.dice=State.round==0?random.Next(1,7):0;
-            p.position=State.round==0?Math.Min(Starts[State.stage-1]+State.dice,Ends[State.stage-1]):Ends[State.stage-1];
+            int checkpoint = LifeBoard.Checkpoint(State.stage);
+            p.position = State.round == 0 ? Math.Min(LifeBoard.Start(State.stage) + State.dice, checkpoint) : checkpoint;
             State.card=catalog.For(State.stage,State.round,p,State.dice);State.revision++;
         }
         public bool Choose(string id,int revision,int index)
@@ -137,11 +136,11 @@ namespace IFLife
         }
         void AdvanceStage()
         {
-            if(State.stage==6)
+            if(State.stage==LifeBoard.StageCount)
             {State.finished=true;foreach(var p in State.players)p.ending=Ending(p.route,p.aCount);State.revision++;return;}
             if(State.stage==2||State.stage==4)foreach(var p in State.players)Grant(p,random.Next(0,4));
             State.stage++;State.round=0;
-            foreach(var player in State.players)player.position=Starts[State.stage-1];
+            foreach (var player in State.players) player.position = LifeBoard.Start(State.stage);
         }
         public void Timeout()
         {

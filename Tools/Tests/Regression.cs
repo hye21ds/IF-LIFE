@@ -14,6 +14,14 @@ static class Regression
     {
         LanRoomCodeTests.Run();
         Catalog catalog;using(var f=File.OpenRead(args[0]))catalog=new Catalog((CatalogData)new DataContractJsonSerializer(typeof(CatalogData)).ReadObject(f));
+        var checkpointTiles = new[] { 6, 13, 20, 27, 33, 39 };
+        for (int stage = 1; stage <= LifeBoard.StageCount; stage++)
+        {
+            int start = stage == 1 ? 0 : checkpointTiles[stage - 2] + 1;
+            Check(LifeBoard.Start(stage) == start && LifeBoard.Checkpoint(stage) == checkpointTiles[stage - 1], "board boundaries");
+            for (int tile = start; tile <= checkpointTiles[stage - 1]; tile++)
+                Check(LifeBoard.StageAt(tile) == stage, "board stage mapping");
+        }
         Check(catalog.Cards.Count()==30,"card count");
         Check(catalog.Cards.Sum(x=>x.choices.Length)==62,"choice count");
         var invalid=catalog.Cards.ToArray();int original=invalid[0].choices[invalid[0].defaultChoice].money;invalid[0].choices[invalid[0].defaultChoice].money=-1;
@@ -28,6 +36,10 @@ static class Regression
             while(!g.State.finished&&guard++<200){
                 var s=g.State;if(s.rewardOwner!=""){g.ResolveReward(s.rewardOwner,s.revision,-1);continue;}if(s.community){g.Vote("a",s.revision,0);g.FinishCommunity();continue;}
                 string id=s.players[s.turn].id;int revision=s.revision;
+                int position = s.players[s.turn].position;
+                Check(LifeBoard.StageAt(position) == s.stage, "turn starts inside the active stage");
+                if (s.round == 1)
+                    Check(position == LifeBoard.Checkpoint(s.stage), "major choice uses the checkpoint");
                 int choice=s.card.id=="B01"?1:s.card.id=="B02"?route:s.round==1&&s.stage>=3&&s.stage<=5?(pattern>>(s.stage-3))&1:s.card.choices.Length-1;
                 Check(g.Choose(id,revision,choice),"legal choice accepted");
                 Check(!g.Choose(id,revision,choice),"duplicate request rejected");
