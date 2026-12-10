@@ -90,6 +90,20 @@ public partial class LifeGame {
             .Select(i=>StatNames[i]+" "+player.stats[i]+"/"+required[i]));
     }
 
+    public static string GoalChoiceProgress(Player player,int[] projected) {
+        var required=RequiredStats(player);
+        var relevant=Enumerable.Range(0,required.Length).Where(i=>required[i]>0).ToArray();
+        if(!relevant.Any(i=>projected[i]!=player.stats[i]))return "";
+        if(relevant.All(i=>projected[i]>=required[i]))return "이후 목표 기준 충족";
+        if(relevant.Length==5){
+            int before=relevant.Count(i=>player.stats[i]>=required[i]);
+            int after=relevant.Count(i=>projected[i]>=required[i]);
+            return before!=after?"목표 충족 능력치 "+before+" → "+after+" / 5":"목표 충족 능력치 "+after+" / 5 유지";
+        }
+        return "목표까지 · "+string.Join(" · ",relevant.Where(i=>projected[i]<required[i])
+            .Select(i=>StatNames[i]+" "+(required[i]-projected[i])+" 더 필요"));
+    }
+
     public static bool GoalMet(Player player) {
         var required=RequiredStats(player);
         return Enumerable.Range(0,required.Length).All(i=>player.stats[i]>=required[i]);

@@ -5,8 +5,35 @@ using IFLife;
 public static class CareerSystemSetup {
  static void Check(bool ok,string label){if(!ok)throw new Exception("CAREER TEST: "+label);}
  static LifeGame New(){var g=new LifeGame(JsonUtility.FromJson<Content>(Resources.Load<TextAsset>("Cards/events").text));g.Add("A",0,0);g.Add("B",1,1);return g;}
+ static void VerifyCareerThreads(LifeGame catalog){
+  var episodes=catalog.content.cards.Where(card=>card.id.StartsWith("J_",StringComparison.Ordinal)).ToArray();
+  Check(episodes.Length==36&&episodes.SelectMany(card=>card.choices).Select(choice=>choice.text).Distinct().Count()==108,"36 episodes with distinct decisions");
+  foreach(var job in catalog.careers.careers){
+   var game=New();var player=game.Current;
+   player.route=job.route;player.careerId=job.id;player.stats=new[]{8,8,8,8,8};
+   var opening=game.content.Get("J_"+job.id+"_2");
+   game.s.card=opening.id;game.s.phase="choice";
+   Check(game.Choose(1),"first episode choice "+job.id);
+   var followup=game.content.Get("J_"+job.id+"_3");
+   game.s.card=followup.id;game.s.phase="choice";
+   var context=game.ChoiceStoryContext(player,followup);
+   Check(context.Contains(opening.choices[1].text)&&context.Contains(followup.careerLeadIns[1]),"callback reflects actual past choice "+job.id);
+   var related=followup.choices[1];int stat=related.careerFollowStat;
+   var matching=(int[])player.stats.Clone();
+   for(int i=0;i<matching.Length;i++)matching[i]+=related.delta[i];
+   matching[stat]+=2;
+   Check(game.PreviewChoiceStats(player,related).SequenceEqual(matching),"matching decision gets projected bonus "+job.id);
+   var different=followup.choices[0];
+   var baseStats=player.stats.Zip(different.delta,(value,delta)=>value+delta).ToArray();
+   Check(game.PreviewChoiceStats(player,different).SequenceEqual(baseStats),"different decision retains base effect "+job.id);
+   Check(game.Choose(1)&&player.stats.SequenceEqual(matching)&&player.history.Last().cause==context,"actual bonus and recorded callback "+job.id);
+   var next=game.content.Get("J_"+job.id+"_4");
+   Check(game.ChoiceStoryContext(player,next).Contains(related.text),"third episode refers to the second choice "+job.id);
+  }
+ }
  public static void Tests(){
   var model=New();Check(model.careers.careers.Length==12&&model.AllEndings.Length==36,"12 careers / 36 endings");Check(model.AllEndings.Select(e=>e.id).Distinct().Count()==36,"unique IDs");Check(LifeGame.Growth(model.Current)==50&&model.Current.stats.All(v=>v==10),"initial 50/100");
+  VerifyCareerThreads(model);
   var random=new System.Random(42);for(int n=0;n<1000;n++){LifeGame.Apply(model.Current,Enumerable.Range(0,5).Select(i=>random.Next(-20,21)).ToArray());Check(model.Current.stats.All(v=>v>=0)&&LifeGame.Growth(model.Current)<=100,"total cap and lower bound");}
   foreach(var job in model.careers.careers){foreach(int stage in new[]{2,3,4}){model.s.stage=stage;model.Current.careerId=job.id;model.Current.route=job.route;Check(model.content.Get(model.Major(model.Current)).title.Contains(job.name),"career event");}}
   foreach(var ending in model.AllEndings){var g=New();var p=g.Current;p.careerId=ending.careerId;p.route=g.CareerOf(p).route;p.stats=(int[])ending.fixtureStats.Clone();p.history.Clear();
