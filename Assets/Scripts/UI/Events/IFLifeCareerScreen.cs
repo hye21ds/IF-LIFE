@@ -5,7 +5,7 @@ namespace IFLife {
 public partial class IFLifeApp {
     bool CareerScreenVisible {get{return started&&!BoardMoving&&new[]{"navigation-route","career","growth","review","roulette","roulette-result"}.Contains(game.s.phase);}}
     void CareerScreen(){
-        bool old=GUI.enabled;GUI.enabled=true;var s=game.s;var p=game.Current;
+        bool old=GUI.enabled;var s=game.s;var p=game.Current;
         if(s.phase=="navigation-route"){NavigationRouteScreen();GUI.enabled=old;return;}
         if(s.phase=="career"){CareerCatalogScreen();GUI.enabled=old;return;}
         if(s.phase=="review"){FinalLifeReviewScreen();GUI.enabled=old;return;}

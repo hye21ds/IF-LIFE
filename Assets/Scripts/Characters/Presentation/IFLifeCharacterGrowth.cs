@@ -17,6 +17,7 @@ public partial class IFLifeApp {
             CharacterImage(new Rect(center-27-pictureWidth,y,pictureWidth,height),CharacterArtwork.Body(p.avatar,before));
             float pulse=1+Mathf.Sin(Time.unscaledTime*4)*.018f;
             CharacterImage(new Rect(center+27-pictureWidth*(pulse-1)/2,y-height*(pulse-1),pictureWidth*pulse,height*pulse),CharacterArtwork.Body(p.avatar,after));
+            DrawGrowthEffect(new Rect(center+23+pictureWidth*.5f-52,y+height*.46f-52,104,104));
             OneLine(new Rect(center-23,y+height*.40f,46,52),"→",36,new Color(.58f,.36f,.10f),true,TextAnchor.MiddleCenter);
             OneLine(new Rect(center-27-pictureWidth,y+height+12,pictureWidth,34),(before+1)+"단계 모습",19,ink,true,TextAnchor.MiddleCenter);
             OneLine(new Rect(center+27,y+height+12,pictureWidth,34),(after+1)+"단계 모습",19,ink,true,TextAnchor.MiddleCenter);

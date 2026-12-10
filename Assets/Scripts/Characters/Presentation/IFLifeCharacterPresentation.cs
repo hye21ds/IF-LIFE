@@ -49,14 +49,20 @@ public partial class IFLifeApp {
         Rect body=new Rect(foot.x-w/2,foot.y-h*352/384f,w,h);CharacterImage(body,CharacterArtwork.Body(p.avatar,CharacterStageFor(p)));
         Circle(foot.x+w*.39f,foot.y-8,10,gold);Circle(foot.x+w*.39f,foot.y-8,8,navy);Txt(new Rect(foot.x+w*.39f-9,foot.y-18,18,20),(index+1).ToString(),12,cream,true,TextAnchor.MiddleCenter);
         if(CharacterStageFor(p)>=2)CharacterImage(new Rect(body.xMax-6,body.y+30,26,26),CharacterArtwork.Career(p.route));
-        if(CharacterGrowthVisible)DrawGrowthEffect(new Rect(foot.x-57,foot.y-100,114,114));
         if(p.reactionUntil>0){float bubbleY=Mathf.Max(195,body.y-43);Frame(new Rect(foot.x-22,bubbleY,44,40),true);CharacterImage(new Rect(foot.x-18,bubbleY+3,36,34),CharacterArtwork.Reaction(p.reaction));}
         float nameY=body.y<180?foot.y+13:body.y-24,nameWidth=crowded?94:122;Frame(new Rect(foot.x-nameWidth/2,nameY,nameWidth,25));OneLine(new Rect(foot.x-nameWidth/2+3,nameY+3,nameWidth-6,19),p.name,16,cream,true,TextAnchor.MiddleCenter);
         // 같은 칸에서는 몸 그림보다 발 근처를 눌러 각각 구분할 수 있게 합니다.
         Rect hit=crowded?new Rect(foot.x-18,foot.y-16,36,32):new Rect(body.x-3,body.y,w+6,h+10);
         if(GUI.Button(hit,new GUIContent("",p.name+"의 인생 카드"),GUIStyle.none))inspectedPlayer=index;
     }
-    void DrawGrowthEffect(Rect r){var texture=CharacterArtwork.Load("Effects/stage_up_8frames");if(texture==null)return;int frame=Mathf.Clamp(Mathf.FloorToInt((Time.unscaledTime-growthStarted)*8),0,7);GUI.DrawTextureWithTexCoords(r,texture,new Rect(frame/8f,0,1f/8,1));}
+    void DrawGrowthEffect(Rect r){
+        float elapsed=Time.unscaledTime-growthStarted;
+        if(elapsed<0||elapsed>=1)return;
+        var texture=CharacterArtwork.Load("Effects/stage_up_8frames");
+        if(texture==null)return;
+        int frame=Mathf.Min(7,Mathf.FloorToInt(elapsed*8));
+        GUI.DrawTextureWithTexCoords(r,texture,new Rect(frame/8f,0,1f/8,1));
+    }
     void CharacterSceneOverlay(){
         if(BoardMoving||NegativeEventVisible||chatOpen||settings||showRecords||showAchievements||boardOnly||inventoryOpen||helpOpen||inspectedPlayer>=0)return;
         bool social=game.s.phase=="social";
@@ -66,7 +72,6 @@ public partial class IFLifeApp {
             for(int j=0;j<communityPlayers.Length;j++){int i=communityPlayers[j];if(i>=game.s.players.Count)continue;var p=game.s.players[i];float x=660-total/2+j*step;CharacterImage(new Rect(x+20,468,64,96),CharacterArtwork.Body(p.avatar,game.s.positionProgress?CharacterStageFor(p):communityStage));OneLine(new Rect(x-5,570,130,27),p.name,16,cream,true,TextAnchor.MiddleCenter);}
             OneLine(new Rect(375,611,570,23),"참여를 선택한 플레이어만 표시합니다",13,faint,false,TextAnchor.MiddleCenter);
         }
-        if(CharacterGrowthVisible){Frame(new Rect(490,152,620,75),false,true);OneLine(new Rect(510,164,580,48),(CharacterStage+1)+"단계 · "+LifeGame.Stages[CharacterStage]+"  새로운 모습으로!",25,cream,true,TextAnchor.MiddleCenter);}
     }
 }
 }
