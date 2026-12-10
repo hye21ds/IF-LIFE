@@ -113,6 +113,7 @@ public partial class LifeGame {
             string id="J_"+Current.careerId+"_"+stage;
             if(!HasRecord(id)&&!stories.Contains(id))stories.Add(id);
         }
+        QueueFinalProjectStory(Current);
         if(!UsesCoordinatedFinale&&HasReachedBoardEnd(Current)&&!HasRecord(LastBoardStory)&&!stories.Contains(LastBoardStory))stories.Add(LastBoardStory);
     }
 
@@ -126,8 +127,7 @@ public partial class LifeGame {
                 s.remaining=0;
                 return;
             }
-            if(UsesCoordinatedFinale)CompletePendingProject(Current);
-            else LockGoalScore(Current);
+            if(!UsesCoordinatedFinale)LockGoalScore(Current);
             Current.boardComplete=true;
         }
         EndPositionTurn();
@@ -151,6 +151,7 @@ public partial class LifeGame {
                 s.phase="social";
                 s.card="C0"+(community+1);
                 s.votes=Enumerable.Repeat(-1,s.players.Count).ToArray();
+                s.festivalRevising=false;
                 s.remaining=FestivalActive?FinaleInputWindow(FestivalChoiceSeconds):15;
                 s.serial++;
                 return;

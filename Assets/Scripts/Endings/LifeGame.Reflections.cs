@@ -45,9 +45,34 @@ public partial class LifeGame {
             (s.epiloguePendingMask&(1<<seat))!=0&&s.players[seat].connected;
     }
 
+    public float EpilogueTimeLeft(int seat){
+        if(!CanChooseEpilogue(seat))return 0;
+        return s.epilogueTime?.Length==s.players.Count&&s.epilogueTime[seat]>=0
+            ?s.epilogueTime[seat]:EpilogueSeconds;
+    }
+
+    public bool BeginEpilogue(int seat){
+        if(!CanChooseEpilogue(seat))return false;
+        if(s.epilogueTime?.Length!=s.players.Count)
+            s.epilogueTime=Enumerable.Repeat(-1f,s.players.Count).ToArray();
+        if(s.epilogueTime[seat]>=0)return false;
+        s.epilogueTime[seat]=EpilogueSeconds;
+        return true;
+    }
+
     public int[] EpilogueDelta(Player player,int option){
         int remaining=HasGoalScore(player)?Math.Max(0,100-player.goalFinishStats.Sum()):0;
         return ReflectionAllocation(player,option,remaining);
+    }
+
+    public string PreviewEpilogueTitle(Player player,int option){
+        if(!HasGoalScore(player))return GetEnding(player).title;
+        var preview=new Player{
+            name=player.name,systemVersion=player.systemVersion,careerId=player.careerId,route=player.route,
+            history=player.history,stats=(int[])player.goalFinishStats.Clone()
+        };
+        Apply(preview,EpilogueDelta(player,option));
+        return DescribeEnding(preview,ResolveCareerEnding(preview)).Title;
     }
 
     void OpenCoordinatedEnding(){
@@ -57,6 +82,7 @@ public partial class LifeGame {
         s.running=false;
         s.turn=0;
         s.epiloguePendingMask=0;
+        s.epilogueTime=Enumerable.Repeat(-1f,s.players.Count).ToArray();
         for(int i=0;i<s.players.Count;i++){
             var player=s.players[i];
             if(Growth(player)<100&&HasGoalScore(player)){
@@ -66,7 +92,7 @@ public partial class LifeGame {
             player.finalEndingId=ResolveCareerEnding(player).id;
             player.finalReview=true;
         }
-        s.remaining=EpiloguePending?FinaleInputWindow(EpilogueSeconds):0;
+        s.remaining=0;
         TickEpilogue(0);
     }
 
@@ -84,10 +110,16 @@ public partial class LifeGame {
 
     void TickEpilogue(float delta){
         if(!EpiloguePending)return;
-        s.remaining=Math.Max(0,s.remaining-delta);
-        for(int i=0;i<s.players.Count;i++)
-            if((s.epiloguePendingMask&(1<<i))!=0&&(s.remaining<=0||!s.players[i].connected))
+        for(int i=0;i<s.players.Count;i++){
+            if((s.epiloguePendingMask&(1<<i))==0)continue;
+            if(!s.players[i].connected){
                 FinishEpilogue(i,DefaultEpilogueOption);
+                continue;
+            }
+            if(s.epilogueTime?.Length!=s.players.Count||s.epilogueTime[i]<0)continue;
+            s.epilogueTime[i]=Math.Max(0,s.epilogueTime[i]-Math.Max(0,delta));
+            if(s.epilogueTime[i]==0)FinishEpilogue(i,DefaultEpilogueOption);
+        }
     }
 
     void FinishEpilogue(int seat,int option){
@@ -105,7 +137,7 @@ public partial class LifeGame {
         player.recent=scene.choices[option].text;
         player.finalEndingId=ResolveCareerEnding(player).id;
         s.epiloguePendingMask&=~(1<<seat);
-        if(!EpiloguePending)s.remaining=0;
+        if(s.epilogueTime?.Length==s.players.Count)s.epilogueTime[seat]=-1;
     }
 
     int ReflectionTargetDistance(Player p,Ending target){

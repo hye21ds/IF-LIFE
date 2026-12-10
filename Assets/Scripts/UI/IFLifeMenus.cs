@@ -16,7 +16,7 @@ public partial class IFLifeApp {
         string instruction=network?"내 캐릭터와 목표를 정한 뒤 준비하세요. 모두 준비하면 방장이 시작합니다.":
             "참가자마다 이름, 캐릭터, 목표를 정하세요. 한 PC에서 차례대로 조작합니다.";
         OneLine(new Rect(200,175,1200,35),instruction,21,cream,false,TextAnchor.MiddleCenter);
-        OneLine(new Rect(200,215,1200,30),"완주할 때 개인 목표 달성률이 가장 높은 사람이 우승합니다.",19,gold,true,TextAnchor.MiddleCenter);
+        OneLine(new Rect(200,215,1200,30),"기본 목표 달성률로 순위를 정하고, 기본 100%끼리는 심화 달성률을 비교합니다.",19,gold,true,TextAnchor.MiddleCenter);
         Rule(420,255,760);
         var players=game.s.players;
         for(int i=0;i<4;i++){
@@ -45,9 +45,10 @@ public partial class IFLifeApp {
                 if(GUI.GetNameOfFocusedControl()==inputName)
                     Input.compositionCursorPos=GUIUtility.GUIToScreenPoint(new Vector2(x+46,491));
             }else Txt(new Rect(x+30,445,300,46),p.name,26,ink,true,TextAnchor.MiddleCenter);
-            LobbyPicker(new Rect(x+33,506,294,43),"캐릭터",avatarNames,p.avatar,editable,"avatar",i);
-            LobbyPicker(new Rect(x+33,558,294,45),"목표",LifeGame.Goals,p.goal,editable,"goal",i);
-            OneLine(new Rect(x+33,605,294,25),LifeGame.GoalCriteria(p),16,ink,false,TextAnchor.MiddleCenter);
+            LobbyPicker(new Rect(x+33,498,294,39),"캐릭터",avatarNames,p.avatar,editable,"avatar",i);
+            LobbyPicker(new Rect(x+33,542,294,41),"목표",LifeGame.Goals,p.goal,editable,"goal",i);
+            OneLine(new Rect(x+28,585,304,22),"기본 · "+LifeGame.GoalCriteria(p),16,ink,true,TextAnchor.MiddleCenter);
+            OneLine(new Rect(x+28,608,304,23),"심화 · "+LifeGame.StretchGoalCriteria(p),16,ink,false,TextAnchor.MiddleCenter);
             if(network){
                 if(editable){
                     if(Button(new Rect(x+33,637,294,46),p.ready?"준비 취소":"준비 완료",!p.ready))Send("ready",player:i);

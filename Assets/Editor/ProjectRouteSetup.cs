@@ -44,8 +44,11 @@ public static class ProjectRouteSetup {
         var card = game.content.Get(game.s.card);
         var before = (int[])actor.stats.Clone();
         var forecast = game.PreviewChoiceStats(actor, card.choices[option]);
-        Check(LifeGame.ProjectChoiceHint(card, option).Length > 0 && !forecast.SequenceEqual(before) && forecast.Sum() == 100,
-            "the choice hints at its future and shows real trade-offs at the cap");
+        var followup = game.content.Get(option == 0 ? "PX02" : "PX03");
+        var hint = game.ProjectChoiceHint(card, option);
+        Check(followup.choices.All(choice => hint.Contains(LifeGame.Effect(choice))) &&
+            !forecast.SequenceEqual(before) && forecast.Sum() == 100,
+            "the choice shows both real follow-up effects and actual trade-offs at the cap");
         Check(game.Choose(option) && actor.stats.SequenceEqual(forecast),
             "the route's displayed actual stat changes match the model");
         Check(game.ConfirmChoiceResult() && actor.pendingPositionStories.Count == 0,
@@ -78,22 +81,35 @@ public static class ProjectRouteSetup {
             Check(game.s.card == "G125", "the branch cannot be farmed");
         }
 
-        var skipped = NewGame();
-        PickRoute(skipped, 1);
-        RollFrom(skipped, 22, 4);
-        Check(skipped.s.phase == "result" && skipped.s.card.StartsWith("G20"), "warning landing keeps its own event");
-        var participant = skipped.s.players[0];
-        var beforeEnding = (int[])participant.stats.Clone();
-        RollFrom(skipped, 26, 5);
-        if (skipped.s.phase == "retirement-arrival") skipped.Tick(.1f);
-        var closure = participant.history.Single(entry => entry.card == "PX03");
-        Check(participant.boardComplete && participant.stats.SequenceEqual(beforeEnding) && closure.index == -1 &&
-            closure.cause.Contains("새로운 프로젝트"), "skipped ordinary landings still conclude the story without extra score");
+        for (int option = 0; option <= 1; option++) {
+            var skipped = NewGame();
+            PickRoute(skipped, option);
+            RollFrom(skipped, 22, 4);
+            Check(skipped.s.phase == "result" && skipped.s.card.StartsWith("G20"), "warning landing keeps its own event");
+            var participant = skipped.s.players[0];
+            int earlierRolls = participant.positionRolls;
+            RollFrom(skipped, 26, 5);
+            string followupId = option == 0 ? "PX02" : "PX03";
+            Check(skipped.s.phase == "choice" && skipped.s.card == followupId &&
+                !participant.boardComplete && participant.position == 31 && skipped.s.positionChoices == 1,
+                "the retirement landing opens the skipped project story before marking the player ready");
+
+            skipped.s = JsonUtility.FromJson<Session>(JsonUtility.ToJson(skipped.s));
+            participant = skipped.s.players[0];
+            var followup = skipped.content.Get(followupId);
+            var forecast = skipped.PreviewChoiceStats(participant, followup.choices[0]);
+            Check(skipped.Choose(0) && participant.stats.SequenceEqual(forecast) && skipped.ConfirmChoiceResult(),
+                "the recovered follow-up applies the real chosen effect after restoring the session");
+            var closure = participant.history.Single(entry => entry.card == followupId);
+            Check(participant.boardComplete && participant.positionRolls == earlierRolls + 1 && participant.position == 31 &&
+                closure.index == 0 && closure.cause.Contains(participant.history.Single(entry => entry.card == "PX01").choice),
+                "the fallback finishes exactly once on the existing move and records its true cause");
+        }
 
         var legacy = NewGame();
         legacy.s.coordinatedFinale = false;
         RollFrom(legacy, 16, 1);
         Check(legacy.s.card == "G117", "archived board rules keep their ordinary event");
-        Debug.Log("IF LIFE PROJECT ROUTE CHECKS PASSED: both branches, exact forecasts and distance, snapshot, warning priority, no repeated or extra score.");
+        Debug.Log("IF LIFE PROJECT ROUTE CHECKS PASSED: both paths, exact effects and distance, ordinary and retirement follow-ups, snapshot, warning priority, no duplicate choices.");
     }
 }

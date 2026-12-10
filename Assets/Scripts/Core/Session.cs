@@ -11,8 +11,10 @@ namespace IFLife {
     public string pendingLandingFollowup="";public int pendingLandingFollowupPlayer=-1;
     public bool freeStageNavigation,goalRanking;public int sharedTurningIndex=-1;public int growthRaceStep;
     public bool coordinatedFinale,festivalSucceeded,sequentialFinale;
+    public bool festivalRevising;
     public int retirementReadyMask,epiloguePendingMask;
     public int[] retirementChoices=new int[0];
+    public float[] epilogueTime=new float[0];
     public bool turningResultSpin;
     public bool choiceResultPending;public int[] choiceBefore=new int[0],choiceAfter=new int[0];
     public int systemVersion=2,turningIndex=-1;public bool turningDone;

@@ -17,7 +17,9 @@ public partial class LifeGame {
         }
     }
 
+    const int StretchRankingSessionVersion=4;
     public bool UsesGoalRanking=>s.goalRanking;
+    public bool UsesStretchGoalRanking=>UsesGoalRanking&&s.systemVersion>=StretchRankingSessionVersion;
     static bool HasGoalScore(Player player)=>player.goalFinishStats?.Length==StatNames.Length;
 
     void LockGoalScore(Player player){
@@ -27,8 +29,16 @@ public partial class LifeGame {
     int[] FinalGoalStats(Player player)=>UsesGoalRanking&&HasGoalScore(player)?player.goalFinishStats:player.stats;
 
     public string FinalGoalPercentText(Player player)=>GoalPercentText(player,FinalGoalStats(player));
+    public string FinalStretchGoalPercentText(Player player)=>StretchGoalPercentText(player,FinalGoalStats(player));
     public string FinalGoalProgress(Player player,bool detailed=false)=>GoalProgress(player,FinalGoalStats(player),detailed);
     public bool FinalGoalMet(Player player)=>GoalMet(player,FinalGoalStats(player));
+
+    public bool StretchGoalBreaksTie(Player player){
+        if(!UsesStretchGoalRanking||!HasGoalScore(player)||!FinalGoalMet(player))return false;
+        decimal stretch=StretchGoalCompletion(player,player.goalFinishStats);
+        return s.players.Any(other=>other!=player&&HasGoalScore(other)&&FinalGoalMet(other)&&
+            StretchGoalCompletion(other,other.goalFinishStats)!=stretch);
+    }
 
     static int LegacyRaceKey(Player player)=>player.growthFinishRound>0?player.growthFinishRound:player.growthFinishStep;
     public bool RaceWinner(Player player)=>RaceRank(player)==1;
@@ -39,7 +49,13 @@ public partial class LifeGame {
             1+s.players.Count(other=>other.growthFinishStep>0&&LegacyRaceKey(other)<LegacyRaceKey(player));
         if(!HasGoalScore(player)||s.phase!="ending"&&s.players.Any(other=>!HasGoalScore(other)))return 0;
         decimal rate=GoalCompletion(player,player.goalFinishStats);
-        return 1+s.players.Count(other=>HasGoalScore(other)&&GoalCompletion(other,other.goalFinishStats)>rate);
+        bool compareStretch=UsesStretchGoalRanking&&rate==1m;
+        decimal stretch=compareStretch?StretchGoalCompletion(player,player.goalFinishStats):0m;
+        return 1+s.players.Count(other=>{
+            if(!HasGoalScore(other))return false;
+            decimal otherRate=GoalCompletion(other,other.goalFinishStats);
+            return otherRate>rate||(compareStretch&&otherRate==rate&&StretchGoalCompletion(other,other.goalFinishStats)>stretch);
+        });
     }
 
     public string RaceOutcome(Player player){
@@ -48,7 +64,8 @@ public partial class LifeGame {
         if(rank==0)return "순위 기록 없음";
         if(UsesGoalRanking){
             string place=rank==1?(s.players.Count(RaceWinner)>1?"공동 우승":"우승"):rank+"위";
-            return place+" · 목표 달성률 "+FinalGoalPercentText(player);
+            string goal=place+" · 목표 달성률 "+FinalGoalPercentText(player);
+            return UsesStretchGoalRanking&&FinalGoalMet(player)?goal+" · 심화 "+FinalStretchGoalPercentText(player):goal;
         }
         if(rank==1)return s.players.Count(RaceWinner)>1?"공동 승리 · 같은 라운드 100 달성":"승리 · 가장 이른 라운드 100 달성";
         return rank+"위 · 다음 인생에 다시 도전!";

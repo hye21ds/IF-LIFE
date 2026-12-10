@@ -29,24 +29,15 @@ public partial class LifeGame {
         return followup.Length > 0 && !HasProjectStory(player, followup) ? followup : landingCard;
     }
 
-    void CompletePendingProject(Player player) {
-        if (!UsesCoordinatedFinale || !s.positionProgress) return;
-
-        var earlier = ProjectEntry(player);
-        string followup = ProjectFollowup(earlier);
-        if (followup.Length == 0 || HasProjectStory(player, followup)) return;
-
-        // A roll can skip the remaining ordinary landings. Close the story without adding a turn or score.
-        var card = content.Get(followup);
-        string resolution = followup == StableProjectCard
-            ? "진행하던 일을 마치고 계약 내용을 정리했다"
-            : "프로젝트를 마치고 동료들과 다음 만남을 약속했다";
-        player.history.Add(new History {
-            card = followup, title = card.title, choice = resolution,
-            effect = "능력치 변화 없음", index = -1, cause = ProjectStoryContext(player, card)
-        });
-        Log(player.name + " · " + resolution);
+    void QueueFinalProjectStory(Player player) {
+        if (!UsesCoordinatedFinale || !HasReachedBoardEnd(player)) return;
+        string followup = ProjectFollowup(ProjectEntry(player));
+        if (followup.Length > 0 && !HasProjectStory(player, followup))
+            player.pendingPositionStories.Add(followup);
     }
+
+    public static bool IsProjectStory(string cardId) =>
+        cardId == ProjectRouteCard || cardId == StableProjectCard || cardId == NewProjectCard;
 
     public static string ProjectStoryContext(Player player, Card card) {
         if (card?.cause != ProjectRouteCard) return "";
@@ -54,11 +45,10 @@ public partial class LifeGame {
         return ProjectFollowup(earlier) == card.id ? "자립 단계의 선택 · " + earlier.choice : "";
     }
 
-    public static string ProjectChoiceHint(Card card, int index) {
-        if (card?.id != ProjectRouteCard) return "";
-        if (index == 0) return "이후 계약을 다시 조율할 기회";
-        if (index == 1) return "이후 동료와 일을 넓힐 기회";
-        return "";
+    public string ProjectChoiceHint(Card card, int index) {
+        if (card?.id != ProjectRouteCard || index < 0 || index > 1) return "";
+        var followup = content.Get(index == 0 ? StableProjectCard : NewProjectCard);
+        return "후속 기본 효과 · " + string.Join("\n또는 ", followup.choices.Select(choice => Effect(choice)));
     }
 }
 }

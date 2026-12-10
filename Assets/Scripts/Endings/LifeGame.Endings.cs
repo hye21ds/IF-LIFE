@@ -9,6 +9,11 @@ public partial class LifeGame {
         new[]{0,0,0,24,24},
         new[]{14,14,14,14,14}
     };
+    static readonly int[][] StretchGoalThresholds={
+        new[]{60,0,0,0,0},
+        new[]{0,0,0,43,43},
+        new[]{17,17,17,17,17}
+    };
     static readonly int[][] PreviousGoalThresholds={
         new[]{35,0,0,0,0},
         new[]{0,0,0,25,25},
@@ -153,32 +158,41 @@ public partial class LifeGame {
         return player.systemVersion==2?PreviousGoalThresholds[index]:GoalThresholds[index];
     }
 
-    static decimal GoalCompletion(Player player,int[] stats) {
-        var required=RequiredStats(player);
+    static decimal GoalCompletion(Player player,int[] stats)=>CompletionBetween(stats,RequiredStats(player));
+
+    static decimal StretchGoalCompletion(Player player,int[] stats) {
+        int goal=GoalIndex(player.goal);
+        return CompletionBetween(stats,StretchGoalThresholds[goal],GoalThresholds[goal]);
+    }
+
+    static decimal CompletionBetween(int[] stats,int[] target,int[] floor=null) {
         int count=0;
         decimal commonDenominator=1;
-        foreach(int target in required){
-            if(target<=0)continue;
-            commonDenominator*=target;
+        for(int i=0;i<target.Length;i++){
+            int step=target[i]-(floor?[i]??0);
+            if(step<=0)continue;
+            commonDenominator*=step;
             count++;
         }
 
         // Add the capped ratios with a common denominator so equal fractions tie.
         decimal achieved=0;
-        for(int i=0;i<required.Length;i++){
-            int target=required[i];
-            if(target>0)achieved+=Math.Max(0,Math.Min(stats[i],target))*(commonDenominator/target);
+        for(int i=0;i<target.Length;i++){
+            int minimum=floor?[i]??0;
+            int step=target[i]-minimum;
+            if(step>0)achieved+=Math.Max(0,Math.Min(stats[i],target[i])-minimum)*(commonDenominator/step);
         }
         return achieved/(commonDenominator*count);
     }
 
-    public static string GoalPercentText(Player player,int[] projected=null){
-        return (GoalCompletion(player,projected??player.stats)*100)
-            .ToString("0.##",CultureInfo.InvariantCulture)+"%";
-    }
+    static string FormatGoalPercent(decimal completion)=>(completion*100).ToString("0.##",CultureInfo.InvariantCulture)+"%";
+    public static string GoalPercentText(Player player,int[] projected=null)=>FormatGoalPercent(GoalCompletion(player,projected??player.stats));
+    public static string StretchGoalPercentText(Player player,int[] projected=null)=>FormatGoalPercent(StretchGoalCompletion(player,projected??player.stats));
 
     public static string GoalCriteria(int goal)=>GoalCriteria(GoalThresholds[GoalIndex(goal)]);
     public static string GoalCriteria(Player player)=>GoalCriteria(RequiredStats(player));
+    public static string StretchGoalCriteria(int goal)=>GoalCriteria(StretchGoalThresholds[GoalIndex(goal)]);
+    public static string StretchGoalCriteria(Player player)=>StretchGoalCriteria(player.goal);
 
     static string GoalCriteria(int[] required) {
         if(required.All(value=>value==required[0]))return "모든 능력치 "+required[0]+" 이상";
@@ -216,7 +230,7 @@ public partial class LifeGame {
         return GoalMet(player,player.stats);
     }
 
-    static bool GoalMet(Player player,int[] stats) {
+    public static bool GoalMet(Player player,int[] stats) {
         var required=RequiredStats(player);
         return Enumerable.Range(0,required.Length).All(i=>stats[i]>=required[i]);
     }

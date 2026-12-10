@@ -5,6 +5,8 @@ using UnityEngine;
 namespace IFLife {
 public partial class IFLifeApp {
     Texture2D festivalArtwork;
+    int festivalRevisionSeat=-1;
+    int festivalSelectionSerial=-1;
     Texture2D FestivalArtwork{
         get{
             if(festivalArtwork==null)festivalArtwork=Resources.Load<Texture2D>("Events/neighborhood-festival");
@@ -16,8 +18,17 @@ public partial class IFLifeApp {
 
     int ActiveFinaleSeat(bool retirement){
         if(network)return Mathf.Clamp(me,0,game.s.players.Count-1);
+        if(!retirement&&festivalSelectionSerial!=game.s.serial){
+            festivalSelectionSerial=game.s.serial;
+            festivalRevisionSeat=-1;
+        }
         for(int i=0;i<game.s.players.Count;i++){
             if(game.s.players[i].connected&&(retirement?!game.RetirementReady(i):FestivalVote(i)<0))return i;
+        }
+        if(!retirement&&game.s.festivalRevising){
+            if(festivalRevisionSeat>=0&&festivalRevisionSeat<game.s.players.Count&&game.s.players[festivalRevisionSeat].connected)
+                return festivalRevisionSeat;
+            return game.s.players.FindIndex(player=>player.connected);
         }
         return -1;
     }
@@ -73,6 +84,9 @@ public partial class IFLifeApp {
             OneLine(new Rect(label.x+9,label.y+9,label.width-18,34),person.name,23,cream,true,TextAnchor.MiddleCenter);
             OneLine(new Rect(label.x+9,label.y+46,label.width-18,29),FinaleSeatStatus(i,retirement,result),17,
                 person.connected?EndingGold:faint,false,TextAnchor.MiddleCenter);
+            if(!network&&!retirement&&!result&&state.festivalRevising&&person.connected&&
+                GUI.Button(label,new GUIContent("",person.name+" 역할 바꾸기"),GUIStyle.none))
+                festivalRevisionSeat=i;
         }
     }
 
@@ -102,7 +116,8 @@ public partial class IFLifeApp {
         bool stage=Array.IndexOf(s.votes,LifeGame.FestivalStage)>=0;
         string missing=market&&stage?"필요한 역할이 모두 모였어요":
             market?"무대·안내가 필요해요":stage?"장터 운영이 필요해요":"두 역할을 나눠 맡아 보세요";
-        OneLine(new Rect(x,109,w,50),seat>=0?s.players[seat].name+" 님의 역할":"모두의 역할을 정하는 중",31,ink,true);
+        string heading=seat>=0?s.players[seat].name+(s.festivalRevising?" 님의 역할 조정":" 님의 역할"):"모두의 역할을 정하는 중";
+        OneLine(new Rect(x,109,w,50),heading,31,ink,true);
         OneLine(new Rect(x,164,w,30),missing,20,muted,true);
         Rule(x,211,w);
         if(seat>=0){
@@ -110,13 +125,17 @@ public partial class IFLifeApp {
             for(int role=0;role<3;role++){
                 float y=231+role*100;
                 var box=new Rect(x,y,w,88);
-                Fill(box,new Color(.92f,.87f,.76f));
-                Outline(box,1,new Color(.67f,.55f,.34f));
-                OneLine(new Rect(x+15,y+10,w-191,35),LifeGame.FestivalRoleName(role),24,ink,true);
-                OneLine(new Rect(x+15,y+47,w-186,28),game.PreviewFestivalEffect(person,role),17,muted);
+                bool missingRole=(market&&!stage&&role==LifeGame.FestivalStage)||
+                    (stage&&!market&&role==LifeGame.FestivalMarket);
+                Fill(box,missingRole?new Color(.96f,.89f,.70f):new Color(.92f,.87f,.76f));
+                Outline(box,1,missingRole?gold:new Color(.67f,.55f,.34f));
+                OneLine(new Rect(x+15,y+5,w-191,28),LifeGame.FestivalRoleName(role),22,ink,true);
+                OneLine(new Rect(x+15,y+35,w-186,23),game.PreviewFestivalEffect(person,role),17,muted);
+                bool canVote=game.CanVoteFestival(seat,role);
+                if(canVote)OneLine(new Rect(x+15,y+60,w-186,23),GoalChangeLabel(person,game.PreviewFestivalStats(person,role)),17,ink,true);
                 bool chosen=FestivalVote(seat)==role;
-                if(Button(new Rect(x+w-156,y+21,138,46),chosen?"선택함":"이 역할",chosen,
-                    !chosen&&game.CanVoteFestival(seat,role)))Send("vote",role,player:seat);
+                if(Button(new Rect(x+w-156,y+21,138,46),chosen?"선택함":missingRole?"필요한 역할":"이 역할",chosen||missingRole,
+                    !chosen&&canVote))Send("vote",role,player:seat);
             }
             if(network){
                 bool canSuggest=Time.unscaledTime-lastChat>=2;
@@ -128,10 +147,13 @@ public partial class IFLifeApp {
         }
         var latest=s.conversation.LastOrDefault(entry=>entry.kind=="chat"&&
             (entry.text=="장터 운영에 한 명 더 필요해요."||entry.text=="무대·안내에 한 명 더 필요해요."));
-        string note=latest==null?"두 역할이 모이면 활동 효과가 적용됩니다. 미선택은 쉬기로 진행해요.":
+        string instructions=s.festivalRevising?(!network?"이름을 눌러 역할을 바꿔 보세요.":"역할을 맞출 시간이 한 번 더 열렸어요."):
+            "역할 효과는 문화제가 열리면 적용돼요. 미선택은 쉬기로 진행합니다.";
+        string note=latest==null?instructions:
             latest.playerName+" · "+latest.text;
         Txt(new Rect(x,598,w,44),note,17,muted);
-        DecisionClock(x,652,w,"역할을 고르는 시간",game.FinaleInputWindow(LifeGame.FestivalChoiceSeconds));
+        DecisionClock(x,652,w,s.festivalRevising?"역할을 다시 맞출 시간":"역할을 고르는 시간",game.FinaleInputWindow(
+            s.festivalRevising?LifeGame.FestivalRevisionSeconds:LifeGame.FestivalChoiceSeconds));
     }
 
     void SendFestivalSuggestion(string text){

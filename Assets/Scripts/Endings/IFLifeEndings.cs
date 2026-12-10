@@ -9,6 +9,7 @@ public partial class IFLifeApp {
     Texture2D endingAchievementArt,endingRelationshipsArt,endingComebackArt,endingArtShade,endingWalkArt,endingCultureArt;
     float nextRecordSaveAttempt;
     bool endingSelectionInitialized,showEndingHistory,showSharedEndingScene,showOpeningMemory,showEpilogueChoice,confirmEndingRetry;
+    string[] epiloguePreviewTitles=Array.Empty<string>();
     int endingChatSpeaker;
     static readonly Color EndingInk=new Color(.058f,.082f,.125f);
     static readonly Color EndingGold=new Color(.94f,.73f,.39f);
@@ -18,6 +19,7 @@ public partial class IFLifeApp {
         selectedPlayer=network?Mathf.Clamp(me,0,count-1):0;
         historyScroll=Vector2.zero;
         showEndingHistory=showSharedEndingScene=showOpeningMemory=showEpilogueChoice=confirmEndingRetry=false;
+        epiloguePreviewTitles=Array.Empty<string>();
         chatOpen=false;
         endingChatSpeaker=0;
         endingSelectionInitialized=true;
@@ -79,6 +81,7 @@ public partial class IFLifeApp {
         if(selectedPlayer==player)return;
         selectedPlayer=player;
         showEndingHistory=showSharedEndingScene=showOpeningMemory=showEpilogueChoice=false;
+        epiloguePreviewTitles=Array.Empty<string>();
         historyScroll=Vector2.zero;
         endingStoryStarted=Time.unscaledTime;
     }
@@ -190,9 +193,9 @@ public partial class IFLifeApp {
             showOpeningMemory=true;
         }
         if((!network||selectedPlayer==me)&&game.CanChooseEpilogue(selectedPlayer)&&
-           Button(new Rect(555,textY+360,296,44),"마지막 선택 · "+Mathf.CeilToInt(game.s.remaining)+"초  ›")){
+           Button(new Rect(555,textY+360,296,44),"개인 결말 선택  ›")){
             chatOpen=false;
-            showEpilogueChoice=true;
+            ShowPersonalEpilogue(person);
         }
     }
 
@@ -222,26 +225,38 @@ public partial class IFLifeApp {
         if(Button(new Rect(1117,732,249,43),"엔딩으로 돌아가기",true))showOpeningMemory=false;
     }
 
+    void ShowPersonalEpilogue(Player person){
+        epiloguePreviewTitles=game.ReflectionScene(person).choices
+            .Select((_,index)=>game.PreviewEpilogueTitle(person,index)).ToArray();
+        Send("epilogue-open",player:selectedPlayer);
+        showEpilogueChoice=true;
+    }
+
     void DrawPersonalEpilogue(Player person){
         Fill(new Rect(0,65,1600,835),new Color(0,0,0,.79f));
-        Frame(new Rect(133,165,1334,558),true);
+        Frame(new Rect(133,147,1334,595),true);
         var scene=game.ReflectionScene(person);
-        OneLine(new Rect(182,196,1236,53),"마지막 선택 · "+scene.title,34,ink,true,TextAnchor.MiddleCenter);
+        OneLine(new Rect(182,184,1236,55),"개인 결말 선택 · "+scene.title,34,ink,true,TextAnchor.MiddleCenter);
+        OneLine(new Rect(1255,192,158,40),Mathf.CeilToInt(game.EpilogueTimeLeft(selectedPlayer))+"초",24,ink,true,TextAnchor.MiddleRight);
         OneLine(new Rect(182,262,1236,34),"확정된 목표 달성률은 "+game.FinalGoalPercentText(person)+"입니다. 선택은 내 결말에 반영돼요.",20,muted,false,TextAnchor.MiddleCenter);
         Rule(182,317,1236);
         for(int i=0;i<scene.choices.Length;i++){
-            var box=new Rect(177+i*416,346,401,222);
+            var box=new Rect(177+i*416,340,401,260);
             Fill(box,new Color(.93f,.88f,.76f));
             Outline(box,1,new Color(.67f,.55f,.34f));
             Txt(new Rect(box.x+18,box.y+12,box.width-36,76),scene.choices[i].text,23,ink,true,TextAnchor.MiddleCenter);
-            OneLine(new Rect(box.x+13,box.y+97,box.width-26,32),
+            OneLine(new Rect(box.x+13,box.y+92,box.width-26,32),
                 LifeGame.Effect(new Choice{delta=game.EpilogueDelta(person,i)}),18,muted,true,TextAnchor.MiddleCenter);
-            if(Button(new Rect(box.x+43,box.y+158,box.width-86,45),"이 선택으로 마무리",true)){
+            if(i<epiloguePreviewTitles.Length){
+                OneLine(new Rect(box.x+14,box.y+132,box.width-28,24),"예상 결말",15,muted,true,TextAnchor.MiddleCenter);
+                OneLine(new Rect(box.x+14,box.y+157,box.width-28,27),epiloguePreviewTitles[i],19,ink,true,TextAnchor.MiddleCenter);
+            }
+            if(Button(new Rect(box.x+43,box.y+198,box.width-86,45),"이 선택으로 마무리",true)){
                 Send("epilogue",i,player:selectedPlayer);
                 showEpilogueChoice=false;
             }
         }
-        if(Button(new Rect(607,620,386,54),"기본 결말 보기")){
+        if(Button(new Rect(607,647,386,54),"기본 결말 보기")){
             Send("epilogue",-1,player:selectedPlayer);
             showEpilogueChoice=false;
         }
@@ -250,8 +265,11 @@ public partial class IFLifeApp {
     string GoalCaption(Player person){
         int index=Mathf.Clamp(person.goal,0,LifeGame.Goals.Length-1);
         string progress=game.UsesGoalRanking?game.FinalGoalPercentText(person):(game.FinalGoalMet(person)?"달성":"미달성");
-        return LifeGame.Goals[index]+" · "+progress;
+        return LifeGame.Goals[index]+" · "+progress+
+            (ShowFinalStretch(person)?" · 심화 "+game.FinalStretchGoalPercentText(person):"");
     }
+
+    bool ShowFinalStretch(Player person)=>game.UsesStretchGoalRanking&&!game.s.freeStageNavigation&&game.FinalGoalMet(person);
 
     void EndingBadge(Rect r,string text,Color tint){
         Fill(r,new Color(.035f,.056f,.10f,.87f));
@@ -368,7 +386,9 @@ public partial class IFLifeApp {
         Rule(248,204,1104);
         string goalHeading=game.UsesGoalRanking?"노후 설계 기준 · "+GoalCaption(person):GoalCaption(person);
         OneLine(new Rect(250,216,730,27),goalHeading,21,ink,true);
-        OneLine(new Rect(250,243,730,23),game.FinalGoalProgress(person,true),16,muted);
+        string criteria=game.FinalGoalProgress(person,true);
+        if(ShowFinalStretch(person))criteria+="  ·  심화 기준 "+LifeGame.StretchGoalCriteria(person);
+        OneLine(new Rect(250,243,730,23),criteria,16,muted);
         OneLine(new Rect(1000,216,336,27),EndingRankLabel(person),21,ink,true,TextAnchor.MiddleRight);
         if(person.growthFinishRound>0&&!game.s.freeStageNavigation)
             OneLine(new Rect(985,243,351,23),"성장도 100 첫 도달 · "+person.growthFinishRound+"라운드",16,muted,false,TextAnchor.MiddleRight);
@@ -416,6 +436,12 @@ public partial class IFLifeApp {
     }
 
     bool CanSaveCompletedMatch=>!saved&&!qaMode&&!developmentPreview&&!game.EpiloguePending&&Time.unscaledTime>=nextRecordSaveAttempt;
+
+    void SaveExitingEnding(){
+        if(game?.s.phase!="ending"||qaMode||developmentPreview)return;
+        game.CompletePendingEpilogues();
+        SaveCompletedRecord();
+    }
 
     void SaveCompletedRecord(){
         if(game?.s.phase!="ending"){

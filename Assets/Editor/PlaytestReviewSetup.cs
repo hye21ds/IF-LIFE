@@ -10,6 +10,7 @@ public static class PlaytestReviewSetup
     public static void Build()
     {
         CoordinatedFinaleSetup.Run();
+        FestivalCoordinationSetup.Run();
         ProjectRouteSetup.Tests();
         DicePresentationSetup.Tests();
         PositionProgressSetup.Tests();
@@ -72,12 +73,15 @@ public static class PlaytestReviewSetup
         Require(game.StartPositionGame(),"The ceremony test must start a new ranked match.");
         game.s.phase="ending";
         game.s.players[0].goalFinishStats=new[]{28,10,10,10,10};
-        game.s.players[1].goalFinishStats=new[]{50,10,10,10,10};
+        game.s.players[1].goalFinishStats=new[]{51,10,10,10,10};
         game.s.players[3].goalFinishStats=new[]{51,10,10,10,10};
         game.s.players[0].growthFinishRound=4;
         game.s.players[0].growthFinishStep=1;
         Require(IFLifeApp.EndingCeremonyOrder(game).SequenceEqual(new[]{1,3,0,2})&&
             game.s.players.Count(game.RaceWinner)==2,"The ceremony must preserve tied goal ranks ahead of the first growth milestone.");
+        game.s.players[3].goalFinishStats[0]=52;
+        Require(IFLifeApp.EndingCeremonyOrder(game).SequenceEqual(new[]{3,1,0,2})&&
+            game.s.players.Count(game.RaceWinner)==1,"The ceremony places the higher stretch score first after matching base goals.");
         game.s.freeStageNavigation=true;
         Require(IFLifeApp.EndingCeremonyOrder(game).SequenceEqual(new[]{0,1,2,3})&&
             !game.s.players.Any(game.RaceWinner),"Practice results must show without a competitive winner.");

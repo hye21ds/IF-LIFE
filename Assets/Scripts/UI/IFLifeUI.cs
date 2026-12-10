@@ -158,10 +158,7 @@ public partial class IFLifeApp {
         GUI.matrix=Matrix4x4.identity;
     }
     void ReturnHome(){
-        if(!client&&game.s.phase=="ending"){
-            game.CompletePendingEpilogues();
-            SaveCompletedRecord();
-        }
+        SaveExitingEnding();
         net?.Dispose();
         net=null;
         network=client=started=false;

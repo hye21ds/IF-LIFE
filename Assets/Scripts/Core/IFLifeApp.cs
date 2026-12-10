@@ -9,7 +9,7 @@ public partial class IFLifeApp : MonoBehaviour {
     int me,sequence,selectedPlayer,previewAvatar,previewGoal; float sync,lastChat=-5,lastReaction=-5;
     string playerName="혜나",address="127.0.0.1",chatInput="",notice="",recordText="";
     const string ReduceMotionPreference="IFLife.Visual.ReduceMotion";
-    public const int LanProtocolVersion=2;
+    public const int LanProtocolVersion=3;
     bool reduceMotion;
     string[] hostLanAddresses=Array.Empty<string>();
     int hostLanAddressIndex;
@@ -24,6 +24,7 @@ public partial class IFLifeApp : MonoBehaviour {
     public LifeGame Game {get{return game;}}
     void Awake(){Input.imeCompositionMode=IMECompositionMode.On;Application.runInBackground=true;Application.targetFrameRate=60;game=new LifeGame(JsonUtility.FromJson<Content>(Resources.Load<TextAsset>("Cards/events").text));font=Font.CreateDynamicFontFromOSFont(new[]{"Malgun Gothic","맑은 고딕","Arial"},18);white=Texture2D.whiteTexture;chatOpen=false;reduceMotion=PlayerPrefs.GetInt(ReduceMotionPreference,0)!=0;InitializeLogin();if(BootToDemo){SetupLocal();StartGame();BootToDemo=false;} }
     void OnDestroy(){ReleaseFinalReview();ReleaseEndingArt();ReleaseTurningWheel();ReleaseBoardIcons();if(balancedBoardArt!=null&&balancedBoardArt.name=="IF LIFE natural board")Destroy(balancedBoardArt);net?.Dispose();ResetPhysicalDice();Input.imeCompositionMode=IMECompositionMode.Auto;}
+    void OnApplicationQuit(){SaveExitingEnding();}
     void OnApplicationFocus(bool focused){if(focused)Input.imeCompositionMode=IMECompositionMode.On;}
     void Start(){
         var args=System.Environment.GetCommandLineArgs();
@@ -187,6 +188,7 @@ public partial class IFLifeApp : MonoBehaviour {
         if(p.type=="jump-stage"){if(!network&&!DiceVisible&&!BoardMoving&&!CharacterGrowthVisible&&game.JumpToStage(p.value)){saved=false;ResetPhysicalDice();boardOnly=false;inventoryOpen=false;inspectedPlayer=-1;notice=(p.value+1)+"단계로 이동했습니다. 능력치·기록 유지 / 자유 진행으로 전환됩니다.";}return;}
         if(p.type=="vote"){game.Vote(p.player,p.value);return;}
         if(p.type=="retire"){game.SubmitRetirement(p.player,p.value);return;}
+        if(p.type=="epilogue-open"){game.BeginEpilogue(p.player);return;}
         if(p.type=="epilogue"){game.SubmitEpilogue(p.player,p.value);return;}
         if(p.player!=s.turn)return;
         if(p.type=="dismiss-item"){game.DismissItemCard();return;}

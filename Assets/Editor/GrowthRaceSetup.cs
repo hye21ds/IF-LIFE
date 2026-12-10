@@ -43,6 +43,46 @@ public static class GrowthRaceSetup {
     "ranking stays the same when the player order changes");
  }
 
+ static void CheckStretchRanking(){
+  var game=New(4,true);
+  var players=game.s.players;
+  players[1].goal=1;
+  players[2].goal=2;
+  players[0].goalFinishStats=new[]{56,10,10,14,10};
+  players[1].goalFinishStats=new[]{6,7,7,38,38};
+  players[2].goalFinishStats=new[]{16,16,16,16,15};
+  players[3].goalFinishStats=new[]{49,15,12,12,12};
+  game.s.phase="ending";
+  Check(game.UsesStretchGoalRanking&&LifeGame.GoalCriteria(players[0])=="돈 50 이상"&&
+    LifeGame.StretchGoalCriteria(players[0])=="돈 60 이상","new games keep the base target and advertise the stretch target");
+  Check(LifeGame.StretchGoalPercentText(players[0],new[]{50,10,10,10,10})=="0%"&&
+    LifeGame.StretchGoalPercentText(players[0],new[]{100,0,0,0,0})=="100%",
+    "only gains past the base count and gains past the stretch target are capped");
+  Check(players.Select(game.RaceRank).SequenceEqual(new[]{2,1,2,4})&&
+    players.Take(3).All(game.StretchGoalBreaksTie)&&
+    players.Take(3).Select(game.FinalStretchGoalPercentText).SequenceEqual(new[]{"60%","73.68%","60%"}),
+    "stretch separates base-100 ranks and equal stretch from different goals shares a rank");
+  players[0].stats=new[]{0,20,20,30,30};
+  Check(game.RaceRank(players[0])==2&&game.FinalStretchGoalPercentText(players[0])=="60%",
+    "post-retirement growth cannot change the frozen stretch ranking");
+
+  var restored=New(2,true);
+  restored.s=JsonUtility.FromJson<Session>(JsonUtility.ToJson(game.s));
+  Check(restored.UsesStretchGoalRanking&&restored.s.players.Select(restored.RaceRank).SequenceEqual(new[]{2,1,2,4}),
+    "the new rules and stretch ranks survive a session round trip");
+  restored.s.systemVersion=3;
+  restored.s=JsonUtility.FromJson<Session>(JsonUtility.ToJson(restored.s));
+  Check(!restored.UsesStretchGoalRanking&&restored.s.players.Select(restored.RaceRank).SequenceEqual(new[]{1,1,1,4}),
+    "the same archived v0.3.0 scores retain all original shared ranks");
+  players[0].goalFinishStats=new[]{25,25,25,15,10};
+  players[1].goalFinishStats=new[]{20,20,10,50,0};
+  players[2].goalFinishStats=new[]{7,7,7,7,7};
+  players[3].goalFinishStats=new[]{20,20,20,20,20};
+  Check(game.FinalStretchGoalPercentText(players[1])=="50%"&&
+    players.Select(game.RaceRank).SequenceEqual(new[]{1,1,1,4})&&players.All(p=>!game.StretchGoalBreaksTie(p)),
+    "stretch is irrelevant below a completed base even if one required stat is above its stretch threshold");
+ }
+
  static void PrepareRetiree(Player player,int position,int[] stats){
   player.position=position;
   player.furthestBoardStage=4;
@@ -121,6 +161,7 @@ public static class GrowthRaceSetup {
 
  public static void Tests(){
   CheckGoalCalculations();
+  CheckStretchRanking();
   CheckRetirementRanking();
   CheckLegacyRank();
   for(int a=1;a<=6;a++)for(int b=1;b<=6;b++)for(int first=0;first<2;first++)for(int vacation=0;vacation<3;vacation++){
@@ -156,7 +197,7 @@ public static class GrowthRaceSetup {
   for(int stage=1;stage<6;stage++){Check(nav.JumpToStage(stage)&&nav.s.stage==stage&&nav.s.players.All(p=>p.position==LifeGame.Starts[stage]),"real stage navigation restored");Check(nav.Current.stats.SequenceEqual(before)&&nav.Current.history.Any(h=>h.card=="KEEP"),"stats and history preserved");if(nav.s.phase=="navigation-route"){nav.SelectNavigationRoute(2);nav.SelectCareer(0);}}
   nav.Current.stats=new[]{20,20,20,20,20};nav.RecordGrowthRace("free mode");Check(nav.s.freeStageNavigation&&!nav.RaceWinner(nav.Current)&&nav.RaceRank(nav.Current)==0,"free navigation distinct from competitive win");Check(nav.JumpToStage(0)&&nav.s.stage==0,"backward navigation restored");
   var snapshotNav=JsonUtility.FromJson<Session>(JsonUtility.ToJson(nav.s));Check(snapshotNav.freeStageNavigation,"free mode synchronized");nav.s.phase="ending";Check(nav.RetryMatch()&&!nav.s.freeStageNavigation,"new match clears free mode");
-  Debug.Log("IF LIFE GROWTH RACE CHECKS PASSED: capped goal progress, exact cross-goal ties, 2/4 player rankings, immutable retirement scores, legacy snapshots, history-based final scenes and free mode");
+  Debug.Log("IF LIFE GROWTH RACE CHECKS PASSED: capped base and stretch progress, exact cross-goal ties, 2/4 player rankings, immutable retirement scores, legacy snapshots, history-based final scenes and free mode");
  }
  public static void Build(){Tests();ChoiceResultDesignSetup.Build();}
 }

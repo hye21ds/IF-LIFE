@@ -18,11 +18,13 @@ public partial class IFLifeApp {
     }
     AudioClip AudioClipFor(string key){if(!audioClips.TryGetValue(key,out var clip)){clip=Resources.Load<AudioClip>("Audio/"+key);audioClips[key]=clip;}return clip;}
     void PlaySound(string key,float gain=1){
+        if(qaMode)return;
         InitializeAudio();if(audioMuted||soundVolume<=0)return;var clip=AudioClipFor(key);if(clip==null)return;
         var source=soundSources[nextSound++%soundSources.Length];source.pitch=.97f+(float)audioRandom.NextDouble()*.06f;source.volume=soundVolume*Mathf.Clamp01(gain);source.clip=clip;source.Play();
     }
     void DiceImpactSound(float speed){if(speed<.6f||Time.unscaledTime-lastDiceImpact<.055f)return;lastDiceImpact=Time.unscaledTime;PlaySound("dice-impact",Mathf.Clamp(speed/7,.18f,.85f));}
     void UpdateGameAudio(){
+        if(qaMode)return;
         InitializeAudio();bool playing=started&&game.s.phase!="lobby";string wanted=playing?"cozy-board":"cozy-menu";
         if(musicKey!=wanted){musicSource.volume=Mathf.MoveTowards(musicSource.volume,0,Time.unscaledDeltaTime*.55f);if(musicSource.volume<=.001f){musicKey=wanted;musicSource.clip=AudioClipFor(wanted);if(musicSource.clip!=null)musicSource.Play();}}
         else musicSource.volume=Mathf.MoveTowards(musicSource.volume,audioMuted?0:musicVolume,Time.unscaledDeltaTime*.3f);

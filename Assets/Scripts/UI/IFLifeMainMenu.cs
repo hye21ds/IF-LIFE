@@ -40,8 +40,8 @@ public partial class IFLifeApp {
         OneLine(new Rect(1051,357,458,27),"내 인생 목표",21,ink,true);
         for(int i=0;i<LifeGame.Goals.Length;i++)
             if(Button(new Rect(1051+i*153,389,146,45),LifeGame.Goals[i],previewGoal==i))previewGoal=i;
-        OneLine(new Rect(1051,445,458,28),LifeGame.GoalCriteria(previewGoal),19,ink,true,TextAnchor.MiddleCenter);
-        OneLine(new Rect(1051,471,458,22),"완주할 때 목표 달성률로 순위를 정해요.",16,ink,false,TextAnchor.MiddleCenter);
+        OneLine(new Rect(1051,445,458,28),"기본 · "+LifeGame.GoalCriteria(previewGoal),19,ink,true,TextAnchor.MiddleCenter);
+        OneLine(new Rect(1051,471,458,22),"심화 · "+LifeGame.StretchGoalCriteria(previewGoal),16,ink,false,TextAnchor.MiddleCenter);
         Rule(1051,500,458);
 
         if(EventAction(new Rect(1051,507,458,62),"한 PC에서 함께하기  →",20,true,!JoiningLanRoom)){

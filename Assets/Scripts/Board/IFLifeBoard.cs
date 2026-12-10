@@ -98,6 +98,7 @@ public partial class IFLifeApp {
         var area=BoardArea;
         Frame(new Rect(12,138,1118,area.height+14));
         BoardArtCrop(area);
+        if(ChoosingFirstVacation&&!boardOnly)Fill(area,new Color(.035f,.06f,.11f,.22f));
         int currentTile=VisibleTurnTile();
         if(!boardOnly)DrawBoardRouteGuide(area,currentTile);
         if(!boardOnly&&currentTile>=0)DrawBoardTileFocus(area,BoardMoving?VisibleMoveDestination:currentTile,BoardMoving);
