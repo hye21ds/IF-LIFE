@@ -32,10 +32,12 @@ public partial class IFLifeApp {
         // The growth badge and bar are live data, never the example's baked +5 or 60 percent.
         ChoiceRecordBlank(1194,675,108,30,new Rect(1190,677,10,25));ChoiceRecordText(1191,674,114,33,growth==0?"변화 없음":(growth>0?"+":"")+growth+" 성장",22,ink);
         ChoiceRecordBlank(217,716,1110,61,new Rect(942,704,6,12));DrawDiceProgress(ChoiceRecordRect(230,729,1086,35),Mathf.Clamp01(total/100f));
-        string buttonText=MyTurn?(game.pendingItem>=0?"확인 · 가방 정리하기 →":"확인 · 다음 이야기로 →"):"친구가 결과를 확인하는 중";
+        string buttonText=MyTurn?ChoiceResultNextAction()+" →":p.name+" 님이 결과를 확인하는 중";
         ChoiceRecordBlank(520,837,520,47,new Rect(520,837,8,47));ChoiceRecordText(526,838,508,45,buttonText,28,ink);
         bool old=GUI.enabled;GUI.enabled=old&&MyTurn;if(GUI.Button(ChoiceRecordRect(465,823,608,77),new GUIContent("",buttonText),GUIStyle.none))Send("confirm-choice");GUI.enabled=old;
-        ChoiceRecordBlank(595,908,587,32,new Rect(1300,906,4,30));OneLine(ChoiceRecordRect(597,910,582,28),Mathf.CeilToInt(s.remaining)+"초 후 자동으로 다음 이야기로 진행합니다",17,cream,false,TextAnchor.MiddleLeft);
+        ChoiceRecordBlank(555,902,520,49,new Rect(1300,906,4,30));
+        ChoiceRecordText(502,902,532,24,ChoiceResultTransitionNote(),19,cream);
+        ChoiceRecordText(502,925,532,24,TurnSeconds+"초 후 자동으로 진행합니다.",16,cream,false);
     }
 }
 }

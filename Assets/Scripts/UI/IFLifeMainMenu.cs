@@ -23,6 +23,8 @@ public partial class IFLifeApp {
     void MainScreen(){
         if(mainMenuArt==null)mainMenuArt=Resources.Load<Texture2D>("MainMenu/lobby-daylight-reference");
         if(mainMenuArt!=null)MenuCrop(new Rect(0,0,1600,900),MainMenuViewport);else Backdrop(.2f);
+        MenuCrop(MenuRect(1114,147,190,47),new Rect(1114,147,3,47));
+        OneLine(MenuRect(1114,144,190,52),"플레이어 설정",32,ink,true,TextAnchor.MiddleCenter);
         if(menuInput==null){menuInput=new GUIStyle{font=font,fontSize=21,alignment=TextAnchor.MiddleLeft,padding=new RectOffset(12,12,0,0)};menuInput.normal.textColor=ink;menuInput.focused.textColor=ink;}
         // Blank only the input interiors: the gold field borders remain original artwork.
         MenuCrop(MenuRect(984,256,439,24),new Rect(1180,259,5,17));
@@ -51,23 +53,36 @@ public partial class IFLifeApp {
         if(MenuHit(341,652,113,94,"엔딩 업적")){ReadAchievements();showAchievements=true;}
         if(MenuHit(456,652,100,94,"설정"))settings=true;
         if(MenuHit(111,778,442,54,"지난 인생 기록 보기")){showRecords=true;ReadRecords();}
-        if(Button(MenuRect(976,602,461,44),"한 PC에서 시작하기  →",true,!JoiningLanRoom)){
-            SetupLocal();game.s.players[0].name=string.IsNullOrWhiteSpace(playerName)?"플레이어 1":playerName.Trim();game.s.players[0].avatar=previewAvatar;game.s.players[0].goal=previewGoal;
+        if(Button(MenuRect(976,602,461,44),"한 PC에서 함께하기  →",true,!JoiningLanRoom)){
+            SetupLocal();
+            var first=game.s.players[0];
+            first.name=string.IsNullOrWhiteSpace(playerName)?"플레이어 1":playerName.Trim();
+            first.avatar=previewAvatar;
+            first.goal=previewGoal;
+            game.s.players[1].name="플레이어 2";
         }
         if(Button(MenuRect(976,657,461,44),"같은 Wi-Fi/LAN 방 만들기  →",true,!JoiningLanRoom))Host();
         MenuCrop(MenuRect(986,766,312,25),new Rect(1180,259,5,17));
         bool joinInputEnabled=GUI.enabled;
+        var key=Event.current;
+        bool submitCode=joinInputEnabled&&!JoiningLanRoom&&GUI.GetNameOfFocusedControl()=="menu.roomCode"&&key.type==EventType.KeyDown&&
+            (key.keyCode==KeyCode.Return||key.keyCode==KeyCode.KeypadEnter)&&string.IsNullOrEmpty(Input.compositionString);
+        if(submitCode)key.Use();
         GUI.enabled=joinInputEnabled&&!JoiningLanRoom;
-        GUI.SetNextControlName("menu.roomCode");roomCode=GUI.TextField(MenuRect(976,761,333,36),roomCode,64,menuInput);
+        GUI.SetNextControlName("menu.roomCode");
+        string enteredCode=GUI.TextField(MenuRect(976,761,333,36),roomCode,64,menuInput);
+        if(enteredCode!=roomCode&&!JoiningLanRoom)notice="";
+        roomCode=enteredCode;
         GUI.enabled=joinInputEnabled;
-        if(string.IsNullOrEmpty(roomCode)&&GUI.GetNameOfFocusedControl()!="menu.roomCode")OneLine(MenuRect(991,765,307,28),"방 코드를 입력하세요",20,muted,true,TextAnchor.MiddleLeft);
-        if(Button(MenuRect(1321,760,120,39),JoiningLanRoom?"취소":"방 참가",true)){
+        bool roomCodeFocused=GUI.GetNameOfFocusedControl()=="menu.roomCode";
+        if(string.IsNullOrEmpty(roomCode)&&!roomCodeFocused)OneLine(MenuRect(991,765,307,28),"받은 방 코드를 입력하세요",20,muted,true,TextAnchor.MiddleLeft);
+        if(Button(MenuRect(1321,760,120,39),JoiningLanRoom?"취소":"방 참가",true)||submitCode){
             if(JoiningLanRoom)LeavePendingLanRoom("방 참가를 취소했습니다.");
             else if(TryRoomAddress(roomCode,out string target)){address=target;Join();}
             else notice="방 코드(IF-XXXXXXXX) 또는 방장의 IPv4 주소를 확인해주세요.";
         }
         Fill(MenuRect(962,809,491,38),paper);
-        OneLine(MenuRect(970,812,475,30),JoiningLanRoom?notice:"2~4명 · 같은 Wi-Fi/LAN · 공동 활동 3회",16,ink,true,TextAnchor.MiddleCenter);
+        Txt(MenuRect(969,808,477,41),string.IsNullOrEmpty(notice)?"2~4명 · 방장을 포함해 같은 Wi-Fi/LAN에서 참가":notice,17,ink,true,TextAnchor.MiddleCenter);
         bool previous=GUI.enabled;GUI.enabled=previous&&!authBusy;
         if(MenuHit(1286,886,188,37,"로그아웃"))StartCoroutine(LogoutAccount());GUI.enabled=previous;
     }

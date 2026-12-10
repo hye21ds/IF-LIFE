@@ -9,9 +9,9 @@ namespace IFLife {
 public partial class IFLifeApp {
     Texture2D endingDesignReference, endingOpportunityArt, endingConnectionsArt, endingArtShade;
     float nextRecordSaveAttempt;
-    bool endingSelectionInitialized,showEndingHistory;
+    bool endingSelectionInitialized,showEndingHistory,confirmEndingRetry;
     int endingChatSpeaker;
-    static readonly Rect EndingHero=new Rect(32,84,1536,278);
+    static readonly Rect EndingHero=new Rect(32,84,1536,259);
     static readonly Rect EndingJournalPanel=new Rect(32,487,942,322);
     static readonly Rect EndingResultsPanel=new Rect(990,487,578,322);
     static readonly Color EndingInk=new Color(.058f,.082f,.125f);
@@ -31,6 +31,7 @@ public partial class IFLifeApp {
         selectedPlayer=network?Mathf.Clamp(me,0,count-1):0;
         historyScroll=Vector2.zero;
         showEndingHistory=false;
+        confirmEndingRetry=false;
         chatOpen=false;
         endingChatSpeaker=0;
         endingSelectionInitialized=true;
@@ -41,7 +42,10 @@ public partial class IFLifeApp {
         if(count==0)return;
         InitializeEndingPresentation(count);
         selectedPlayer=Mathf.Clamp(selectedPlayer,0,count-1);
-        HandleEndingKeys(count);
+        bool enabled=GUI.enabled;
+        if(!confirmEndingRetry)HandleEndingKeys(count);
+        GUI.enabled=enabled&&!confirmEndingRetry;
+        OneLine(new Rect(34,347,1140,24),"플레이어를 선택해 각자의 엔딩 보기",18,cream,true);
         DrawEndingPlayers(count);
         var person=game.s.players[selectedPlayer];
         var outcome=game.GetEnding(person);
@@ -51,7 +55,30 @@ public partial class IFLifeApp {
         DrawEndingStats(person);
 
         if(Button(new Rect(1015,825,235,44),chatOpen?"대화 닫기":"함께 대화하기"))ToggleEndingConversation();
-        if(Button(new Rect(1262,825,306,44),network&&client?"방장의 재도전 대기":"새 인생 다시 도전  ›",true,!network||!client))Send("retry");
+        if(Button(new Rect(1262,825,306,44),network&&client?"방장의 새 게임 대기 중":"새 게임 준비  ›",true,!network||!client)){
+            if(!network)Send("retry");
+            else{
+                if(chatOpen)ToggleEndingConversation();
+                confirmEndingRetry=true;
+            }
+        }
+        GUI.enabled=enabled;
+        if(confirmEndingRetry)DrawEndingRetryConfirmation();
+    }
+
+    void DrawEndingRetryConfirmation(){
+        if(GUI.enabled&&Event.current.type==EventType.KeyDown&&Event.current.keyCode==KeyCode.Escape){
+            confirmEndingRetry=false;
+            Event.current.Use();
+            return;
+        }
+        Fill(new Rect(0,69,1600,831),new Color(0,0,0,.67f));
+        Frame(new Rect(425,304,750,284),true);
+        OneLine(new Rect(468,331,664,50),"새 게임 대기실을 열까요?",31,ink,true,TextAnchor.MiddleCenter);
+        Rule(481,397,638);
+        Txt(new Rect(475,421,650,47),"연결된 참가자 모두가 함께 대기실로 이동합니다.",23,ink,false,TextAnchor.MiddleCenter);
+        if(Button(new Rect(476,495,309,55),"엔딩 계속 보기"))confirmEndingRetry=false;
+        if(Button(new Rect(815,495,309,55),"함께 대기실로",true))Send("retry");
     }
 
     void SelectEndingPlayer(int player){
@@ -163,7 +190,7 @@ public partial class IFLifeApp {
     void DrawEndingMemories(Player person,Ending ending,History[] memories){
         Frame(EndingJournalPanel,true);
         var evidence=game.EndingEvidence(person,ending);
-        string title=showEndingHistory?"이 인생의 전체 기록":evidence.Length>0?"엔딩을 만든 선택":"이 인생에 남은 선택";
+        string title=showEndingHistory?"이 인생의 전체 기록":evidence.Length>0?"직업 엔딩과 선택 기록":"이 인생에 남은 선택";
         OneLine(new Rect(55,504,560,35),title,25,ink,true);
         if(Button(new Rect(710,501,240,40),showEndingHistory?"대표 기록으로 돌아가기":"전체 기록 보기  ›",showEndingHistory)){
             showEndingHistory=!showEndingHistory;
@@ -227,20 +254,27 @@ public partial class IFLifeApp {
     void DrawEndingStats(Player person){
         if(endingDesignReference==null)endingDesignReference=Resources.Load<Texture2D>("Endings/ending-design-reference");
         Frame(EndingResultsPanel,true);
-        OneLine(new Rect(1015,506,233,29),"이번 판 순위",18,ink,true);
-        OneLine(new Rect(1015,535,247,49),EndingRankLabel(person),32,ink,true);
-        if(!game.s.freeStageNavigation&&person.growthFinishRound>0)
-            OneLine(new Rect(1015,587,230,24),"100 도달 · "+person.growthFinishRound+"라운드",16,muted);
-        Fill(new Rect(1260,508,1,100),new Color(.68f,.52f,.29f,.55f));
+        OneLine(new Rect(1015,506,233,29),"성장도 100 도달 순위",18,ink,true);
+        string rank=EndingRankLabel(person);
+        string rankOutcome=game.RaceWinner(person)?(rank.StartsWith("공동",StringComparison.Ordinal)?"공동 우승":"우승"):rank;
+        OneLine(new Rect(1015,535,247,49),rankOutcome,32,ink,true);
+        if(game.s.freeStageNavigation)
+            OneLine(new Rect(1015,586,230,24),"단계 이동을 사용한 판",17,muted);
+        else if(person.growthFinishRound>0){
+            OneLine(new Rect(1015,586,236,23),person.growthFinishRound+"라운드에 처음 100 도달",17,muted);
+            OneLine(new Rect(1015,608,236,23),"같은 라운드는 공동 순위",17,muted);
+        }
+        Fill(new Rect(1260,508,1,122),new Color(.68f,.52f,.29f,.55f));
         int goal=Mathf.Clamp(person.goal,0,LifeGame.Goals.Length-1);
         bool reached=LifeGame.GoalMet(person);
         var statusInk=reached?new Color(.12f,.34f,.24f):new Color(.51f,.25f,.13f);
-        OneLine(new Rect(1280,506,267,29),"인생 목표",18,ink,true);
+        OneLine(new Rect(1280,506,267,29),"개인 인생 목표",18,ink,true);
         OneLine(new Rect(1280,535,267,31),LifeGame.Goals[goal],23,ink,true);
         OneLine(new Rect(1280,572,267,28),reached?"목표 달성":"목표 미달성",19,statusInk,true);
-        Txt(new Rect(1015,621,525,43),LifeGame.GoalProgress(person,true),18,ink);
+        OneLine(new Rect(1280,601,267,25),"엔딩 시점의 능력치 기준",17,muted);
+        Txt(new Rect(1015,639,525,31),LifeGame.GoalProgress(person,true),18,ink);
         Rule(1015,673,527);
-        OneLine(new Rect(1015,684,524,25),"인생 성장도  "+LifeGame.Growth(person)+" / 100",19,ink,true);
+        OneLine(new Rect(1015,684,524,25),"최종 성장도  "+LifeGame.Growth(person)+" / 100",19,ink,true);
         for(int i=0;i<5;i++){
             float x=1015+i*105;
             EndingDesignCrop(new Rect(x+35,719,29,29),EndingStatIcons[i]);

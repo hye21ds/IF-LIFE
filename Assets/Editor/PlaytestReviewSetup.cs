@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Linq;
+using System.Reflection;
 using IFLife;
 using UnityEngine;
 
@@ -52,7 +53,34 @@ public static class PlaytestReviewSetup
                 "Ending preview did not reach final results.");
         }
         CheckRecords(content);
-        Debug.Log("PLAYTEST PRESENTATION/RECORDS PASSED: stack markers on 32 tiles, two/four-player ending previews, two saves, chat privacy, damaged record isolation.");
+        CheckLeaveConfirmation(content);
+        Debug.Log("PLAYTEST PRESENTATION/RECORDS PASSED: pawn markers, ending previews, record privacy and isolation, in-progress leave confirmation.");
+    }
+
+    static void CheckLeaveConfirmation(Content content)
+    {
+        const BindingFlags flags=BindingFlags.Instance|BindingFlags.NonPublic;
+        var root=new GameObject("Leave confirmation check");
+        root.SetActive(false);
+        try
+        {
+            var app=root.AddComponent<IFLifeApp>();
+            var model=new LifeGame(content);
+            model.Add("첫 참가자",0,0);
+            model.Add("다음 참가자",1,1);
+            foreach(var player in model.s.players)player.ready=true;
+            Require(model.StartPositionGame(),"Leave test could not start.");
+            typeof(IFLifeApp).GetField("game",flags).SetValue(app,model);
+            typeof(IFLifeApp).GetField("started",flags).SetValue(app,true);
+            var activeMatch=model.s;
+            typeof(IFLifeApp).GetMethod("RequestReturnHome",flags).Invoke(app,null);
+            Require((bool)typeof(IFLifeApp).GetField("leaveMatchOpen",flags).GetValue(app)&&model.s==activeMatch&&model.s.running,
+                "Opening the main menu confirmation quit an active match.");
+            typeof(IFLifeApp).GetMethod("CloseMatchOverlay",flags).Invoke(app,null);
+            Require(!(bool)typeof(IFLifeApp).GetField("leaveMatchOpen",flags).GetValue(app)&&model.s==activeMatch,
+                "Continuing from the confirmation lost the active match.");
+        }
+        finally{UnityEngine.Object.DestroyImmediate(root);}
     }
 
     static void CheckPawnSlots()

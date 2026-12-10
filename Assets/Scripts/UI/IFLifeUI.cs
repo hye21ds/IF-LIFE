@@ -59,14 +59,15 @@ public partial class IFLifeApp {
     void Brand(Rect r,bool small=false){Txt(new Rect(r.x+2,r.y+3,r.width,r.height),"IF LIFE",small?34:84,new Color(0,0,0,.7f),true,TextAnchor.MiddleCenter,true);Txt(r,"IF LIFE",small?34:84,gold,true,TextAnchor.MiddleCenter,true);}
     void Backdrop(float shade=.65f){Image(new Rect(0,0,1600,900),boardArt);Fill(new Rect(0,0,1600,900),new Color(.025f,.04f,.075f,shade));}
     bool MatchInProgress {get{return started&&game.s.players.Count>0&&game.s.running;}}
-    bool MenuOverlayOpen {get{return showAchievements||inventoryOpen||helpOpen||settings||showRecords||inspectedPlayer>=0||inspectedBoardTile>=0;}}
+    bool leaveMatchOpen;
+    bool MenuOverlayOpen {get{return showAchievements||inventoryOpen||helpOpen||settings||showRecords||leaveMatchOpen||inspectedPlayer>=0||inspectedBoardTile>=0;}}
     bool LocalDecisionPaused {get{return !network&&MatchInProgress&&MenuOverlayOpen;}}
     bool ConversationVisible=>started&&game.s.players.Count>0&&game.s.phase!="lobby"&&chatOpen&&!boardOnly&&
         !CareerScreenVisible&&!BoardMoving&&!MenuOverlayOpen&&!NegativeEventVisible&&!ItemPopupVisible&&!DiceVisible;
     bool BoardChatDockVisible=>ConversationVisible&&game.s.phase!="ending";
 
     void CloseMatchOverlay(){
-        showAchievements=inventoryOpen=helpOpen=settings=showRecords=false;
+        showAchievements=inventoryOpen=helpOpen=settings=showRecords=leaveMatchOpen=false;
         inspectedPlayer=inspectedBoardTile=-1;
         practicePickerOpen=false;
     }
@@ -84,7 +85,7 @@ public partial class IFLifeApp {
     void OnGUI(){
         if(game==null)return;Input.imeCompositionMode=IMECompositionMode.On;InitializeArtwork();GUI.color=Color.white;GUI.backgroundColor=Color.white;GUI.contentColor=Color.white;
         Fill(new Rect(0,0,Screen.width,Screen.height),navy);uiScale=Math.Min(Screen.width/1600f,Screen.height/900f);GUI.matrix=Matrix4x4.TRS(new Vector3((Screen.width-1600*uiScale)/2,(Screen.height-900*uiScale)/2,0),Quaternion.identity,Vector3.one*uiScale);
-        if(LoginRequired){GUI.enabled=true;LoginScreen();GUI.matrix=Matrix4x4.identity;return;}
+        if(LoginRequired||previewGuestEntry){GUI.enabled=true;LoginScreen();GUI.matrix=Matrix4x4.identity;return;}
         if(CharacterGrowthVisible&&!MenuOverlayOpen){GUI.enabled=true;Backdrop(.77f);CharacterGrowthScreen();TransitionReactions();GUI.matrix=Matrix4x4.identity;return;}
         bool featureResult=ChoiceResultVisible&&!boardOnly&&(game.s.card=="B01"||game.s.card=="B02"||game.s.card=="B12");
         if(featureResult&&!ItemPopupVisible&&!DiceVisible&&!BoardMoving&&!MenuOverlayOpen){GUI.enabled=true;Backdrop(.78f);ChoiceResultScreen();TransitionReactions();GUI.matrix=Matrix4x4.identity;return;}
@@ -125,8 +126,9 @@ public partial class IFLifeApp {
         if(inspectedBoardTile>=0&&MatchInProgress)BoardStackScreen();
         if(inspectedPlayer>=0&&started&&game.s.phase!="lobby")PlayerDetails();
         if(showAchievements)AchievementsScreen();if(inventoryOpen)InventoryScreen();if(helpOpen)HelpScreen();if(settings)SettingsScreen();if(showRecords)RecordsScreen();
-        if(MenuOverlayOpen&&!ItemPopupVisible&&!DiceVisible)OverlayTurnStatus();
-        if(!string.IsNullOrEmpty(notice)&&!MenuOverlayOpen){Frame(new Rect(350,873,900,26));Txt(new Rect(362,875,876,22),notice,13,faint,false,TextAnchor.MiddleCenter);}
+        if(leaveMatchOpen)LeaveMatchScreen();
+        else if(MenuOverlayOpen&&!ItemPopupVisible&&!DiceVisible)OverlayTurnStatus();
+        if(started&&!string.IsNullOrEmpty(notice)&&!MenuOverlayOpen){Frame(new Rect(350,873,900,26));Txt(new Rect(362,875,876,22),notice,13,faint,false,TextAnchor.MiddleCenter);}
         if(Time.unscaledTime<hintUntil&&!string.IsNullOrEmpty(boardHint)){Frame(new Rect(495,755,610,54));Txt(new Rect(513,766,575,35),boardHint,16,cream,false,TextAnchor.MiddleCenter);}
         if(boardVisible&&game.s.phase!="ending"&&!CareerScreenVisible&&!blockingTransition&&!MenuOverlayOpen)CharacterSceneOverlay();
         if(DiceVisible){DiceAnimationScreen();GUI.enabled=true;TransitionReactions();}
@@ -144,6 +146,30 @@ public partial class IFLifeApp {
         ResetConversationView();
         game.s=new Session();
         notice="";
+    }
+
+    void RequestReturnHome(){
+        if(MatchInProgress||network&&!client&&game.s.phase=="lobby"&&game.s.players.Count>1){
+            leaveMatchOpen=true;
+        }else ReturnHome();
+    }
+
+    void LeaveMatchScreen(){
+        Fill(new Rect(0,0,1600,900),new Color(0,0,0,.73f));
+        Frame(new Rect(453,272,694,355),true);
+        OneLine(new Rect(490,307,620,53),"메인 메뉴로 돌아갈까요?",32,ink,true,TextAnchor.MiddleCenter);
+        Rule(503,381,594);
+        string detail=network&&!client
+            ?"방이 닫히면 모든 참가자의 연결이 끊어집니다."
+            :network?"내가 나가면 남은 차례는 기본 선택으로 진행됩니다.":"지금까지 진행한 판은 이어서 할 수 없습니다.";
+        if(MatchInProgress&&network)detail+="\n진행 중인 판은 완료 기록으로 저장되지 않습니다.";
+        Txt(new Rect(500,408,600,77),detail,22,ink,false,TextAnchor.MiddleCenter);
+        if(Button(new Rect(505,516,281,58),"계속하기",true))leaveMatchOpen=false;
+        if(Button(new Rect(810,516,281,58),network&&!client?"방 닫기":"게임 나가기"))ReturnHome();
+        if(Event.current.type==EventType.KeyDown&&Event.current.keyCode==KeyCode.Escape){
+            leaveMatchOpen=false;
+            Event.current.Use();
+        }
     }
 
     bool boardOnly;

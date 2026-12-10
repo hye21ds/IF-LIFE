@@ -23,15 +23,21 @@ public partial class IFLifeApp {
             }
         }else if(s.phase=="growth"){
             var scene=game.ReflectionScene(p);
-            OneLine(new Rect(160,301,1280,41),"마지막 이야기 "+(p.reflectionCount+1)+" / 최대 3 · "+scene.title,25,gold,true,TextAnchor.MiddleCenter);
-            Txt(new Rect(170,355,1260,78),"돌아보는 기억: "+game.ReflectionMemory(p)+"\n"+scene.description,22,cream,false,TextAnchor.MiddleCenter);
+            OneLine(new Rect(160,295,1280,33),"모두 완주했습니다 · 성장도가 100에 닿을 때까지 기억을 돌아봅니다.",22,cream,false,TextAnchor.MiddleCenter);
+            OneLine(new Rect(160,334,1280,38),scene.title+" · 마지막 이야기 "+(p.reflectionCount+1)+"회차",26,gold,true,TextAnchor.MiddleCenter);
+            Txt(new Rect(170,380,1260,73),"돌아보는 기억 · "+game.ReflectionMemory(p)+"\n"+scene.description,22,cream,false,TextAnchor.MiddleCenter);
             for(int i=0;i<scene.choices.Length;i++){
-                float x=146+i*441;Frame(new Rect(x,464,420,228),true);
-                Txt(new Rect(x+22,485,376,91),scene.choices[i].text,24,ink,true,TextAnchor.MiddleCenter);
-                Txt(new Rect(x+22,583,376,44),LifeGame.Effect(new Choice{delta=game.ReflectionDelta(p,i)}),18,ink,false,TextAnchor.MiddleCenter);
-                if(Button(new Rect(x+30,637,360,42),"이 경험으로 다음 삶을 준비하기",true,MyTurn))Send("grow",i);
+                float x=146+i*441;
+                var delta=game.ReflectionDelta(p,i);
+                var projected=p.stats.Zip(delta,(value,change)=>value+change).ToArray();
+                Frame(new Rect(x,464,420,228),true);
+                Txt(new Rect(x+22,480,376,81),scene.choices[i].text,24,ink,true,TextAnchor.MiddleCenter);
+                OneLine(new Rect(x+22,565,376,30),LifeGame.Effect(new Choice{delta=delta}),19,ink,true,TextAnchor.MiddleCenter);
+                OneLine(new Rect(x+22,601,376,29),LifeGame.GoalChoiceProgress(p,projected),18,new Color(.14f,.30f,.22f),true,TextAnchor.MiddleCenter);
+                if(Button(new Rect(x+30,637,360,42),i==1?"이 선택으로 계속 · 기본":"이 선택으로 계속",true,MyTurn))Send("grow",i);
             }
-            OneLine(new Rect(170,714,1260,30),"과거 선택에서 이어지는 마지막 이야기입니다. 새 엔딩 태그를 추가하지 않습니다.",17,faint,false,TextAnchor.MiddleCenter);
+            var nextGrowth=LifeGame.Growth(p)+game.ReflectionDelta(p,0).Sum();
+            OneLine(new Rect(170,711,1260,36),"이번 선택 후 성장도 "+nextGrowth+" / 100 · 전원이 100에 닿으면 마지막 회고가 시작됩니다.",20,cream,true,TextAnchor.MiddleCenter);
         }else if(s.phase=="review"){
             Txt(new Rect(200,314,1200,60),"6단계의 마지막 이야기를 마쳤습니다. 중요한 선택을 돌아보세요.",26,cream,true,TextAnchor.MiddleCenter);
             var important=p.history.Where(h=>h.tags!=null&&h.tags.Length>0).Reverse().Take(3).ToArray();for(int i=0;i<important.Length;i++)Txt(new Rect(200,414+i*67,1200,57),"• "+important[i].title+" · "+important[i].choice,21,cream);
@@ -43,7 +49,7 @@ public partial class IFLifeApp {
             else if(result){var e=game.careers.turnings[s.turningIndex];Txt(new Rect(200,525,1200,70),e.description+"\n"+p.history.Last().effect,24,cream,true,TextAnchor.MiddleCenter);if(Button(new Rect(530,658,540,64),"전환점 확인 · 다음으로",true,MyTurn))Send("turning-next");}
             else if(Button(new Rect(530,612,540,70),"룰렛 돌리기",true,MyTurn))Send("roulette");
         }
-        OneLine(new Rect(130,777,1340,29),Mathf.CeilToInt(s.remaining)+"초 · "+(MyTurn?"시간이 지나면 기본 진행합니다":"현재 플레이어의 선택을 기다리는 중"),17,faint,false,TextAnchor.MiddleCenter);GUI.enabled=old;
+        OneLine(new Rect(130,777,1340,29),Mathf.CeilToInt(s.remaining)+"초 · "+(MyTurn?"시간이 지나면 기본 선택으로 진행합니다":p.name+" 님의 선택을 기다리는 중"),17,faint,false,TextAnchor.MiddleCenter);GUI.enabled=old;
     }
 }
 }

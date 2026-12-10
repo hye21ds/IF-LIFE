@@ -22,7 +22,35 @@ public static class FinalReviewSetup {
   var chosenTheme=new History{card="B12",title="마지막 회고",choice="함께한 사람을 돌아본다"};
   peopleFallback.history.Add(chosenTheme);
   if(!IFLifeApp.FinalReviewHighlights(peopleFallback).SequenceEqual(new[]{chosenTheme}))throw new Exception("Review theme fallback invented records");
-  Debug.Log("IF LIFE FINAL REVIEW CHECKS PASSED: theme controls the featured memory, real history only, short/empty histories, deterministic snapshot, supplied icons");
+  CheckSharedEndingReveal();
+  Debug.Log("IF LIFE FINAL REVIEW CHECKS PASSED: real memories, deterministic snapshot, shared reveal, and independent rank and goals");
  }
+
+ static void CheckSharedEndingReveal(){
+  var game=new LifeGame(JsonUtility.FromJson<Content>(Resources.Load<TextAsset>("Cards/events").text));
+  game.Add("민서",0,0);
+  game.Add("하늘",1,1);
+  game.Add("서윤",2,2);
+  foreach(var player in game.s.players){
+   player.stats=new[]{20,20,20,20,20};
+   player.careerId="JOB01";
+   player.boardComplete=true;
+  }
+  game.s.stage=5;
+  game.s.phase="review";
+  game.s.running=true;
+  game.s.positionProgress=true;
+  game.s.positionRound=8;
+  game.RecordGrowthRace("완주");
+  for(int reviewed=1;reviewed<game.s.players.Count;reviewed++){
+   if(!game.CompleteReview()||game.s.phase!="review"||game.s.players.Count(player=>player.finalReview)!=reviewed)
+    throw new Exception("The shared ending appeared before all reviews were finished");
+  }
+  if(!game.CompleteReview()||game.s.phase!="ending"||game.s.players.Any(player=>!player.finalReview))
+   throw new Exception("The final review did not reveal everyone's ending");
+  if(!game.s.players.All(game.RaceWinner)||game.s.players.Count(LifeGame.GoalMet)!=1)
+   throw new Exception("Tied race result was conflated with the individual life goals");
+ }
+
  public static void Build(){Tests();TurningWheelSetup.Build();}
 }

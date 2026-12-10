@@ -25,7 +25,7 @@ public partial class IFLifeApp {
     void EnterGuest(){
         if(authBusy)return;ReturnHome();auth.Clear();isGuest=true;
         playerName="게스트"+UnityEngine.Random.Range(1000,10000);authPassword=authConfirm="";authReveal=authConfirmReveal=false;authMessage="";
-        notice="게스트 플레이 · 회원가입 없이 이용 중입니다. 다른 PC에서 같은 계정으로 로그인할 수는 없습니다.";
+        notice="게스트로 시작했습니다. 완료한 인생 기록은 이 PC에 저장됩니다.";
         GUI.FocusControl(null);
     }
     void ChangeAuthPage(string page){if(authBusy)return;authPage=page;authMessage="";authPassword=authConfirm="";authReveal=authConfirmReveal=false;GUI.FocusControl(null);}
@@ -96,9 +96,9 @@ public partial class IFLifeApp {
         }
         if(AuthButton(new Rect(556,y,488,62),authBusy?"처리 중…":authPage=="signup"?"회원가입":"로그인",true,29))SubmitAuth();
         if(authPage=="login"){
-            if(AuthButton(new Rect(556,610,235,43),"회원가입",false,21))ChangeAuthPage("signup");
-            if(AuthButton(new Rect(809,610,235,43),"게스트로 시작",false,21))EnterGuest();
-            Txt(new Rect(556,669,488,29),"이메일 없이 아이디로 가입할 수 있습니다.",16,faint,false,TextAnchor.MiddleCenter);
+            if(AuthButton(new Rect(556,610,318,43),"계정 없이 게임 시작",false,21))EnterGuest();
+            if(AuthButton(new Rect(890,610,154,43),"회원가입",false,19))ChangeAuthPage("signup");
+            Txt(new Rect(556,669,488,29),"게스트도 한 PC 또는 같은 Wi-Fi/LAN에서 플레이할 수 있습니다.",17,faint,false,TextAnchor.MiddleCenter);
         }else if(AuthButton(new Rect(656,650,288,43),"로그인으로 돌아가기",false,19))ChangeAuthPage("login");
         GUI.enabled=true;
         if(!string.IsNullOrEmpty(authMessage)){Frame(new Rect(370,756,860,64));Txt(new Rect(390,766,820,44),authMessage,18,cream,false,TextAnchor.MiddleCenter);}

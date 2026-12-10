@@ -38,7 +38,8 @@ public partial class IFLifeApp {
     string BoardMoveLabel(){
         var s=game.s;
         if(s.boardMoveTo<=s.boardMoveFrom||s.boardMovePlayer!=s.turn||s.phase=="roll"||s.phase=="rolling"||s.phase=="social"||s.phase=="social-result")return "";
-        string destination=s.positionProgress&&s.boardMoveTo>=BoardLayout.Count?"완주":BoardLayout.Index(VisibleMoveDestination)+"번 칸";
+        int tile=BoardLayout.Index(VisibleMoveDestination);
+        string destination=tile+"번 "+BoardLayout.Names[tile];
         return game.Current.name+" · "+s.boardMoveFrom+"번 → "+destination+" · 주사위 "+s.dice;
     }
     void BoardMovementPanel(){
@@ -46,7 +47,13 @@ public partial class IFLifeApp {
         int done=boardWalkStarted<0?0:Mathf.Clamp(Mathf.FloorToInt((Time.unscaledTime-boardWalkStarted)/BoardStepSeconds),0,distance);
         Frame(new Rect(1140,138,448,576),true);OneLine(new Rect(1160,215,408,57),game.Current.name+" 이동 중",30,ink,true,TextAnchor.MiddleCenter);
         OneLine(new Rect(1160,320,408,70),done+" / "+distance+"칸",38,ink,true,TextAnchor.MiddleCenter);
-        Txt(new Rect(1173,425,382,100),BoardMoveLabel()+"\n도착하면 이야기가 열립니다.",21,ink,false,TextAnchor.MiddleCenter);
+        string arrival=s.negativeCard.Length>0?"도착한 칸의 주의 이벤트를 확인합니다.":
+            s.phase=="career"?"새 단계에서 직업을 고릅니다.":
+            s.phase=="roulette"||s.phase=="roulette-result"?"이 판의 공통 전환점을 확인합니다.":
+            s.card=="B02"?"새 단계에서 진로를 고릅니다.":
+            s.card=="B12"?"마지막 칸에서 회고 주제를 고릅니다.":
+            s.phase=="choice"?"다음 이야기가 열립니다.":"이동을 마치고 다음 차례를 확인합니다.";
+        Txt(new Rect(1173,425,382,100),BoardMoveLabel()+"\n"+arrival,21,ink,false,TextAnchor.MiddleCenter);
         Frame(new Rect(1170,574,388,26));Fill(new Rect(1175,579,378*(distance==0?1:Mathf.Clamp01(done/(float)distance)),16),gold);
     }
 }
