@@ -152,8 +152,11 @@ public partial class IFLifeApp {
                 if(MyReservedRoll){
                     EventIcon(9,new Rect(x+9,620,25,25));
                     OneLine(new Rect(x+43,618,w-47,29),TurnSeconds+"초 뒤 예약한 주사위를 굴립니다",19,ink,true);
-                    OneLine(new Rect(x+43,651,w-47,30),"가방을 쓰려면 예약을 취소해 주세요.",16,muted);
-                }else DecisionClock(x,622,w,"시간이 지나면 자동으로 굴립니다",LifeGame.RollDecisionSeconds);
+                    OneLine(new Rect(x+43,651,w-47,30),"시간이 더 필요하면 예약을 취소하세요.",16,muted);
+                }else{
+                    string waitingHint=network&&game.HasRollReservation(me)?"내 다음 주사위 예약됨":"시간이 지나면 자동으로 굴립니다";
+                    DecisionClock(x,622,w,waitingHint,LifeGame.RollDecisionSeconds);
+                }
             }
             return;
         }

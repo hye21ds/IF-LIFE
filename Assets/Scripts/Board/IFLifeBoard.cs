@@ -85,10 +85,10 @@ public partial class IFLifeApp {
         var players=state.players;
         var dock=new Rect(area.x+14,area.yMax-126,844,119);
         Frame(dock);
-        OneLine(new Rect(dock.x+11,dock.y+4,229,32),"문화제 준비 · "+finished+" / "+players.Count+"명 완주",20,gold,true);
+        OneLine(new Rect(dock.x+11,dock.y+4,225,32),"문화제 준비 · 완주 "+finished+"/"+players.Count,20,gold,true);
         int market=game.FestivalIntentCount(LifeGame.FestivalMarket);
         int stage=game.FestivalIntentCount(LifeGame.FestivalStage);
-        OneLine(new Rect(dock.x+235,dock.y+4,254,32),"희망 · 장터 "+market+"명 · 무대 "+stage+"명",20,cream,true);
+        OneLine(new Rect(dock.x+250,dock.y+4,235,32),"희망 역할 · 장터 "+market+"명 · 무대 "+stage+"명",18,cream,true);
         int planningSeat=FestivalPlanningSeat();
         if(game.CanShareFestivalIntent(planningSeat))DrawFestivalIntentControls(dock,planningSeat);
         float width=(dock.width-16)/players.Count;
