@@ -578,7 +578,7 @@ public partial class IFLifeApp {
         }
         if(!CanSaveCompletedMatch&&(!leaving||saved||qaMode||developmentPreview))return;
         try{
-            WriteCompletedRecord(RecordsPath,game.s);
+            WriteCompletedRecord(RecordsPath,game);
             saved=true;
             nextRecordSaveAttempt=0;
             notice="이번 인생의 기록을 저장했습니다.";
@@ -589,18 +589,71 @@ public partial class IFLifeApp {
         }
     }
 
-    public static string WriteCompletedRecord(string directory,Session session){
+    const int CompletedRecordVersion=1;
+
+    public static string WriteCompletedRecord(string directory,LifeGame game){
+        var session=game.s;
+        Directory.CreateDirectory(directory);
+        if(!Guid.TryParseExact(session.matchId,"N",out var matchId)||matchId==Guid.Empty){
+            string legacyFile=Path.Combine(directory,DateTime.Now.ToString("yyyyMMdd-HHmmss-fff")+"-"+Guid.NewGuid().ToString("N")+".json");
+            return StoreCompletedRecord(legacyFile,game);
+        }
+
+        string id=matchId.ToString("N");
+        string file=Path.Combine(directory,"match-"+id+".json");
+        using(var mutex=new System.Threading.Mutex(false,"IFLife-CompletedRecord-"+id)){
+            bool acquired;
+            try{acquired=mutex.WaitOne(250);}
+            catch(System.Threading.AbandonedMutexException){acquired=true;}
+            if(!acquired)throw new IOException("Another local instance is saving this match.");
+            try{
+                if(File.Exists(file)){
+                    CompletedRecord existing=null;
+                    try{existing=JsonUtility.FromJson<Session>(File.ReadAllText(file))?.completedRecord;}
+                    catch(ArgumentException){ /* Recover a malformed record from the same match. */ }
+                    if(existing?.version>CompletedRecordVersion)return file;
+                    if(existing?.version==CompletedRecordVersion&&existing.players?.Length==session.players.Count){
+                        int pending=session.epiloguePendingMask;
+                        // Multiple clients can share this folder. Only promote when more epilogues have settled.
+                        if(pending==existing.pendingEpilogueMask||(pending&existing.pendingEpilogueMask)!=pending)return file;
+                    }
+                }
+                return StoreCompletedRecord(file,game);
+            }finally{mutex.ReleaseMutex();}
+        }
+    }
+
+    static string StoreCompletedRecord(string file,LifeGame game){
+        var session=game.s;
         var record=JsonUtility.FromJson<Session>(JsonUtility.ToJson(session));
+        var ranks=session.players.Select(game.RaceRank).ToArray();
+        record.completedRecord=new CompletedRecord{
+            version=CompletedRecordVersion,
+            savedAtUtc=DateTimeOffset.UtcNow.ToString("O"),
+            pendingEpilogueMask=session.epiloguePendingMask,
+            players=session.players.Select((player,index)=>{
+                var ending=game.GetEnding(player);
+                var personal=game.ChosenPersonalEndingScene(player);
+                bool hasPersonalScene=!string.IsNullOrEmpty(personal.Theme);
+                var story=hasPersonalScene?personal:game.DescribeEnding(player,ending);
+                int rank=ranks[index];
+                return new CompletedPlayerRecord{
+                    careerEndingTitle=ending.title,endingTitle=story.Title,endingLine=story.Line,endingTheme=story.Theme,
+                    personalEnding=hasPersonalScene,rank=rank,tied=rank>0&&ranks.Count(other=>other==rank)>1,
+                    goalPercent=game.UsesGoalRanking?game.FinalGoalPercentText(player):"",
+                    stretchGoalPercent=game.StretchGoalBreaksTie(player)?game.FinalStretchGoalPercentText(player):""
+                };
+            }).ToArray()
+        };
         record.epiloguePendingMask=0;
         record.epilogueTime=Array.Empty<float>();
         record.chat?.Clear();
-        record.conversation?.RemoveAll(entry=>entry.kind=="chat");
-        Directory.CreateDirectory(directory);
-        string file=Path.Combine(directory,DateTime.Now.ToString("yyyyMMdd-HHmmss-fff")+"-"+Guid.NewGuid().ToString("N")+".json");
-        string temporary=file+".tmp";
+        record.conversation?.RemoveAll(entry=>entry?.kind=="chat");
+        string temporary=file+"."+Guid.NewGuid().ToString("N")+".tmp";
         try{
             File.WriteAllText(temporary,JsonUtility.ToJson(record,true));
-            File.Move(temporary,file);
+            if(File.Exists(file))File.Replace(temporary,file,null);
+            else File.Move(temporary,file);
             return file;
         }finally{if(File.Exists(temporary))File.Delete(temporary);}
     }
@@ -610,17 +663,23 @@ public partial class IFLifeApp {
         if(!Directory.Exists(directory))return empty;
         var rows=new List<string>();
         bool skipped=false;
-        foreach(string file in Directory.GetFiles(directory,"*.json").OrderByDescending(f=>f,StringComparer.Ordinal)){
+        var files=new DirectoryInfo(directory).GetFiles("*.json")
+            .OrderByDescending(file=>file.LastWriteTimeUtc).ThenByDescending(file=>file.Name,StringComparer.Ordinal);
+        foreach(var file in files){
             if(rows.Count==10)break;
             try{
-                var record=JsonUtility.FromJson<Session>(File.ReadAllText(file));
+                var record=JsonUtility.FromJson<Session>(File.ReadAllText(file.FullName));
                 if(record?.players==null||record.players.Count==0)throw new InvalidDataException("Missing players");
-                string names=string.Join("\n",record.players.Select(p=>{
-                    string title=game.GetEnding(p).title;
-                    var scene=game.ChosenPersonalEndingScene(p);
-                    return p.name+" · "+title+(string.IsNullOrEmpty(scene.Title)?"":" · "+scene.Title);
+                var archived=record.completedRecord;
+                bool hasSnapshot=archived?.version==CompletedRecordVersion&&archived.players?.Length==record.players.Count;
+                string names=string.Join("\n",record.players.Select((player,index)=>{
+                    var outcome=hasSnapshot?archived.players[index]:null;
+                    string title=outcome?.careerEndingTitle??game.GetEnding(player).title;
+                    string scene=outcome!=null?(outcome.personalEnding?outcome.endingTitle:""):game.ChosenPersonalEndingScene(player).Title;
+                    return player.name+" · "+title+(string.IsNullOrEmpty(scene)?"":" · "+scene);
                 }));
-                rows.Add(File.GetLastWriteTime(file).ToString("yyyy.MM.dd HH:mm")+"\n"+names);
+                var savedAt=DateTimeOffset.TryParse(archived?.savedAtUtc,out var savedUtc)?savedUtc.LocalDateTime:file.LastWriteTime;
+                rows.Add(savedAt.ToString("yyyy.MM.dd HH:mm")+"\n"+names);
             }catch(Exception){skipped=true;}
         }
         string summary=rows.Count==0?empty:string.Join("\n\n",rows);

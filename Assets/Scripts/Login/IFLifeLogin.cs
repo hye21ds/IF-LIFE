@@ -33,7 +33,7 @@ public partial class IFLifeApp {
         if(authBusy)return;authUsername=AccountIdentity.Normalize(authUsername);
         if(!AccountIdentity.Valid(authUsername)){authMessage="아이디는 한글·영문·숫자·밑줄로 3~20자 입력해주세요.";return;}
         if(!authConfig.Ready){authMessage="계정 서버에 연결할 수 없습니다. 게스트로 시작할 수 있습니다.";return;}
-        string issue=authPage=="signup"?OnlineAuthClient.ValidatePassword(authPassword):(string.IsNullOrEmpty(authPassword)?"비밀번호를 입력해주세요.":"");
+        string issue=OnlineAuthClient.ValidatePassword(authPassword,signup:authPage=="signup");
         if(issue!=""){authMessage=issue;return;}
         if(authPage=="signup"&&authPassword!=authConfirm){authMessage="비밀번호가 서로 일치하지 않습니다.";return;}
         if(authPage=="signup"&&string.IsNullOrWhiteSpace(authName)){authMessage="플레이어 이름을 입력해주세요.";return;}
@@ -87,7 +87,8 @@ public partial class IFLifeApp {
         GUI.enabled=!authBusy;float y=340;
         AuthInput(new Rect(556,y,488,52),"username","아이디 · 한글/영문/숫자/밑줄 3~20자",ref authUsername,false,20);y+=65;
         if(authPage=="signup"){AuthInput(new Rect(556,y,488,45),"name","플레이어 이름 (최대 12자)",ref authName,false,12);y+=55;}
-        AuthPassword(new Rect(556,y,488,52),"password","비밀번호 · 4자 이상",ref authPassword,ref authReveal);y+=65;
+        string passwordLabel=authPage=="signup"?$"비밀번호 · {OnlineAuthClient.MinimumSignupPasswordLength}자 이상":"비밀번호";
+        AuthPassword(new Rect(556,y,488,52),"password",passwordLabel,ref authPassword,ref authReveal);y+=65;
         if(authPage=="signup"){AuthPassword(new Rect(556,y,488,45),"confirm","비밀번호 확인",ref authConfirm,ref authConfirmReveal);y+=55;}
         else {
             Outline(new Rect(558,472,28,28),1,gold);if(rememberUsername)Txt(new Rect(558,469,28,30),"✓",23,gold,true,TextAnchor.MiddleCenter);
@@ -98,7 +99,7 @@ public partial class IFLifeApp {
         if(authPage=="login"){
             if(AuthButton(new Rect(556,610,318,43),"계정 없이 게임 시작",false,21))EnterGuest();
             if(AuthButton(new Rect(890,610,154,43),"회원가입",false,19))ChangeAuthPage("signup");
-            Txt(new Rect(556,669,488,29),"게스트도 한 PC 또는 같은 Wi-Fi/LAN에서 플레이할 수 있습니다.",17,faint,false,TextAnchor.MiddleCenter);
+            Txt(new Rect(556,669,488,29),"게스트로도 친구와 함께 플레이할 수 있습니다.",17,faint,false,TextAnchor.MiddleCenter);
         }else if(AuthButton(new Rect(656,650,288,43),"로그인으로 돌아가기",false,19))ChangeAuthPage("login");
         GUI.enabled=true;
         if(!string.IsNullOrEmpty(authMessage)){Frame(new Rect(370,756,860,64));Txt(new Rect(390,766,820,44),authMessage,18,cream,false,TextAnchor.MiddleCenter);}
@@ -106,7 +107,7 @@ public partial class IFLifeApp {
     }
     void AuthPassword(Rect rect,string control,string placeholder,ref string value,ref bool reveal){
         // Keep the button outside the text field so the field cannot consume its click.
-        AuthInput(new Rect(rect.x,rect.y,rect.width-86,rect.height),control+(reveal?".visible":".masked"),placeholder,ref value,!reveal,128);
+        AuthInput(new Rect(rect.x,rect.y,rect.width-86,rect.height),control+(reveal?".visible":".masked"),placeholder,ref value,!reveal,OnlineAuthClient.MaximumPasswordLength);
         if(AuthButton(new Rect(rect.xMax-78,rect.y,78,rect.height),reveal?"숨김":"보기",false,17)){reveal=!reveal;GUI.FocusControl(null);}
     }
     bool AuthButton(Rect rect,string text,bool primary,int size){

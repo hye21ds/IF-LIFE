@@ -23,7 +23,7 @@ public partial class IFLifeApp : MonoBehaviour {
     public static bool BootToDemo;
     public LifeGame Game {get{return game;}}
     void Awake(){Input.imeCompositionMode=IMECompositionMode.On;Application.runInBackground=true;Application.targetFrameRate=60;game=new LifeGame(JsonUtility.FromJson<Content>(Resources.Load<TextAsset>("Cards/events").text));font=Font.CreateDynamicFontFromOSFont(new[]{"Malgun Gothic","맑은 고딕","Arial"},18);white=Texture2D.whiteTexture;chatOpen=false;reduceMotion=PlayerPrefs.GetInt(ReduceMotionPreference,0)!=0;InitializeLogin();if(BootToDemo){SetupLocal();StartGame();BootToDemo=false;} }
-    void OnDestroy(){ReleaseFinalReview();ReleaseEndingArt();ReleaseTurningWheel();ReleaseBoardIcons();if(balancedBoardArt!=null&&balancedBoardArt.name=="IF LIFE natural board")Destroy(balancedBoardArt);net?.Dispose();ResetPhysicalDice();Input.imeCompositionMode=IMECompositionMode.Auto;}
+    void OnDestroy(){ReleaseFinalReview();ReleaseEndingArt();ReleaseTurningWheel();ReleaseBoardIcons();if(balancedBoardArt!=null&&balancedBoardArt.name=="IF LIFE natural board")Destroy(balancedBoardArt);net?.Dispose();net=null;ResetPhysicalDice();Input.imeCompositionMode=IMECompositionMode.Auto;}
     void OnApplicationQuit(){SaveExitingEnding();}
     void OnApplicationFocus(bool focused){if(focused)Input.imeCompositionMode=IMECompositionMode.On;}
     void Start(){
@@ -34,7 +34,7 @@ public partial class IFLifeApp : MonoBehaviour {
         else if(args.Contains("-qa-preview")){SetupLocal();StartGame();StartCoroutine(SavePreview());}
         else if(openEnding)OpenDevelopmentEnding(sample:true);
     }
-    void SetupLocal(){ResetDevelopmentPreview();ResetCharacterPresentation();net?.Dispose();net=null;network=false;client=false;me=0;game.s=new Session();for(int i=0;i<2;i++){game.Add(names[i],i,i);game.s.players[i].ready=true;}started=true;saved=false;notice="한 PC에서 현재 차례의 플레이어가 번갈아 선택합니다.";}
+    void SetupLocal(){ResetDevelopmentPreview();ResetCharacterPresentation();net?.Dispose();net=null;ResetOnlineRoom();network=false;client=false;me=0;game.s=new Session();for(int i=0;i<2;i++){game.Add(names[i],i,i);game.s.players[i].ready=true;}started=true;saved=false;notice="한 PC에서 현재 차례의 플레이어가 번갈아 선택합니다.";}
     void StartGame(){if(!network){for(int i=0;i<game.s.players.Count;i++){var p=game.s.players[i];if(string.IsNullOrWhiteSpace(p.name))p.name="플레이어 "+(i+1);while(game.s.players.Take(i).Any(q=>q.name==p.name))p.name+="2";}}if(game.StartPositionGame()){game.s.sequentialFinale=!network;saved=false;notice="";}}
     void Update(){
         if(HandleDevelopmentShortcuts())return;
@@ -44,9 +44,11 @@ public partial class IFLifeApp : MonoBehaviour {
         if(LoginRequired)return;
         foreach(var p in game.s.players)p.reactionUntil=Math.Max(0,p.reactionUntil-Time.unscaledDeltaTime);
         var activeNetwork=net;
-        if(activeNetwork!=null){while(net==activeNetwork&&activeNetwork.inbox.TryDequeue(out var incoming))Receive(incoming);}
-        if(JoiningLanRoom&&Time.realtimeSinceStartup>=lanJoinDeadline)
-            LeavePendingLanRoom("연결 시간이 초과됐습니다. 방 코드와 Wi-Fi/LAN 연결을 확인해주세요.");
+        if(activeNetwork!=null){
+            activeNetwork.Pump();
+            while(net==activeNetwork&&activeNetwork.inbox.TryDequeue(out var incoming))Receive(incoming);
+        }
+        if(ConnectingRoom&&Time.realtimeSinceStartup>=lanJoinDeadline)LeavePendingLanRoom(RoomConnectionTimeout());
         UpdateBoardMovement();
         UpdateCharacterPresentation();
         if(!client){
@@ -59,19 +61,23 @@ public partial class IFLifeApp : MonoBehaviour {
     }
     public static string RecordsPath {get{return Path.Combine(Application.persistentDataPath,"Records");}}
     void Receive(NetworkSessionManager.Incoming incoming){
-        if(incoming.text=="CONNECTED"){
+        if(incoming.transportEvent&&incoming.text=="CONNECTED"){
             if(JoiningLanRoom){
-                lanJoinDeadline=Time.realtimeSinceStartup+4f;
+                lanJoinDeadline=Time.realtimeSinceStartup+(OnlineRoom?10f:4f);
                 notice="방장에게 입장을 요청하는 중입니다.";
                 net.Send(net.server,JsonUtility.ToJson(new Packet{type="join",text=playerName,value=previewAvatar,goal=previewGoal,protocolVersion=LanProtocolVersion}));
             }
             return;
         }
-        if(incoming.text=="CONNECT_FAILED"){
+        if(incoming.transportEvent&&incoming.text=="CONNECT_FAILED"){
             if(JoiningLanRoom)LeavePendingLanRoom("방에 연결하지 못했습니다. "+incoming.error);
             return;
         }
-        if(incoming.text=="DISCONNECTED"){HandleNetworkDisconnect(incoming.peer);return;}
+        if(incoming.transportEvent&&incoming.text=="ONLINE_FAILED"){
+            LeavePendingLanRoom(incoming.error);
+            return;
+        }
+        if(incoming.transportEvent&&incoming.text=="DISCONNECTED"){HandleNetworkDisconnect(incoming.peer);return;}
         try{var p=JsonUtility.FromJson<Packet>(incoming.text);if(p==null)return;
             if(client){
                 if(p.type=="welcome"&&p.player>=0&&p.player<4){
@@ -86,6 +92,7 @@ public partial class IFLifeApp : MonoBehaviour {
                     if(!started&&!lanWelcomeReceived)return;
                     int player=p.hasPlayerIndex?p.player:me;
                     if(player<0||player>=p.state.players.Count)return;
+                    if(onlineStateSync!=null&&!onlineStateSync.AcceptRevision(p.stateRevision))return;
                     bool joined=!started;
                     bool retry=game.s.phase=="ending"&&p.state.phase=="lobby";
                     me=player;
@@ -94,6 +101,7 @@ public partial class IFLifeApp : MonoBehaviour {
                     if(retry)ResetMatchViews();
                     SaveCompletedRecord();
                 }
+                if(p.type=="clocks"&&started)onlineStateSync?.ApplyClocks(game.s,p);
                 if(p.type=="error"){
                     if(JoiningLanRoom)LeavePendingLanRoom(p.text);
                     else notice=p.text;
@@ -124,6 +132,7 @@ public partial class IFLifeApp : MonoBehaviour {
         game.Add(name,Mathf.Clamp(request.value,0,3),Mathf.Clamp(request.goal,0,2));
         peer.player=game.s.players.Count-1;
         net.Send(peer,JsonUtility.ToJson(new Packet{type="welcome",player=peer.player,protocolVersion=LanProtocolVersion}));
+        onlineStateSync?.RequireSnapshot();
         BroadcastNetworkState();
     }
     void HandleNetworkDisconnect(NetworkSessionManager.Peer peer){
@@ -162,11 +171,13 @@ public partial class IFLifeApp : MonoBehaviour {
             state=JsonUtility.FromJson<Session>(JsonUtility.ToJson(state));
             state.retirementChoices=Array.Empty<int>();
         }
-        net.SendToPlayers(index=>JsonUtility.ToJson(new Packet{type="state",player=index,hasPlayerIndex=true,state=state}));
+        if(onlineStateSync!=null)onlineStateSync.Broadcast(net,state);
+        else net.SendToPlayers(index=>JsonUtility.ToJson(new Packet{type="state",player=index,hasPlayerIndex=true,state=state}));
     }
     void RemapNetworkPlayers(int[] newIndices){
         net.RemapPlayers(newIndices);
         net.SendToPlayers(index=>JsonUtility.ToJson(new Packet{type="welcome",player=index,protocolVersion=LanProtocolVersion}));
+        onlineStateSync?.RequireSnapshot();
         BroadcastNetworkState();
     }
     void RetryCurrentMatch(){

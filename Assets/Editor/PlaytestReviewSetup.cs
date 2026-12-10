@@ -17,6 +17,7 @@ public static class PlaytestReviewSetup
         PositionProgressSetup.Tests();
         PlaytestRewardSetup.Tests();
         PlaytestLanSetup.Tests();
+        PlaytestOnlineSetup.Tests();
         NegativeEventSetup.Tests();
         CharacterSetup.Tests();
         PresentationAndRecordTests();
@@ -192,26 +193,52 @@ public static class PlaytestReviewSetup
             {
                 player.route = "취업";
                 player.careerId = "JOB01";
+                player.goal = 0;
                 player.stats = new[] { 20, 20, 20, 20, 20 };
+                player.goalFinishStats = (int[])player.stats.Clone();
                 player.finalReview = true;
                 player.finalEndingId = game.ResolveCareerEnding(player).id;
             }
             game.s.phase = "ending";
+            game.s.coordinatedFinale = true;
+            game.s.systemVersion = LifeGame.CityLifeSessionVersion;
+            game.s.goalRanking = true;
+            string oldEndingTitle = game.GetEnding(game.s.players[0]).title;
+            File.WriteAllText(Path.Combine(folder, "20200101-000000.json"), JsonUtility.ToJson(game.s));
+            game.s.matchId = Guid.NewGuid().ToString("N");
+            game.s.epiloguePendingMask = 3;
             game.s.chat.Add("전송한 대화");
             game.RecordConversation("chat", game.s.players[0], "전송한 대화");
             game.RecordConversation("record", game.s.players[0], "선택 기록");
-            string a = IFLifeApp.WriteCompletedRecord(folder, game.s);
-            string b = IFLifeApp.WriteCompletedRecord(folder, game.s);
-            Require(a != b && File.Exists(a) && File.Exists(b), "Record writes reused a filename.");
+            string staleState = JsonUtility.ToJson(game.s);
+            string file = IFLifeApp.WriteCompletedRecord(folder, game);
+            var pending = JsonUtility.FromJson<Session>(File.ReadAllText(file));
+            Require(pending.completedRecord.pendingEpilogueMask == 3, "Early archive lost its pending-epilogue marker.");
+            Require(game.SubmitEpilogue(0, 0) && game.SubmitEpilogue(1, -1), "Could not settle archive test epilogues.");
+            var chosen = game.ChosenPersonalEndingScene(game.s.players[0]);
+            Require(IFLifeApp.WriteCompletedRecord(folder, game) == file, "Settling epilogues created a second record.");
+            string frozenRecord = File.ReadAllText(file);
+            Require(IFLifeApp.WriteCompletedRecord(folder, game) == file, "Resaving the same match changed its path.");
+            var stale = new LifeGame(content) { s = JsonUtility.FromJson<Session>(staleState) };
+            Require(IFLifeApp.WriteCompletedRecord(folder, stale) == file && File.ReadAllText(file) == frozenRecord,
+                "A stale snapshot replaced the settled archive.");
+            Require(Directory.GetFiles(folder, "*.json").Length == 2, "The same match was recorded twice.");
             Require(Directory.GetFiles(folder, "*.tmp").Length == 0, "Temporary record was left behind.");
-            var saved = JsonUtility.FromJson<Session>(File.ReadAllText(a));
+            var saved = JsonUtility.FromJson<Session>(frozenRecord);
+            var result = saved.completedRecord.players[0];
+            Require(saved.completedRecord.version == 1 && saved.completedRecord.pendingEpilogueMask == 0 &&
+                result.personalEnding && result.endingTitle == chosen.Title && result.endingLine == chosen.Line && result.endingTheme == chosen.Theme &&
+                result.rank == 1 && result.tied && result.goalPercent == game.FinalGoalPercentText(game.s.players[0]),
+                "The archive did not preserve the displayed ending or ranking.");
             Require(saved.chat.Count == 0 && saved.conversation.Count == 1 && saved.conversation[0].kind == "record",
                 "Private chat appeared in the result or the choice log was lost.");
             Require(game.s.chat.Count == 1 && game.s.conversation.Count == 2, "Live chat changed while saving.");
+            game.CareerOf(game.s.players[0]).name = "검증용 바뀐 직업";
             File.WriteAllText(Path.Combine(folder, "99999999-000000.json"), "{");
             string summary = IFLifeApp.CompletedRecordSummary(folder, game);
-            Require(summary.Contains("정상 플레이어") && summary.Contains("건너뛰었습니다"),
-                "A damaged result hid valid results.");
+            Require(summary.Contains("정상 플레이어 · " + oldEndingTitle + " · " + chosen.Title) &&
+                summary.Contains("정상 플레이어 · 검증용 바뀐 직업의 인생 기록") && summary.Contains("건너뛰었습니다"),
+                "The summary lost an archived title, an older record, or the corrupt-file notice.");
         }
         finally
         {

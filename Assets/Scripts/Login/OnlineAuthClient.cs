@@ -6,6 +6,8 @@ using UnityEngine.Networking;
 namespace IFLife {
     // Only the publishable client key belongs in the game. Never add a server admin key.
     public sealed class OnlineAuthClient {
+        public const int MinimumSignupPasswordLength = 8;
+        public const int MaximumPasswordLength = 128;
         readonly AuthConfig config;
         public AuthSession Session { get; private set; }
         float expiresAt,refreshAfter;
@@ -13,7 +15,14 @@ namespace IFLife {
         public bool NeedsRefresh { get { return SignedIn && Time.realtimeSinceStartup >= Mathf.Max(expiresAt - 60,refreshAfter); } }
         public OnlineAuthClient(AuthConfig config) { this.config = config; }
         public static bool ValidEmail(string email) { try { var a = new System.Net.Mail.MailAddress(email); return a.Address == email && email.IndexOf('@') > 0 && email.Length <= 254; } catch { return false; } }
-        public static string ValidatePassword(string password) { return password == null || password.Length < 4 ? "비밀번호는 4자 이상 입력해주세요." : password.Length > 128 ? "비밀번호는 128자 이하로 입력해주세요." : ""; }
+        public static string ValidatePassword(string password, bool signup) {
+            if (!signup) return string.IsNullOrEmpty(password) ? "비밀번호를 입력해 주세요." : "";
+            if (password == null || password.Length < MinimumSignupPasswordLength)
+                return $"비밀번호는 {MinimumSignupPasswordLength}자 이상 입력해 주세요.";
+            if (password.Length > MaximumPasswordLength)
+                return $"비밀번호는 {MaximumPasswordLength}자 이하로 입력해 주세요.";
+            return "";
+        }
         public IEnumerator Request(string path, string method, AuthBody body, bool authorized, Action<AuthResult> done) {
             if (!config.Ready) { done(new AuthResult { message = "온라인 계정 서버 연결 준비 중입니다. 서버 설정 후 이용할 수 있습니다." }); yield break; }
             using (var req = new UnityWebRequest(config.projectUrl.TrimEnd('/') + "/auth/v1/" + path, method)) {

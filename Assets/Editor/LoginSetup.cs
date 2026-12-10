@@ -13,7 +13,10 @@ public static class LoginSetup {
     public static void Tests() {
         Require(OnlineAuthClient.ValidEmail("player@example.com"),"valid email");
         Require(!OnlineAuthClient.ValidEmail("wrong") && !OnlineAuthClient.ValidEmail("a <b@example.com>"),"invalid email");
-        Require(OnlineAuthClient.ValidatePassword("123").Length>0 && OnlineAuthClient.ValidatePassword("1234")=="" && OnlineAuthClient.ValidatePassword("aaaa")=="","password rules");
+        Require(OnlineAuthClient.ValidatePassword(null,signup:true).Length>0 && OnlineAuthClient.ValidatePassword("1234567",signup:true).Length>0,"short signup passwords rejected");
+        Require(OnlineAuthClient.ValidatePassword("12345678",signup:true)=="" && OnlineAuthClient.ValidatePassword("가나다라마바사아",signup:true)=="","eight-character signup passwords accepted");
+        Require(OnlineAuthClient.ValidatePassword(new string('a',128),signup:true)=="" && OnlineAuthClient.ValidatePassword(new string('a',129),signup:true).Length>0,"signup upper password limit");
+        Require(OnlineAuthClient.ValidatePassword("1234",signup:false)=="" && OnlineAuthClient.ValidatePassword("123456",signup:false)=="" && OnlineAuthClient.ValidatePassword("",signup:false).Length>0,"existing passwords still accepted on login");
         Require(!new AuthConfig().Ready,"unconfigured server fails closed");
         Require(!new AuthConfig{projectUrl="http://example.com",publishableKey="key"}.Ready,"HTTPS required");
         Require(!new AuthConfig{projectUrl="https://example.com",publishableKey="sb_secret_bad"}.Ready,"secret key rejected");
@@ -56,7 +59,7 @@ public static class LoginSetup {
             Require(PhysicalDiceTable.FaceAlignment(tray.Rotation(0))>.96f&&PhysicalDiceTable.FaceAlignment(tray.Rotation(1))>.96f,"both dice settle on faces");
         }
         ProjectSetup.Tests();
-        Directory.CreateDirectory("Logs");File.WriteAllText("Logs/login-validation.txt","PASS: input validation, HTTPS/config checks, session parsing/clear, imported art/config, existing game regression checks. Live Supabase signup/login/recovery require configured server and email inbox; not tested here.");
+        Directory.CreateDirectory("Logs");File.WriteAllText("Logs/login-validation.txt","PASS: signup password boundaries, existing login input, HTTPS/config checks, session parsing/clear, imported art/config, existing game regression checks. No live Supabase requests were made.");
         Debug.Log("IF LIFE LOGIN CHECKS PASSED");
     }
     public static void Build() {

@@ -12,7 +12,8 @@ public partial class IFLifeApp {
         Backdrop(.63f);
         TopBar();
         if(!started)return;
-        OneLine(new Rect(200,120,1200,55),network?"LAN 대기실":"한 PC 대기실",36,cream,true,TextAnchor.MiddleCenter);
+        string lobbyTitle=!network?"한 PC 대기실":OnlineRoom?"온라인 대기실":"LAN 대기실";
+        OneLine(new Rect(200,120,1200,55),lobbyTitle,36,cream,true,TextAnchor.MiddleCenter);
         string instruction=network?"캐릭터와 목표를 정하고 준비하세요. 모두 준비하면 방장이 시작합니다.":
             "참가자마다 이름, 캐릭터, 목표를 정한 뒤 차례대로 플레이합니다.";
         OneLine(new Rect(200,184,1200,35),instruction,21,cream,false,TextAnchor.MiddleCenter);
@@ -59,18 +60,20 @@ public partial class IFLifeApp {
         }
         if(network){
             string lanAddress=client?address:LocalIP();
-            string code=RoomCodeForAddress(lanAddress);
+            string code=OnlineRoom?onlineRoomCode:RoomCodeForAddress(lanAddress);
             if(code.Length==0){
                 OneLine(new Rect(75,751,715,33),"활성 LAN 주소가 없습니다. Wi-Fi 또는 이더넷을 확인해주세요.",18,cream,true);
                 if(!client&&Button(new Rect(770,751,240,45),"주소 새로 찾기"))RefreshLanAddresses();
             }else{
                 OneLine(new Rect(75,747,460,36),"방 코드  "+code,24,cream,true);
-                if(!client)OneLine(new Rect(75,787,900,31),"같은 Wi-Fi/LAN에 있는 친구에게 이 코드를 보내세요.",18,faint);
+                if(!client)OneLine(new Rect(75,787,900,31),OnlineRoom?
+                    "친구에게 이 코드를 보내고 ‘온라인’에서 참가하도록 안내하세요.":
+                    "같은 Wi-Fi/LAN에 있는 친구에게 이 코드를 보내세요.",18,faint);
                 if(Button(new Rect(530,754,225,45),"방 코드 복사")){
                     GUIUtility.systemCopyBuffer=code;
                     notice="방 코드를 복사했습니다.";
                 }
-                if(!client&&hostLanAddresses.Length>1&&Button(new Rect(765,754,245,45),"다른 LAN 주소")){
+                if(!OnlineRoom&&!client&&hostLanAddresses.Length>1&&Button(new Rect(765,754,245,45),"다른 LAN 주소")){
                     hostLanAddressIndex=(hostLanAddressIndex+1)%hostLanAddresses.Length;
                     notice="";
                 }

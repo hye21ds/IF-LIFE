@@ -185,6 +185,7 @@ public partial class IFLifeApp {
         SaveExitingEnding();
         net?.Dispose();
         net=null;
+        ResetOnlineRoom();
         network=client=started=false;
         ResetPhysicalDice();
         ResetCharacterPresentation();

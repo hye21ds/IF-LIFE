@@ -8,6 +8,7 @@ public partial class IFLifeApp {
     Texture2D mainMenuArt;
     GUIStyle menuInput;
     bool showAchievements;
+    bool onlineEntrySelected;
     string roomCode="";
     readonly HashSet<string> unlockedEndings=new HashSet<string>();
     public static Rect MainMenuAvatarBounds(int avatar)=>new Rect(1051+avatar*112,256,106,92);
@@ -42,7 +43,7 @@ public partial class IFLifeApp {
         OneLine(new Rect(1051,449,458,42),LifeGame.GoalCriteria(previewGoal),20,ink,true,TextAnchor.MiddleCenter);
         Rule(1051,500,458);
 
-        if(EventAction(new Rect(1051,507,458,62),"한 PC에서 함께하기  →",20,true,!JoiningLanRoom)){
+        if(EventAction(new Rect(1051,507,458,62),"한 PC에서 함께하기  →",20,true,!ConnectingRoom)){
             SetupLocal();
             var first=game.s.players[0];
             first.name=string.IsNullOrWhiteSpace(playerName)?"플레이어 1":playerName.Trim();
@@ -50,7 +51,14 @@ public partial class IFLifeApp {
             first.goal=previewGoal;
             game.s.players[1].name="플레이어 2";
         }
-        if(EventAction(new Rect(1051,579,458,53),"같은 Wi-Fi/LAN 방 만들기",1,false,!JoiningLanRoom))Host();
+        if(Button(new Rect(1051,579,223,53),"LAN 방 만들기",false,!ConnectingRoom)){
+            onlineEntrySelected=false;
+            Host();
+        }
+        if(Button(new Rect(1286,579,223,53),"온라인 방 만들기",false,!ConnectingRoom)){
+            onlineEntrySelected=true;
+            BeginOnlineRoom(true);
+        }
 
         OneLine(new Rect(1051,648,458,27),"친구 방 참가",19,ink,true);
         DrawRoomEntry();
@@ -81,18 +89,31 @@ public partial class IFLifeApp {
     }
 
     void DrawRoomEntry(){
+        if(Button(new Rect(1299,642,96,34),"LAN",!onlineEntrySelected,!ConnectingRoom)&&onlineEntrySelected){
+            onlineEntrySelected=false;
+            roomCode=notice="";
+        }
+        if(Button(new Rect(1405,642,104,34),"온라인",onlineEntrySelected,!ConnectingRoom)&&!onlineEntrySelected){
+            onlineEntrySelected=true;
+            roomCode=notice="";
+        }
         var key=Event.current;
-        bool submit=GUI.enabled&&!JoiningLanRoom&&GUI.GetNameOfFocusedControl()=="menu.roomCode"&&key.type==EventType.KeyDown&&
+        bool submit=GUI.enabled&&!ConnectingRoom&&GUI.GetNameOfFocusedControl()=="menu.roomCode"&&key.type==EventType.KeyDown&&
             (key.keyCode==KeyCode.Return||key.keyCode==KeyCode.KeypadEnter)&&string.IsNullOrEmpty(Input.compositionString);
         if(submit)key.Use();
         bool enabled=GUI.enabled;
-        GUI.enabled=enabled&&!JoiningLanRoom;
-        string entered=MainMenuField(new Rect(1051,684,336,49),"menu.roomCode",roomCode,64,"받은 방 코드");
-        if(entered!=roomCode&&!JoiningLanRoom)notice="";
+        GUI.enabled=enabled&&!ConnectingRoom;
+        string entered=MainMenuField(new Rect(1051,684,336,49),"menu.roomCode",roomCode,64,
+            onlineEntrySelected?"받은 온라인 코드":"받은 LAN 코드 또는 IPv4");
+        if(entered!=roomCode&&!ConnectingRoom)notice="";
         roomCode=entered;
         GUI.enabled=enabled;
-        if(Button(new Rect(1397,684,112,49),JoiningLanRoom?"취소":"참가",true)||submit){
-            if(JoiningLanRoom)LeavePendingLanRoom("방 참가를 취소했습니다.");
+        if(Button(new Rect(1397,684,112,49),ConnectingRoom?"취소":"참가",true)||submit){
+            if(ConnectingRoom)LeavePendingLanRoom("방 연결을 취소했습니다.");
+            else if(onlineEntrySelected){
+                if(TryOnlineRoomCode(roomCode,out string onlineCode))BeginOnlineRoom(false,onlineCode);
+                else notice="방장이 보내 준 온라인 코드를 확인해주세요.";
+            }
             else if(TryRoomAddress(roomCode,out string target)){address=target;Join();}
             else notice="방 코드(IF-XXXXXXXX) 또는 방장의 IPv4 주소를 확인해주세요.";
         }

@@ -30,6 +30,7 @@ public partial class LifeGame {
     public void Log(string t) { s.feed.Add(t); if(s.feed.Count>5)s.feed.RemoveAt(0);var player=s.players.FirstOrDefault(p=>t.StartsWith(p.name+" · ",StringComparison.Ordinal));RecordConversation("record",player,player==null?t:t.Substring(player.name.Length+3)); }
     public bool Start() {
         if(s.players.Count<2||s.players.Any(p=>!p.ready))return false;
+        s.matchId=Guid.NewGuid().ToString("N");
         s.systemVersion=UsesCoordinatedFinale?CityLifeSessionVersion:StretchRankingSessionVersion;
         foreach(var player in s.players)player.systemVersion=UsesCoordinatedFinale?CurrentPlayerVersion:PreviousRankingPlayerVersion;
         s.goalRanking=true;s.running=true;s.stage=0;s.round=0;s.turn=0;
