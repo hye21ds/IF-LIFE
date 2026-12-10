@@ -52,7 +52,7 @@ public sealed class PhysicalDiceTable : IDisposable {
         if(graphics){
             Texture=new RenderTexture(900,600,24,RenderTextureFormat.ARGB32);Texture.antiAliasing=4;Texture.Create();owned.Add(Texture);
             var cameraObject=Child("Dice camera");camera=cameraObject.AddComponent<Camera>();camera.enabled=false;camera.orthographic=true;camera.orthographicSize=2.85f;camera.aspect=1.5f;camera.nearClipPlane=.1f;camera.farClipPlane=40;camera.cullingMask=1<<30;camera.clearFlags=CameraClearFlags.SolidColor;camera.backgroundColor=new Color(0,0,0,0);camera.targetTexture=Texture;
-            camera.transform.position=origin+new Vector3(0,8,-6);camera.transform.LookAt(origin+new Vector3(0,.25f,0));
+            camera.transform.position=origin+new Vector3(0,9,-.01f);camera.transform.LookAt(origin+new Vector3(0,.25f,0));
             var key=Child("Warm key light").AddComponent<Light>();key.type=LightType.Point;key.range=20;key.intensity=5;key.color=new Color(1,.91f,.75f);key.cullingMask=1<<30;key.transform.position=origin+new Vector3(-3,6,-3);
             var fill=Child("Cool fill light").AddComponent<Light>();fill.type=LightType.Point;fill.range=18;fill.intensity=3;fill.color=new Color(.65f,.78f,1);fill.cullingMask=1<<30;fill.transform.position=origin+new Vector3(3,5,2);
         }

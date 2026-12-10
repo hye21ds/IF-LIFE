@@ -4,11 +4,11 @@ namespace IFLife {
 public partial class IFLifeApp {
     Texture2D dicePopupSkin;
     GUIStyle diceProgressFill;
-    static readonly Rect DiceView=new Rect(375,220,850,566.6667f);
+    static readonly Rect DiceView=new Rect(355,192,850,566.6667f);
     public static float DicePresentationProgress(float elapsed,bool settled){return settled?1:Mathf.Clamp(.94f*(1-Mathf.Exp(-Mathf.Max(0,elapsed)/1.75f)),0,.94f);}
     void DiceAnimationScreen(){
         bool rolling=game.s.phase=="rolling"||diceAwaitingResult;
-        if(dicePopupSkin==null)dicePopupSkin=Resources.Load<Texture2D>("Dice/UI/dice-popup-skin");
+        if(dicePopupSkin==null)dicePopupSkin=Resources.Load<Texture2D>("Dice/UI/dice-plaza-skin");
         Fill(new Rect(0,0,1600,900),new Color(.005f,.01f,.025f,.80f));
         if(dicePopupSkin!=null)Image(new Rect(0,0,1600,900),dicePopupSkin);else Frame(new Rect(300,135,1000,670));
         Txt(new Rect(420,244,760,55),rolling?"두 개의 주사위를 굴리는 중…":"두 주사위의 결과",34,cream,true,TextAnchor.MiddleCenter);
@@ -16,14 +16,14 @@ public partial class IFLifeApp {
             for(int i=0;i<2;i++){
                 Vector3 shadow=diceTable.GroundViewport(i);Vector2 point=new Vector2(DiceView.x+shadow.x*DiceView.width,DiceView.y+(1-shadow.y)*DiceView.height);
                 if(point.y>355&&point.y<657){var previous=GUI.color;GUI.color=new Color(.02f,.01f,0,.30f);GUI.DrawTexture(new Rect(point.x-45,point.y-8,90,19),disc);GUI.color=previous;}
-                if(rolling)DiceOrbit(diceTable.DieViewport(i),i);
+                // The plaza uses restrained contact shadows instead of orbit ribbons.
             }
             // 투명도를 유지하며 실제 주사위만 배경 위에 합성합니다.
             GUI.DrawTexture(DiceView,diceTable.Texture,ScaleMode.StretchToFill,true);
         }
-        DrawDiceProgress(new Rect(480,670,640,31),DicePresentationProgress(diceTable==null?0:diceTable.Elapsed,!rolling));
-        if(rolling)OneLine(new Rect(415,730,770,43),"바닥에 닿아 완전히 멈추면 결과가 결정됩니다",21,cream,true,TextAnchor.MiddleCenter);
-        else OneLine(new Rect(410,730,780,43),game.s.dice+"칸으로 이동",29,cream,true,TextAnchor.MiddleCenter);
+        DrawDiceProgress(new Rect(371,683,807,31),DicePresentationProgress(diceTable==null?0:diceTable.Elapsed,!rolling));
+        if(rolling)OneLine(new Rect(360,746,830,43),"바닥에 닿아 완전히 멈추면 결과가 결정됩니다",21,cream,true,TextAnchor.MiddleCenter);
+        else OneLine(new Rect(360,746,830,43),game.s.dice+"칸으로 이동",29,cream,true,TextAnchor.MiddleCenter);
     }
     void DiceOrbit(Vector3 viewport,int index){
         if(viewport.z<=0)return;Vector2 center=new Vector2(DiceView.x+viewport.x*DiceView.width,DiceView.y+(1-viewport.y)*DiceView.height);float phase=Time.unscaledTime*2.3f+index*Mathf.PI;
