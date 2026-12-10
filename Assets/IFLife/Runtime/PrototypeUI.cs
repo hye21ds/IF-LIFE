@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using UnityEngine;
 
@@ -11,6 +12,7 @@ namespace IFLife
         const int RoomPort = 7777;
         static readonly string[] ItemNames = { "교재", "헬스", "취미", "모임 초대", "생활비", "비용 할인" };
         static readonly string[] Routes = { "취업", "창업", "대학원 진학" };
+        static readonly string[] Goals = { "경제적 안정", "행복한 일상", "균형 있는 생활" };
         static readonly string[] Stages = { "대학생활", "진로 준비", "진로 첫걸음", "자립과 생활", "관계와 안정", "은퇴 이후" };
         static readonly string[] AvatarNames = { "파랑", "빨강", "보라", "초록" };
         static readonly string[] StatNames = { "돈", "지식", "건강", "행복", "인간관계" };
@@ -38,6 +40,8 @@ namespace IFLife
         Font font;
         GUIStyle label, title, detail, centered, centeredGold, choiceButton;
         bool showRecords;
+        string selectedRecordId;
+        int recordPlayer;
         List<MatchRecord> records = new List<MatchRecord>();
 
         void Awake()
@@ -592,7 +596,7 @@ namespace IFLife
             GUILayout.Label("캐릭터 선택", label);
             avatar = DrawAvatarPicker(avatar);
             GUILayout.Label("인생 목표", label);
-            goal = GUILayout.SelectionGrid(goal, new[] { "경제적 안정", "행복한 일상", "균형 있는 생활" }, 3);
+            goal = GUILayout.SelectionGrid(goal, Goals, Goals.Length);
             GUILayout.Space(8);
             GUILayout.Label("같은 네트워크의 방 코드 또는 호스트 주소", label);
             address = GUILayout.TextField(address, 100);
@@ -600,34 +604,74 @@ namespace IFLife
                 pendingAction = () => Connect(HostRoom);
             if (GUILayout.Button("방 참가"))
                 pendingAction = () => Connect(() => session.Join(address, RoomPort, playerName, goal, avatar));
-            if (GUILayout.Button("이전 결과 보기"))
+            if (GUILayout.Button(showRecords ? "이전 결과 닫기" : "이전 결과 보기"))
             {
                 pendingAction = () =>
                 {
                     showRecords = !showRecords;
                     if (showRecords)
+                    {
                         records = LifeSession.LoadRecords(out error);
+                        selectedRecordId = records.Count > 0 ? records[0].roomId : null;
+                        recordPlayer = 0;
+                    }
                 };
             }
-            if (!showRecords)
-                return;
+            if (showRecords)
+                DrawSavedMatches();
+        }
 
+        void DrawSavedMatches()
+        {
+            GUILayout.Space(10);
+            GUILayout.Label("지난 인생 기록", title);
             if (records.Count == 0)
                 GUILayout.Label("저장된 결과가 없습니다.", detail);
             foreach (var record in records)
             {
-                GUILayout.Label(record.completedUtc, detail);
-                foreach (var p in record.players)
+                bool selected = record.roomId == selectedRecordId;
+                string when = DateTimeOffset.TryParse(record.completedUtc, CultureInfo.InvariantCulture,
+                    DateTimeStyles.AssumeUniversal, out var completed)
+                    ? completed.ToLocalTime().ToString("yyyy.MM.dd HH:mm")
+                    : record.completedUtc;
+                string names = string.Join(" · ", record.players.Select(p => p.name));
+                if (GUILayout.Button((selected ? "▾  " : "▸  ") + when + "   " + names, choiceButton, GUILayout.MinHeight(32)))
                 {
-                    GUILayout.BeginHorizontal();
-                    Rect frame = GUILayoutUtility.GetRect(58, 58, GUILayout.Width(58));
-                    CharacterArt.Draw(frame, CharacterArt.Portrait(p.avatar, 6));
-                    GUILayout.Label(p.name + "  ·  " + p.ending + "  /  목표 " + (p.goalMet ? "달성" : "미달성"), label);
-                    GUILayout.EndHorizontal();
-                    foreach (var d in p.decisions)
-                        GUILayout.Label("  " + d.title + " → " + d.choice, detail);
+                    pendingAction = () =>
+                    {
+                        selectedRecordId = selected ? null : record.roomId;
+                        recordPlayer = 0;
+                    };
                 }
+                if (selected)
+                    DrawSavedPlayer(record);
             }
+        }
+
+        void DrawSavedPlayer(MatchRecord record)
+        {
+            var tabs = record.players.Select((p, i) => $"P{i + 1} {p.name}").ToArray();
+            int picked = GUILayout.SelectionGrid(recordPlayer, tabs, tabs.Length, choiceButton, GUILayout.MinHeight(30));
+            if (picked != recordPlayer)
+                pendingAction = () => recordPlayer = picked;
+
+            var player = record.players[recordPlayer];
+            GUILayout.BeginHorizontal(GUI.skin.box);
+            Rect face = GUILayoutUtility.GetRect(70, 70, GUILayout.Width(70));
+            CharacterArt.Draw(face, CharacterArt.Portrait(player.avatar, LifeBoard.StageCount));
+            CharacterArt.Draw(new Rect(face.xMax - 23, face.yMax - 23, 23, 23), CharacterArt.Career(player.route));
+            GUILayout.BeginVertical();
+            GUILayout.Label(player.ending, title);
+            GUILayout.Label(Routes[player.route] + "  ·  " + Goals[player.goal] + (player.goalMet ? " 달성" : " 미달성"), label);
+            GUILayout.Label($"돈 {player.money}   지식 {player.knowledge}   건강 {player.health}   행복 {player.happiness}   인간관계 {player.relations}", detail);
+            GUILayout.EndVertical();
+            GUILayout.EndHorizontal();
+            for (int i = 0; i < player.decisions.Length; i++)
+            {
+                var decision = player.decisions[i];
+                GUILayout.Label($"{i + 1}. {decision.title} → {decision.choice}", detail);
+            }
+            GUILayout.Space(8);
         }
 
         void HostRoom()
