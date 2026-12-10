@@ -11,7 +11,7 @@ public static class DicePresentationSetup {
         float old=0;for(int i=0;i<140;i++){float current=IFLifeApp.DicePresentationProgress(i/10f,false);if(current<old||current<0||current>.94f)throw new Exception("Invalid rolling progress");old=current;}
         CheckNetworkResultAfterRolling(withSeed:false);
         CheckNetworkResultAfterRolling(withSeed:true);
-        Debug.Log("IF LIFE DICE PRESENTATION CHECKS PASSED: first-roll plaza, seeded LAN replay, single authoritative result and final phase transition");
+        Debug.Log("IF LIFE DICE PRESENTATION CHECKS PASSED: first-roll plaza, seeded LAN replay, host's settled pose and final phase transition");
     }
     static void CheckNetworkResultAfterRolling(bool withSeed){
         const BindingFlags members=BindingFlags.Instance|BindingFlags.NonPublic;
@@ -30,6 +30,10 @@ public static class DicePresentationSetup {
             s.diceA=s.dice=4;
             s.singleDie=true;
             s.diceSeed=withSeed?182549:0;
+            if(withSeed){
+                s.dicePositionA=new Vector3(0,.5f,0);
+                s.diceRotationA=Quaternion.Euler(0,0,-90);
+            }
             type.GetField("game",members).SetValue(app,model);
             type.GetField("client",members).SetValue(app,true);
             type.GetField("started",members).SetValue(app,true);
@@ -49,6 +53,11 @@ public static class DicePresentationSetup {
                 receiveResult.Invoke(app,new object[]{s});
                 if((bool)type.GetField("diceAwaitingResult",members).GetValue(app)||s.diceA!=4||s.dice!=4||s.phase!="choice")
                     throw new Exception("A guest replay cannot change the host's confirmed result or turn");
+                var table=(PhysicalDiceTable)type.GetField("diceTable",members).GetValue(app);
+                if(!(bool)type.GetField("diceResultPoseReady",members).GetValue(app)||!table.Settled||table.First!=s.diceA)
+                    throw new Exception("The compact result must display the host's confirmed die face on the tray");
+            }else if((bool)type.GetField("diceResultPoseReady",members).GetValue(app)){
+                throw new Exception("A snapshot without a settled pose must use the confirmed face fallback");
             }
 
             type.GetField("diceResultUntil",members).SetValue(app,-100f);

@@ -272,6 +272,12 @@ public partial class IFLifeApp {
                 if(name=="23-character-aged"){var p=game.s.players[1];p.position=31;p.furthestBoardStage=5;p.avatar=3;p.route="진학";inspectedPlayer=1;}
 
             }
+            if(name=="83-quick-dice"){
+                while(game.s.phase=="rolling")yield return null;
+                if(!diceResultPoseReady||game.s.diceA<=0)
+                    throw new InvalidOperationException("The compact roll did not settle on a visible die face.");
+                diceResultUntil=Time.unscaledTime+1.25f;
+            }
             notice="";
             yield return CaptureReviewScreen(root,name);
             if(name=="25-conversation-all"&&args.Contains("-qa-conversation-input"))yield return new WaitForSecondsRealtime(120);
@@ -454,13 +460,13 @@ public partial class IFLifeApp {
         }
         if(screen=="83-quick-dice"){
             StartGame();
-            game.s.phase="roll";
+            reduceMotion=false;
+            game.s.phase="rolling";
             game.s.positionPrelude=false;
+            game.s.diceSeed=32701;
             game.Current.position=6;
             game.Current.positionRolls=1;
-            game.Roll(4);
-            quickDicePresentation=true;
-            diceResultUntil=Time.unscaledTime+2f;
+            StartDicePresentation();
             return;
         }
         if(screen=="84-project-fork"){

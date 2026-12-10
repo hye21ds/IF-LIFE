@@ -9,7 +9,7 @@ public partial class IFLifeApp {
     PhysicalDiceTable diceTable;
     int diceVisualSerial=-1;
     float diceResultUntil=-100,diceReplayUntil=-100;
-    bool diceAwaitingResult,quickDicePresentation;
+    bool diceAwaitingResult,quickDicePresentation,diceResultPoseReady;
     bool DiceVisible {get{return started&&(game.s.phase=="rolling"||diceAwaitingResult||Time.unscaledTime<diceResultUntil);}}
     void BeginPhysicalRoll(){
         if(game.s.phase!="roll"||DiceVisible||ItemPopupVisible)return;
@@ -32,10 +32,12 @@ public partial class IFLifeApp {
         quickDicePresentation=s.positionProgress&&game.Current.positionRolls>0;
         diceReplayUntil=-100;
         diceAwaitingResult=true;
+        diceResultPoseReady=false;
         diceTable.Throw(s.diceSeed);
     }
-    void ShowDiceResult(){
+    void ShowDiceResult(bool hasPose){
         diceAwaitingResult=false;
+        diceResultPoseReady=hasPose;
         diceReplayUntil=-100;
         diceResultUntil=Time.unscaledTime+(quickDicePresentation?QuickDiceResultDuration:DiceResultDuration);
     }
@@ -49,10 +51,10 @@ public partial class IFLifeApp {
             if(!client&&diceTable.Settled){
                 s.dicePositionA=diceTable.Position(0);s.dicePositionB=diceTable.Count>1?diceTable.Position(1):Vector3.zero;s.diceRotationA=diceTable.Rotation(0);s.diceRotationB=diceTable.Count>1?diceTable.Rotation(1):Quaternion.identity;
                 game.Roll(diceTable.First,diceTable.Second);
-                ShowDiceResult();
+                ShowDiceResult(hasPose:true);
             }
         }else if(client)UpdateRemoteDiceResult(s);
-        if(DiceVisible&&diceTable!=null&&(!quickDicePresentation||diceAwaitingResult))
+        if(DiceVisible&&diceTable!=null&&(diceAwaitingResult||diceResultPoseReady))
             diceTable.Render(closeUp:quickDicePresentation);
     }
 
@@ -81,13 +83,15 @@ public partial class IFLifeApp {
             diceTable.Advance(Time.unscaledDeltaTime*QuickDiceSimulationRate);
             return;
         }
-        if(!quickDicePresentation){
+        bool hasPose=Quaternion.Dot(s.diceRotationA,s.diceRotationA)>.5f&&
+            (s.diceB==0||Quaternion.Dot(s.diceRotationB,s.diceRotationB)>.5f);
+        if(hasPose){
             EnsurePhysicalDice();
             diceTable.ApplyResult(s.dicePositionA,s.diceRotationA,s.dicePositionB,s.diceRotationB);
         }
-        ShowDiceResult();
+        ShowDiceResult(hasPose);
     }
-    void ResetPhysicalDice(){quickDicePresentation=diceAwaitingResult=false;diceResultUntil=diceReplayUntil=-100;diceVisualSerial=-1;diceTable?.Dispose();diceTable=null;}
+    void ResetPhysicalDice(){quickDicePresentation=diceAwaitingResult=diceResultPoseReady=false;diceResultUntil=diceReplayUntil=-100;diceVisualSerial=-1;diceTable?.Dispose();diceTable=null;}
     void GoldDice(Rect rect){if(game.s.singleDie){if(singleDiePreview==null)singleDiePreview=Resources.Load<Texture2D>("Dice/single-die-preview");if(singleDiePreview!=null){GUI.DrawTexture(rect,singleDiePreview,ScaleMode.ScaleToFit,true);return;}EnsurePhysicalDice();if(game.s.phase=="roll"){diceTable.ApplyResult(new Vector3(0,.55f,0),Quaternion.Euler(0,25,0),Vector3.zero,Quaternion.identity);diceTable.Render();}if(diceTable.Texture!=null)GUI.DrawTexture(rect,diceTable.Texture,ScaleMode.ScaleToFit,true);return;}if(goldDiceArt==null)goldDiceArt=Resources.Load<Texture2D>("Dice/dice-gold");if(goldDiceArt!=null)Crop(rect,goldDiceArt,new Rect(160,280,930,700));}
 
 }

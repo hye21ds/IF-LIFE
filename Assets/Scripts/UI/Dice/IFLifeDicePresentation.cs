@@ -5,15 +5,16 @@ public partial class IFLifeApp {
     Texture2D dicePopupSkin;
     GUIStyle diceProgressFill;
     static readonly Rect DiceView=new Rect(355,192,850,566.6667f);
+    static readonly Rect CompactDicePlazaCrop=new Rect(283,367,923,429);
     public static float DicePresentationProgress(float elapsed,bool settled){return settled?1:Mathf.Clamp(.94f*(1-Mathf.Exp(-Mathf.Max(0,elapsed)/1.75f)),0,.94f);}
     void DiceAnimationScreen(){
         bool rolling=game.s.phase=="rolling"||diceAwaitingResult;
-        if(quickDicePresentation){DrawQuickDice(rolling);return;}
         if(dicePopupSkin==null)dicePopupSkin=Resources.Load<Texture2D>("Dice/UI/dice-plaza-skin");
+        if(quickDicePresentation){DrawQuickDice(rolling);return;}
         Fill(new Rect(0,0,1600,900),new Color(.005f,.01f,.025f,.80f));
         if(dicePopupSkin!=null)Image(new Rect(0,0,1600,900),dicePopupSkin);else Frame(new Rect(300,135,1000,670));
         Txt(new Rect(420,244,760,55),rolling?"주사위를 굴리는 중…":"주사위 결과",34,cream,true,TextAnchor.MiddleCenter);
-        if(diceTable!=null&&diceTable.Texture!=null){
+        if(ShowsRenderedDice(rolling)){
             for(int i=0;i<diceTable.Count;i++){
                 Vector3 shadow=diceTable.GroundViewport(i);Vector2 point=new Vector2(DiceView.x+shadow.x*DiceView.width,DiceView.y+(1-shadow.y)*DiceView.height);
                 if(point.y>355&&point.y<657){var previous=GUI.color;GUI.color=new Color(.02f,.01f,0,.30f);GUI.DrawTexture(new Rect(point.x-45,point.y-8,90,19),disc);GUI.color=previous;}
@@ -38,26 +39,52 @@ public partial class IFLifeApp {
         }
     }
 
+    bool ShowsRenderedDice(bool rolling)=>diceTable?.Texture!=null&&(rolling||diceResultPoseReady);
+
     void DrawQuickDice(bool rolling){
-        var panel=new Rect(354,278,442,261);
+        var panel=new Rect(333,285,485,253);
+        var plaza=new Rect(panel.x+7,panel.y+7,panel.width-14,219);
+        var dieView=new Rect(plaza.center.x-144,plaza.y+13,288,192);
         Frame(panel,false,!rolling);
-        if(rolling){
-            OneLine(new Rect(panel.x+16,panel.y+11,panel.width-32,41),"주사위 굴리는 중",28,cream,true,TextAnchor.MiddleCenter);
-            var tray=new Rect(panel.x+24,panel.y+58,panel.width-48,panel.height-78);
-            Fill(tray,new Color(.10f,.16f,.22f));
-            if(diceTable?.Texture!=null)GUI.DrawTexture(tray,diceTable.Texture,ScaleMode.ScaleToFit,true);
-            return;
+        Fill(plaza,navy);
+        if(dicePopupSkin!=null)Crop(plaza,dicePopupSkin,CompactDicePlazaCrop);
+        if(ShowsRenderedDice(rolling)){
+            DrawCompactDiceShadow(dieView);
+            GUI.DrawTexture(dieView,diceTable.Texture,ScaleMode.ScaleToFit,true);
+        }else if(!rolling){
+            var result=game.s;
+            bool twoDice=result.diceB>0;
+            Dice(new Rect(plaza.center.x-(twoDice?94:42),dieView.center.y-42,84,84),result.diceA);
+            if(twoDice)Dice(new Rect(plaza.center.x+10,dieView.center.y-42,84,84),result.diceB);
         }
 
+        var caption=new Rect(plaza.x,panel.yMax-55,plaza.width,48);
+        Fill(caption,new Color(.04f,.07f,.12f,.9f));
+        Fill(new Rect(caption.x+13,caption.y,caption.width-26,1),new Color(.78f,.60f,.32f,.46f));
+        if(rolling){
+            OneLine(caption,"주사위 굴리는 중",24,cream,true,TextAnchor.MiddleCenter);
+            return;
+        }
         var s=game.s;
-        bool twoDice=s.diceB>0;
-        Dice(new Rect(panel.center.x-(twoDice?100:45),panel.y+41,90,90),s.diceA);
-        if(twoDice)Dice(new Rect(panel.center.x+10,panel.y+41,90,90),s.diceB);
         int distance=Mathf.Max(0,VisibleMoveDestination-s.boardMoveFrom);
         string label=distance<s.dice?distance+"칸만 이동":distance+"칸 이동";
-        OneLine(new Rect(panel.x+16,panel.y+145,panel.width-32,53),label,37,gold,true,TextAnchor.MiddleCenter);
+        OneLine(new Rect(caption.x+21,caption.y,160,caption.height),label,30,gold,true);
         string destination=BoardLayout.Names[BoardLayout.Index(VisibleMoveDestination)];
-        OneLine(new Rect(panel.x+16,panel.y+203,panel.width-32,30),destination,21,cream,false,TextAnchor.MiddleCenter);
+        OneLine(new Rect(caption.x+177,caption.y,caption.width-198,caption.height),destination,22,cream,false,TextAnchor.MiddleRight);
+    }
+
+    void DrawCompactDiceShadow(Rect view){
+        var previous=GUI.color;
+        for(int i=0;i<diceTable.Count;i++){
+            var ground=diceTable.GroundViewport(i);
+            if(ground.x<.1f||ground.x>.9f||ground.y<.12f||ground.y>.9f)continue;
+            float x=view.x+ground.x*view.width,y=view.y+(1-ground.y)*view.height;
+            GUI.color=new Color(.012f,.012f,.020f,.22f);
+            GUI.DrawTexture(new Rect(x-42,y-9,84,18),disc);
+            GUI.color=new Color(.012f,.012f,.020f,.26f);
+            GUI.DrawTexture(new Rect(x-29,y-5,58,10),disc);
+        }
+        GUI.color=previous;
     }
 
     void DrawDiceResultGlints(Rect banner){
