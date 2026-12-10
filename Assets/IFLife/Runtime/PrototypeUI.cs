@@ -31,7 +31,7 @@ namespace IFLife
         LifeSession session;
         Action pendingAction;
         string playerName = "Player", address = "127.0.0.1", chat = "", error = "", inspectedId = "";
-        string displayedRoom, previousActivity;
+        string displayedMatch, previousActivity;
         IReadOnlyList<System.Net.IPAddress> hostAddresses = Array.Empty<System.Net.IPAddress>();
         string copiedCode = "";
         int goal, avatar, displayedStage, activityStage;
@@ -53,10 +53,15 @@ namespace IFLife
         void Update()
         {
             var state = session.View;
-            string roomId = session.Snapshot?.roomId;
-            if (state == null || !state.started || roomId != displayedRoom)
+            string matchId = session.Snapshot?.matchId;
+            if (matchId != displayedMatch)
             {
-                displayedRoom = roomId;
+                inspectedId = "";
+                scroll = Vector2.zero;
+            }
+            if (state == null || !state.started || matchId != displayedMatch)
+            {
+                displayedMatch = matchId;
                 displayedStage = state == null ? 0 : state.stage;
                 previousActivity = null;
                 growthEnds = activityEnds = 0;
@@ -175,6 +180,10 @@ namespace IFLife
                     session.RetrySave();
                 if (session.IsPractice && GUILayout.Button("한 판 더 연습"))
                     pendingAction = BeginPractice;
+                if (session.IsHost && !session.IsPractice && GUILayout.Button("같은 방에서 다시하기"))
+                    QueueCommand("rematch");
+                if (!session.IsHost && !session.ConnectionLost)
+                    GUILayout.Label("방장이 다시하기를 누르면 같은 방의 대기실로 돌아갑니다.", detail);
             }
             else
             {

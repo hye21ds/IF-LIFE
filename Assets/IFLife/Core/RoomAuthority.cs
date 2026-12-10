@@ -8,7 +8,7 @@ namespace IFLife
     [Serializable] public class EmoteView { public string playerId,text; public float secondsLeft; }
     [Serializable] public class RoomMessage
     {
-        public string kind,id,name,text,roomId,contentVersion;
+        public string kind,id,name,text,roomId,matchId,contentVersion;
         public int protocol,goal,avatar,revision,choice;
         public float secondsLeft;
         public GameState state;
@@ -19,11 +19,14 @@ namespace IFLife
     /// <summary>Single-threaded host authority. Supply a monotonic clock for timers and repeatable tests.</summary>
     public sealed class RoomAuthority
     {
-        public const int Protocol=2;
+        public const int Protocol=3;
         public static readonly string[] Emotes={"박수","축하","응원","놀람","슬픔","고민"};
-        public readonly LifeGame Game;
+        public LifeGame Game { get; private set; }
         public readonly string RoomId=Guid.NewGuid().ToString("N");
+        public string MatchId { get; private set; }
         public Action<string,RoomMessage> Reply;
+        readonly Catalog catalog;
+        readonly Random random;
         readonly string contentVersion;
         readonly Func<double> clock;
         readonly HashSet<string> connections=new HashSet<string>();
@@ -36,12 +39,15 @@ namespace IFLife
         public RoomAuthority(Catalog catalog,string version,Func<double> clock,string hostName,int goal,int seed,int avatar=0)
         {
             this.clock=clock??throw new ArgumentNullException(nameof(clock));contentVersion=version;
+            this.catalog = catalog;
+            random = new Random(seed);
+            MatchId = RoomId;
             Game=new LifeGame(catalog,seed);Game.Join("host",hostName,goal,avatar);
         }
         public void Connected(string peer)
         {
             connections.Add(peer);handshakes[peer]=clock()+8;
-            Send(peer,new RoomMessage{kind="welcome",id=peer,protocol=Protocol,roomId=RoomId,contentVersion=contentVersion});
+            Send(peer,new RoomMessage{kind="welcome",id=peer,protocol=Protocol,roomId=RoomId,matchId=MatchId,contentVersion=contentVersion});
         }
         public void Disconnected(string peer)
         {
@@ -68,6 +74,12 @@ namespace IFLife
                         if (!Game.SelectAvatar(peer,message.choice)) return Reject(peer,"캐릭터는 게임 시작 전에 고를 수 있습니다.");
                         success=true;break;
                     case "start":if(peer!="host")return Reject(peer,"방장만 시작할 수 있습니다.");Game.Start();success=true;break;
+                    case "rematch":
+                        if (peer != "host") return Reject(peer, "방장만 다시 시작할 수 있습니다.");
+                        if (!Game.State.finished) return Reject(peer, "게임이 끝난 뒤 다시 시작할 수 있습니다.");
+                        PrepareRematch();
+                        success = true;
+                        break;
                     case "choose":success=Game.Choose(peer,message.revision,message.choice);break;
                     case "vote":success=Game.Vote(peer,message.revision,message.choice);break;
                     case "item":success=Game.UseItem(peer,message.revision,message.choice);break;
@@ -79,6 +91,23 @@ namespace IFLife
                 if(!success)return Reject(peer,"지금 사용할 수 없는 선택입니다. 현재 차례와 비용을 확인하세요.");
                 RefreshPhase();return true;
             }catch(ArgumentException e){return Reject(peer,e.Message);}catch(InvalidOperationException e){return Reject(peer,e.Message);}
+        }
+        void PrepareRematch()
+        {
+            var previous = Game.State;
+            var next = new LifeGame(catalog, random.Next());
+            foreach (var player in previous.players)
+                if (player.connected && (player.id == "host" || connections.Contains(player.id)))
+                    next.Join(player.id, player.name, player.goal, player.avatar);
+
+            next.State.revision = previous.revision + 1;
+            Game = next;
+            MatchId = Guid.NewGuid().ToString("N");
+            phase = "";
+            deadline = 0;
+            socialTimes.Clear();
+            activeEmotes.Clear();
+            emoteExpiry.Clear();
         }
         bool Social(string peer,Player player,RoomMessage message)
         {
@@ -118,7 +147,7 @@ namespace IFLife
         public RoomMessage Snapshot()
         {
             RefreshPhase();var s=Game.State;
-            return new RoomMessage{kind="state",protocol=Protocol,roomId=RoomId,contentVersion=contentVersion,state=s,
+            return new RoomMessage{kind="state",protocol=Protocol,roomId=RoomId,matchId=MatchId,contentVersion=contentVersion,state=s,
                 secondsLeft=!s.started||s.finished?0:(float)Math.Max(0,deadline-clock()),chat=chat.ToArray(),
                 emotes=activeEmotes.Where(p=>emoteExpiry[p.Key]>clock()).Select(p=>new EmoteView{playerId=p.Key,text=p.Value.text,secondsLeft=(float)(emoteExpiry[p.Key]-clock())}).ToArray()};
         }

@@ -45,16 +45,7 @@ public static class IFLifeSmoke
                 }
                 if(ready&&!started&&sessions[0].View.players.All(p=>p.ready)){sessions[0].Command("start");started=true;}
                 if(started&&sessions.All(s=>s.View.finished))break;
-                for(int i=0;i<4;i++){
-                    var session=sessions[i];var state=session.View;
-                    if(state==null||!state.started||state.finished||sent[i]==state.revision)continue;
-                    if(state.rewardOwner==session.LocalId){int rewardRevision=state.revision;session.Command("replaceItem",-1);sent[i]=rewardRevision;}
-                    else if(state.rewardOwner==""&&(state.community||state.players[state.turn].id==session.LocalId)){
-                        string kind=state.community?"vote":"choose";
-                        int choice=state.community?1:state.card.id=="B01"?i%3:state.card.id=="B02"?i%3:state.card.defaultChoice;
-                        int revision=state.revision;session.Command(kind,choice);sent[i]=revision;
-                    }
-                }
+                SendTurns(sessions, sent);
                 Thread.Sleep(5);
             }
             if(!sessions.All(s=>s.View!=null&&s.View.finished))throw new Exception("Native runtime did not finish in 45 seconds.");
@@ -81,17 +72,80 @@ public static class IFLifeSmoke
                         throw new Exception("Saved avatar differs.");
                 }
             }
+            CheckRematch(sessions, expectedAvatars);
             CheckPractice();
             // Exercise the actual scene factory in the scratch project, without touching the team's SampleScene.
             IFLife.Editor.PrototypeScene.Create();
             if(!File.Exists("Assets/Scenes/IFLifePrototype.unity"))throw new Exception("Scene factory failed.");
-            UnityEngine.Debug.Log("IFLIFE_NATIVE_SMOKE_PASS: 59 textures, LAN room code, four runtime sessions, avatar and decision sync, TCP match, solo practice, result persistence, scene factory.");
+            UnityEngine.Debug.Log("IFLIFE_NATIVE_SMOKE_PASS: 59 textures, LAN room code, four runtime sessions, avatar and decision sync, back-to-back TCP matches, solo practice, result persistence, scene factory.");
             File.WriteAllText(Path.Combine(Directory.GetCurrentDirectory(),"SmokeResult.txt"),"PASS in "+elapsed.Elapsed.TotalSeconds.ToString("F2")+" seconds");
             foreach(var obj in objects)if(obj!=null)UnityEngine.Object.DestroyImmediate(obj);
             EditorApplication.Exit(0);
         }catch(Exception e){
             UnityEngine.Debug.LogException(e);foreach(var obj in objects)if(obj!=null)UnityEngine.Object.DestroyImmediate(obj);EditorApplication.Exit(1);
         }
+    }
+
+    static void CheckRematch(LifeSession[] sessions, int[] expectedAvatars)
+    {
+        var host = sessions[0];
+        string room = host.Snapshot.roomId, firstMatch = host.Snapshot.matchId, firstPath = host.SavedPath;
+        var ids = sessions.Select(s => s.LocalId).ToArray();
+        int finalRevision = host.View.revision;
+        host.Command("rematch");
+        WaitFor(sessions, () => sessions.All(s => s.Snapshot.matchId != firstMatch), "same-room lobby");
+        if (sessions.Any(s => s.Snapshot.roomId != room || s.View.started || s.View.revision <= finalRevision ||
+            s.SavedPath != "" || s.View.players.Any(p => p.ready || p.history.Count > 0)) ||
+            !sessions.Select(s => s.LocalId).SequenceEqual(ids))
+            throw new Exception("Rematch changed a connection or kept old progress.");
+        AssertAvatars(sessions, expectedAvatars);
+        foreach (var session in sessions) session.Command("ready");
+        WaitFor(sessions, () => host.View.players.All(p => p.ready), "rematch readiness");
+        host.Command("start");
+        var sent = Enumerable.Repeat(-1, sessions.Length).ToArray();
+        WaitFor(sessions, () => sessions.All(s => s.View.finished), "second TCP ending", () => SendTurns(sessions, sent), 45);
+        if (!File.Exists(firstPath) || sessions.Any(s => s.SavedPath == firstPath || !File.Exists(s.SavedPath)))
+            throw new Exception("Two matches did not keep separate result files.");
+        var second = MatchFiles.Load(host.SavedPath, json => JsonUtility.FromJson<MatchRecord>(json));
+        if (second.roomId != host.Snapshot.matchId || second.practice)
+            throw new Exception("Rematch record points to the wrong match.");
+    }
+
+    static void SendTurns(LifeSession[] sessions, int[] sent)
+    {
+        for (int i = 0; i < sessions.Length; i++)
+        {
+            var session = sessions[i];
+            var state = session.View;
+            if (state == null || !state.started || state.finished || sent[i] == state.revision)
+                continue;
+            int revision = state.revision;
+            if (state.rewardOwner == session.LocalId)
+                session.Command("replaceItem", -1);
+            else if (state.rewardOwner == "" && (state.community || state.players[state.turn].id == session.LocalId))
+            {
+                int choice = state.community ? 1 : (state.card.id == "B01" || state.card.id == "B02") ? i % 3 : state.card.defaultChoice;
+                session.Command(state.community ? "vote" : "choose", choice);
+            }
+            else
+                continue;
+            sent[i] = revision;
+        }
+    }
+
+    static void WaitFor(LifeSession[] sessions, Func<bool> condition, string name, Action tick = null, int seconds = 8)
+    {
+        var elapsed = Stopwatch.StartNew();
+        while (elapsed.Elapsed.TotalSeconds < seconds)
+        {
+            foreach (var session in sessions) session.Pump();
+            if (sessions.Any(s => s.ConnectionLost))
+                throw new Exception("Unexpected disconnect in " + name);
+            if (condition()) return;
+            tick?.Invoke();
+            Thread.Sleep(5);
+        }
+        throw new Exception("Timed out waiting for " + name);
     }
 
     static void CheckPractice()
