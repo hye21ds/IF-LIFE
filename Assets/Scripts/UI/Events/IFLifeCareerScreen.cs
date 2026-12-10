@@ -20,9 +20,16 @@ public partial class IFLifeApp {
                 if(Button(new Rect(x+30,660,260,48),"이 직업 선택",true,MyTurn))Send("career",i);
             }
         }else if(s.phase=="growth"){
-            string context=p.history.LastOrDefault(h=>h.tags!=null&&h.tags.Length>0)?.title??"지금까지의 선택";
-            Txt(new Rect(170,315,1260,70),context+"의 경험을 돌아봅니다.\n원하는 능력치를 최대 5만큼 성장시켜 정확히 100을 채우세요.",24,cream,false,TextAnchor.MiddleCenter);
-            for(int i=0;i<5;i++){float x=140+i*267;EventIcon(14+i,new Rect(x+85,414,52,52));OneLine(new Rect(x,483,230,50),LifeGame.StatNames[i]+" "+p.stats[i],27,cream,true,TextAnchor.MiddleCenter);if(Button(new Rect(x,568,230,63),"+"+Math.Min(5,100-LifeGame.Growth(p))+" 성장",true,MyTurn))Send("grow",i);}
+            var scene=game.ReflectionScene(p);
+            OneLine(new Rect(160,301,1280,41),"마지막 이야기 "+(p.reflectionCount+1)+" / 최대 3 · "+scene.title,25,gold,true,TextAnchor.MiddleCenter);
+            Txt(new Rect(170,355,1260,78),"돌아보는 기억: "+game.ReflectionMemory(p)+"\n"+scene.description,22,cream,false,TextAnchor.MiddleCenter);
+            for(int i=0;i<scene.choices.Length;i++){
+                float x=146+i*441;Frame(new Rect(x,464,420,228),true);
+                Txt(new Rect(x+22,485,376,91),scene.choices[i].text,24,ink,true,TextAnchor.MiddleCenter);
+                Txt(new Rect(x+22,583,376,44),LifeGame.Effect(new Choice{delta=game.ReflectionDelta(p,i)}),18,ink,false,TextAnchor.MiddleCenter);
+                if(Button(new Rect(x+30,637,360,42),"이 경험으로 다음 삶을 준비하기",true,MyTurn))Send("grow",i);
+            }
+            OneLine(new Rect(170,714,1260,30),"과거 선택에서 이어지는 마지막 이야기입니다. 새 엔딩 태그를 추가하지 않습니다.",17,faint,false,TextAnchor.MiddleCenter);
         }else if(s.phase=="review"){
             Txt(new Rect(200,314,1200,60),"6단계의 마지막 이야기를 마쳤습니다. 중요한 선택을 돌아보세요.",26,cream,true,TextAnchor.MiddleCenter);
             var important=p.history.Where(h=>h.tags!=null&&h.tags.Length>0).Reverse().Take(3).ToArray();for(int i=0;i<important.Length;i++)Txt(new Rect(200,414+i*67,1200,57),"• "+important[i].title+" · "+important[i].choice,21,cream);

@@ -19,7 +19,7 @@ public partial class IFLifeApp {
         if(EventAction(new Rect(1418,12,164,39),"처음으로 돌아가기",3))ReturnHome();
         Fill(new Rect(0,64,1600,1),gold*.6f);
     }
-    void StageBar(){for(int i=0;i<6;i++){float x=30+i*258;bool active=game.s.stage==i;Frame(new Rect(x,78,246,46),false,active);EventIcon(i==0?4:i<3?5:i==3?6:i==4?7:8,new Rect(x+17,90,29,25));OneLine(new Rect(x+51,87,185,29),(i+1)+"단계  "+LifeGame.Stages[i],17,cream,active,TextAnchor.MiddleCenter);bool previous=GUI.enabled;GUI.enabled=previous&&(!network||!client);if(GUI.Button(new Rect(x,78,246,46),new GUIContent("","이 단계로 실제 진행 이동"),GUIStyle.none))Send("jump-stage",i);GUI.enabled=previous;}}
+    void StageBar(){for(int i=0;i<6;i++){float x=30+i*258;bool active=game.s.stage==i;Frame(new Rect(x,78,246,46),false,active);EventIcon(i==0?4:i<3?5:i==3?6:i==4?7:8,new Rect(x+17,90,29,25));OneLine(new Rect(x+51,87,185,29),(i+1)+"단계  "+LifeGame.Stages[i],17,cream,active,TextAnchor.MiddleCenter);bool previous=GUI.enabled;GUI.enabled=previous;if(GUI.Button(new Rect(x,78,246,46),new GUIContent("","단계 안내 · 게임 진행은 건너뛸 수 없습니다"),GUIStyle.none)){boardHint=(i+1)+"단계 · "+LifeGame.Stages[i]+" · 순서대로 진행합니다";hintUntil=Time.unscaledTime+3;}GUI.enabled=previous;}}
 
     void EventScreen(){
         var s=game.s;if(s.phase=="result"){ResultScreen();return;}float x=1161,w=402;Frame(new Rect(1140,138,448,576),true);

@@ -7,7 +7,7 @@ using UnityEngine;
 
 namespace IFLife {
 [Serializable] public class Session {
-    public int growthRaceStep;
+    public int sharedTurningIndex=-1;public int growthRaceStep;
     public bool choiceResultPending;public int[] choiceBefore=new int[0],choiceAfter=new int[0];
     public int systemVersion=2,turningIndex=-1;public bool turningDone;
     public string negativeCard="";public int[] negativeBefore=new int[0],negativeAfter=new int[0];

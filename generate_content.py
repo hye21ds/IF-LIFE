@@ -7,7 +7,7 @@ def choice(text, effects=None, **kw):
 def card(id, stage, title, desc, choices, default=1, kind='general', cause=''):
     cards.append(dict(id=id,stage=stage,title=title,description=desc,choices=choices,defaultChoice=default,kind=kind,cause=cause))
 card('B01',0,'첫 여름방학','대학교 첫 방학입니다. 이번 여름을 어떻게 보내고 싶나요? 작은 선택이 다음 기회로 돌아옵니다.',[
-choice('자격증 공부',[-10,15,0,0,0],record='학습'),choice('아르바이트',[20,0,0,-5,0],record='근무'),choice('여행',[-20,0,0,15,0],record='여행')],kind='major')
+choice('자격증 공부',[-5,10,0,0,0],record='학습'),choice('아르바이트',[10,0,0,-5,0],record='근무'),choice('여행',[-5,0,0,5,5],record='여행')],kind='major')
 card('B02',1,'졸업 후 진로','세 갈래 길 앞에 섰습니다. 첫 방학과 관계없이 원하는 진로를 고를 수 있습니다.',[
 choice('취업 · 나의 일을 시작하기',route='취업'),choice('창업 · 나의 가게 열기',route='창업'),choice('대학원 진학 · 배움을 이어가기',route='진학')],default=0,kind='major')
 major=[

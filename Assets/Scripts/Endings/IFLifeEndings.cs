@@ -20,7 +20,7 @@ public partial class IFLifeApp {
         EndingDesignCrop(new Rect(25,177,278,108),new Rect(25,194,278,108));
         EndingDesignCrop(new Rect(1301,177,274,108),new Rect(1301,194,274,108));
         OneLine(new Rect(235,183,1130,62),RaceHeader(),34,ink,true,TextAnchor.MiddleCenter);
-        OneLine(new Rect(230,245,1140,30),"6단계 완주 · 최초 100 도달 순서로 승리 판정 · 새로운 인생에 다시 도전하세요",18,muted,false,TextAnchor.MiddleCenter);
+        OneLine(new Rect(230,245,1140,30),"6단계 완주 · 같은 라운드 100 도달은 공동 순위 · 새로운 인생에 다시 도전하세요",18,muted,false,TextAnchor.MiddleCenter);
         selectedPlayer=Mathf.Clamp(selectedPlayer,0,game.s.players.Count-1);
         float step=1524f/game.s.players.Count;
         for(int i=0;i<game.s.players.Count;i++){
@@ -45,7 +45,7 @@ public partial class IFLifeApp {
         float goalHeight=TextBlockHeight(goal,680,18,true);
         float headingY=descriptionHeight+goalHeight+26;
         var important=person.history.Where(h=>h.tags!=null&&h.tags.Length>0).Reverse().Take(3).ToArray();
-        float[] rowHeights=person.history.Select(h=>TextBlockHeight("▸ "+h.title+" / "+h.choice,664,18,true)+TextBlockHeight(string.IsNullOrEmpty(h.effect)?"능력치 변화 없음":h.effect,642,16,false)+18).ToArray();
+        float[] rowHeights=person.history.Select(h=>TextBlockHeight("▸ "+h.title+" / "+h.choice,664,18,true)+TextBlockHeight((string.IsNullOrEmpty(h.cause)?"":h.cause+"\n")+(string.IsNullOrEmpty(h.effect)?"능력치 변화 없음":h.effect),642,16,false)+18).ToArray();
         float contentHeight=headingY+47+rowHeights.Sum()+12;
         historyScroll=GUI.BeginScrollView(new Rect(64,538,720,274),historyScroll,new Rect(0,0,694,Math.Max(274,contentHeight)));
         Txt(new Rect(4,0,680,descriptionHeight),description,20,ink,true);
@@ -55,7 +55,7 @@ public partial class IFLifeApp {
         float historyY=headingY+47;
         for(int n=person.history.Count-1;n>=0;n--){
             var h=person.history[n];string title="▸ "+h.title+" / "+h.choice;
-            string effect=string.IsNullOrEmpty(h.effect)?"능력치 변화 없음":h.effect;
+            string effect=(string.IsNullOrEmpty(h.cause)?"":h.cause+"\n")+(string.IsNullOrEmpty(h.effect)?"능력치 변화 없음":h.effect);
             float titleHeight=TextBlockHeight(title,664,18,true),effectHeight=TextBlockHeight(effect,642,16,false);
             Txt(new Rect(4,historyY,664,titleHeight),title,18,ink,true);
             Txt(new Rect(26,historyY+titleHeight+4,642,effectHeight),effect,16,muted);

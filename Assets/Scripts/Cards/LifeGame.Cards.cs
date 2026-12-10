@@ -15,6 +15,7 @@ public partial class LifeGame {
     }
 
     public string General(Player p) {
+        if(s.stage==1&&s.round==0&&!string.IsNullOrEmpty(p.vacation)&&!p.history.Any(h=>h.card=="G04"||h.card=="G05"||h.card=="G06"))return p.vacation=="근무"?"G05":p.vacation=="여행"?"G06":"G04";
         return BoardLayout.IsWarning(p.position)?"G"+(200+rng.Next(6)):BoardLayout.CardId(p.position);
     }
 
@@ -33,7 +34,7 @@ public partial class LifeGame {
         var delta=(int[])ch.delta.Clone();if(disc){delta[0]=Math.Min(0,delta[0]+5);p.items.Remove(5);s.itemUsed=true;ShowItemCard(5,"used","이번 선택의 돈 비용 "+(delta[0]-ch.delta[0])+" 감소 · 할인권 1개 소모");}
         var before=(int[])p.stats.Clone();Apply(p,delta);s.choiceBefore=before;s.choiceAfter=(int[])p.stats.Clone();s.choiceResultPending=true;for(int i=0;i<5;i++)delta[i]=p.stats[i]-before[i];if(!string.IsNullOrEmpty(ch.route)){if(p.route!=ch.route){p.careerId="";p.finalEndingId="";p.finalReview=false;}p.route=ch.route;}if(c.id=="B01")p.vacation=ch.record;if(c.id=="B12")p.review=ch.record;
         int num=c.id.StartsWith("B")?int.Parse(c.id.Substring(1)):0;if(num>=3&&num<=11){if(index==0)p.a++;else p.b++;}
-        string effect=Effect(new Choice{delta=delta,item=ch.item,route=ch.route});p.history.Add(new History{card=c.id,title=c.title,choice=ch.text,effect=effect,index=index,tags=ch.tags});p.recent=ch.text;
+        string effect=Effect(new Choice{delta=delta,item=ch.item,route=ch.route});p.history.Add(new History{card=c.id,title=c.title,choice=ch.text,effect=effect,index=index,tags=ch.tags,cause=string.IsNullOrEmpty(c.cause)?"":"첫 여름방학의 선택 · "+p.vacation});p.recent=ch.text;
         Log(p.name+" · "+ch.text+"  /  "+effect);s.result=ch.text+"\n"+effect;s.phase="result";s.remaining=8;s.discount=false;
         if(ch.item>=0)Reward(p,ch.item);RecordGrowthRace(c.title);return true;
     }

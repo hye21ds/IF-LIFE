@@ -3,24 +3,38 @@ using System.Linq;
 using IFLife;
 using UnityEngine;
 public static class GrowthRaceSetup {
- static void Check(bool ok,string label){if(!ok)throw new Exception("GROWTH RACE: "+label);}
- static LifeGame New(){var g=new LifeGame(JsonUtility.FromJson<Content>(Resources.Load<TextAsset>("Cards/events").text));g.Add("A",0,0);g.Add("B",1,1);foreach(var p in g.s.players)p.ready=true;g.Start();return g;}
+ static void Check(bool ok,string label){if(!ok)throw new Exception("FAIR STORY: "+label);}
+ static LifeGame New(int count=2){var g=new LifeGame(JsonUtility.FromJson<Content>(Resources.Load<TextAsset>("Cards/events").text));for(int i=0;i<count;i++)g.Add("P"+i,i,0);foreach(var p in g.s.players)p.ready=true;g.Start();return g;}
  public static void Tests(){
-  var g=New();g.Current.stats=new[]{55,10,10,10,10};g.Current.items.Clear();g.Current.items.Add(4);Check(g.UseItem(0),"item use");int first=g.Current.growthFinishStep;Check(first>0&&g.RaceWinner(g.Current)&&g.s.phase!="ending","first hundred does not end game");
-  g.s.turn=1;g.s.phase="roll";g.s.itemUsed=false;g.Current.stats=new[]{55,10,10,10,10};g.Current.items.Clear();g.Current.items.Add(4);g.UseItem(0);Check(g.RaceRank(g.Current)==2,"later rank");LifeGame.Apply(g.s.players[0],new[]{-10,0,0,0,0});g.RecordGrowthRace("loss");Check(g.s.players[0].growthFinishStep==first&&g.RaceWinner(g.s.players[0]),"first milestone survives later loss");
-  var snapshot=JsonUtility.FromJson<Session>(JsonUtility.ToJson(g.s));var clone=New();clone.s=snapshot;Check(clone.RaceWinner(clone.s.players[0])&&clone.RaceRank(clone.s.players[1])==2,"rank state synchronization");
-  var tie=New();foreach(var p in tie.s.players)p.stats=new[]{20,20,20,20,20};tie.RecordGrowthRace("shared activity");Check(tie.s.players.All(tie.RaceWinner)&&tie.s.players.All(p=>tie.RaceRank(p)==1),"same action tie");
-  var finish=New();finish.s.stage=5;finish.s.phase="growth";foreach(var p in finish.s.players){p.route="취업";p.careerId="JOB01";}finish.s.players[1].stats=new[]{55,10,10,10,10};
-  finish.Grow(0);Check(finish.s.turn==1&&finish.s.phase=="growth","completion alternates players");finish.Grow(0);Check(finish.RaceWinner(finish.s.players[1])&&finish.s.phase=="growth","nearer player reaches first");
-  int safety=0;while(finish.s.phase=="growth"&&safety++<30)finish.Grow(0);Check(finish.s.phase=="review"&&finish.s.players.All(p=>LifeGame.Growth(p)==100),"all finish exact hundred before review");while(finish.s.phase=="review")Check(finish.CompleteReview(),"review completes");Check(finish.s.phase=="ending"&&finish.RaceWinner(finish.s.players[1]),"winner after stage six");
-  Check(finish.RetryMatch()&&finish.s.phase=="lobby"&&finish.s.players.All(p=>LifeGame.Growth(p)==50&&p.growthFinishStep==0&&p.history.Count==0),"retry resets race and growth");
-  var nav=New();var oldStats=(int[])nav.Current.stats.Clone();nav.Current.history.Add(new History{card="TEST",title="keep"});Check(!nav.JumpToStage(-1)&&!nav.JumpToStage(6)&&!nav.JumpToStage(0),"reject invalid/same stage");
-  for(int stage=1;stage<6;stage++){
-   Check(nav.JumpToStage(stage)&&nav.s.stage==stage&&nav.s.round==0&&nav.s.players.All(p=>p.position==LifeGame.Starts[stage]),"actual stage movement");Check(nav.Current.stats.SequenceEqual(oldStats)&&nav.Current.history.Any(h=>h.card=="TEST"),"stage jump preserves stats/history");
-   if(nav.s.phase=="navigation-route"){Check(nav.SelectNavigationRoute(2)&&nav.s.phase=="career","missing route setup");Check(nav.SelectCareer(3)&&nav.Current.careerId=="JOB12","missing career setup");}
+  for(int a=1;a<=6;a++)for(int b=1;b<=6;b++)for(int first=0;first<2;first++)for(int vacation=0;vacation<3;vacation++){
+   var start=New();start.Roll(a,b);Check(start.Choose(first),"initial board choice");start.s.phase="choice";start.s.card="B01";Check(start.Affordable(start.Current,start.content.Get("B01").choices[vacation])&&start.Choose(vacation),"all three vacation routes reachable from real first landings");
   }
-  Check(nav.JumpToStage(0)&&nav.s.stage==0&&nav.Current.careerId=="JOB12","backward stage preserves career");
-  Debug.Log("IF LIFE GROWTH RACE CHECKS PASSED: first arrival, shared tie, round-robin finish, retry, stage jumps, setup, snapshots");
+  foreach(string memory in new[]{"학습","근무","여행"}){
+   var g=New();g.s.stage=1;g.s.round=0;g.s.phase="roll";g.Current.position=5;g.Current.vacation=memory;
+   string expected=memory=="학습"?"G04":memory=="근무"?"G05":"G06";g.Roll(6,6);Check(g.s.card==expected,"follow-up overrides even warning landing");g.Choose(g.content.Get(g.s.card).defaultChoice);
+   Check(g.Current.history.Count(h=>h.card==expected)==1,"one recorded follow-up");Check(g.General(g.Current)!=expected,"follow-up not repeated");
+   var snapshot=JsonUtility.FromJson<Session>(JsonUtility.ToJson(g.s));Check(snapshot.players[0].vacation==memory&&snapshot.players[0].history.Any(h=>h.card==expected),"follow-up snapshot");
+  }
+  for(int reversed=0;reversed<2;reversed++){
+   var g=New();foreach(int i in reversed==0?new[]{0,1}:new[]{1,0}){g.s.turn=i;g.Current.stats=new[]{20,20,20,20,20};g.RecordGrowthRace("same round");}
+   Check(g.s.players.All(g.RaceWinner)&&g.s.players.All(p=>g.RaceRank(p)==1),"arrival input order does not decide winner");
+   var saved=JsonUtility.FromJson<Session>(JsonUtility.ToJson(g.s));var clone=New();clone.s=saved;Check(clone.s.players.All(clone.RaceWinner),"round-based rank snapshot");
+  }
+  var later=New();later.Current.stats=new[]{20,20,20,20,20};later.RecordGrowthRace("early");later.s.round=1;later.s.turn=1;later.Current.stats=new[]{20,20,20,20,20};later.RecordGrowthRace("later");Check(later.RaceRank(later.Current)==2,"later round loses");
+  int original=later.s.players[0].growthFinishRound;LifeGame.Apply(later.s.players[0],new[]{-5,0,0,0,0});later.RecordGrowthRace("loss");Check(later.s.players[0].growthFinishRound==original&&later.RaceWinner(later.s.players[0]),"immutable first milestone");
+  var roll=New();roll.s.stage=2;roll.s.phase="roulette";roll.SpinTurning();int common=roll.s.turningIndex;roll.NextTurning();roll.SpinTurning();Check(roll.s.turningIndex==common,"common turning event for all players");
+  foreach(int count in new[]{2,4})foreach(int initial in new[]{0,50,97,99})foreach(int option in new[]{0,1,2}){
+   var g=New(count);g.s.stage=5;g.s.phase="growth";foreach(var p in g.s.players){p.route="취업";p.careerId="JOB01";p.stats=new[]{initial,0,0,0,0};p.vacation="여행";p.history.Add(new History{card="B01",title="첫 여름방학",choice="여행"});}
+   Check(g.ReflectionMemory(g.Current).Contains("여행")&&g.ReflectionScene(g.Current).id=="travel","actual vacation memory controls first scene");
+   int steps=0;while(g.s.phase=="growth"&&steps++<count*3+1)Check(g.Grow(option),"valid narrative choice");
+   Check(g.s.phase=="review"&&g.s.players.All(p=>LifeGame.Growth(p)==100&&p.reflectionCount<=3),"at most three scenes, exact 100 even from zero");
+   Check(g.s.players.All(p=>p.history.Where(h=>h.card.StartsWith("GROW")).All(h=>!string.IsNullOrEmpty(h.cause)&&h.tags.SequenceEqual(new[]{"reflection"}))),"memory saved without farming ending tags");
+   var closingState=JsonUtility.FromJson<Session>(JsonUtility.ToJson(g.s));Check(closingState.players.All(p=>p.reflectionCount>0&&p.growthFinishRound>0&&p.history.Any(h=>!string.IsNullOrEmpty(h.cause))),"closing memory and rank synchronize");Check(!g.Grow(0)&&!g.Grow(4),"reject repeated/invalid reflection outside growth");
+   while(g.s.phase=="review")Check(g.CompleteReview(),"final review");Check(g.s.phase=="ending"&&g.s.players.All(g.RaceWinner),"same reflection round ties");
+   Check(g.RetryMatch()&&g.s.players.All(p=>p.reflectionCount==0&&p.growthFinishRound==0&&p.history.Count==0),"retry clears closing/race state");
+  }
+  var immutable=New();string before=JsonUtility.ToJson(immutable.s);for(int stage=-1;stage<7;stage++)Check(!immutable.JumpToStage(stage),"reject all stage jumps");Check(JsonUtility.ToJson(immutable.s)==before,"jump cannot mutate session");
+  Debug.Log("IF LIFE GROWTH RACE CHECKS PASSED: 3 follow-ups, history-based final scenes, 2/4 player completion, round ties independent of input order, shared roulette, blocked stage jumps, snapshots");
  }
  public static void Build(){Tests();ChoiceResultDesignSetup.Build();}
 }
