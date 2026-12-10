@@ -54,6 +54,7 @@ static class Regression
         itemGame.State.players[0].items.Clear();itemGame.State.players[0].items.AddRange(new[]{0,1});
         int old=itemGame.State.revision;Check(itemGame.UseItem("a",old,0),"use item");Check(!itemGame.UseItem("a",itemGame.State.revision,1),"one item per turn");Check(!itemGame.Choose("a",old,0),"item invalidates stale input");
         DecisionOutcomeTests.Run(catalog);
+        PracticeMatchTests.Run(catalog);
         // Exercise real TCP framing, UTF-8, roundtrip and cleanup on an ephemeral port.
         var reservation=new TcpListener(IPAddress.Loopback,0);reservation.Start();int port=((IPEndPoint)reservation.LocalEndpoint).Port;reservation.Stop();
         using(var server=new RoomTransport())using(var client=new RoomTransport()){

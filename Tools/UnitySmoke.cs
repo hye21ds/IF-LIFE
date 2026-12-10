@@ -81,16 +81,53 @@ public static class IFLifeSmoke
                         throw new Exception("Saved avatar differs.");
                 }
             }
+            CheckPractice();
             // Exercise the actual scene factory in the scratch project, without touching the team's SampleScene.
             IFLife.Editor.PrototypeScene.Create();
             if(!File.Exists("Assets/Scenes/IFLifePrototype.unity"))throw new Exception("Scene factory failed.");
-            UnityEngine.Debug.Log("IFLIFE_NATIVE_SMOKE_PASS: 59 textures, LAN room code, four runtime sessions, avatar and decision sync, TCP match, result persistence, scene factory.");
+            UnityEngine.Debug.Log("IFLIFE_NATIVE_SMOKE_PASS: 59 textures, LAN room code, four runtime sessions, avatar and decision sync, TCP match, solo practice, result persistence, scene factory.");
             File.WriteAllText(Path.Combine(Directory.GetCurrentDirectory(),"SmokeResult.txt"),"PASS in "+elapsed.Elapsed.TotalSeconds.ToString("F2")+" seconds");
             foreach(var obj in objects)if(obj!=null)UnityEngine.Object.DestroyImmediate(obj);
             EditorApplication.Exit(0);
         }catch(Exception e){
             UnityEngine.Debug.LogException(e);foreach(var obj in objects)if(obj!=null)UnityEngine.Object.DestroyImmediate(obj);EditorApplication.Exit(1);
         }
+    }
+
+    static void CheckPractice()
+    {
+        var root = new GameObject("Practice smoke");
+        try
+        {
+            var session = root.AddComponent<LifeSession>();
+            session.StartPractice("연습 호스트", 2, 2);
+            if (!session.IsPractice || session.IsConnecting || session.View.players.Count != 2 ||
+                session.View.players[0].avatar != 2 || session.View.players[1].avatar == 2)
+                throw new Exception("Practice did not start with a local opponent and two avatars.");
+            var elapsed = Stopwatch.StartNew();
+            while (!session.View.finished && elapsed.Elapsed.TotalSeconds < 30)
+            {
+                var state = session.View;
+                if (state.rewardOwner == session.LocalId)
+                    session.Command("replaceItem", -1);
+                else if (state.rewardOwner == "" && state.community && state.votes[0] < 0)
+                    session.Command("vote", 1);
+                else if (state.rewardOwner == "" && !state.community && state.players[state.turn].id == session.LocalId)
+                    session.Command("choose", state.card.defaultChoice);
+                session.Pump();
+                Thread.Sleep(12);
+            }
+            if (!session.View.finished || session.View.players.Any(p => p.history.Count != 15) ||
+                string.IsNullOrEmpty(session.SavedPath))
+                throw new Exception("Practice did not reach a saved ending.");
+            var record = MatchFiles.Load(session.SavedPath, json => JsonUtility.FromJson<MatchRecord>(json));
+            if (!record.practice)
+                throw new Exception("Practice record is missing its mode.");
+            session.Close();
+            if (session.IsPractice || session.View != null)
+                throw new Exception("Practice did not reset on exit.");
+        }
+        finally { UnityEngine.Object.DestroyImmediate(root); }
     }
 
     static void AssertAvatars(LifeSession[] sessions,int[] avatars)

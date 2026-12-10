@@ -17,12 +17,13 @@ namespace IFLife
     {
         public int schemaVersion=1;
         public string roomId,contentVersion,completedUtc;
+        [OptionalField] public bool practice;
         public PlayerRecord[] players;
-        public static MatchRecord Capture(string roomId,string contentVersion,GameState state,Catalog catalog)
+        public static MatchRecord Capture(string roomId,string contentVersion,GameState state,Catalog catalog,bool practice=false)
         {
             if(state==null||!state.finished)throw new InvalidOperationException("Only completed matches can be saved.");
             var cards=catalog.Cards.ToDictionary(c=>c.id);
-            var record=new MatchRecord{roomId=roomId,contentVersion=contentVersion,completedUtc=DateTime.UtcNow.ToString("o"),players=state.players.Select(p=>new PlayerRecord{
+            var record=new MatchRecord{roomId=roomId,contentVersion=contentVersion,completedUtc=DateTime.UtcNow.ToString("o"),practice=practice,players=state.players.Select(p=>new PlayerRecord{
                 name=p.name,ending=p.ending,goal=p.goal,avatar=p.avatar,route=p.route,goalMet=LifeGame.GoalMet(p),money=p.money,knowledge=p.knowledge,health=p.health,happiness=p.happiness,relations=p.relations,
                 decisions=p.history.Select(h=>{
                     var parts=h.Split(':');int index=int.Parse(parts[1]);var card=cards[parts[0]];

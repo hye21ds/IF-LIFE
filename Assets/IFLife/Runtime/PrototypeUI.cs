@@ -173,6 +173,8 @@ namespace IFLife
                 GUILayout.Label(session.SavedPath.Length == 0 ? "결과 저장 대기 또는 실패" : "이 PC에 결과를 저장했습니다.", detail);
                 if (session.SavedPath.Length == 0 && GUILayout.Button("결과 저장 다시 시도"))
                     session.RetrySave();
+                if (session.IsPractice && GUILayout.Button("한 판 더 연습"))
+                    pendingAction = BeginPractice;
             }
             else
             {
@@ -200,7 +202,7 @@ namespace IFLife
             }
 
             DrawSocial(state);
-            if (GUILayout.Button("연결 종료"))
+            if (GUILayout.Button(session.IsPractice ? "메뉴로 돌아가기" : "연결 종료"))
             {
                 pendingAction = () =>
                 {
@@ -509,6 +511,8 @@ namespace IFLife
             {
                 var current = state.players[state.turn];
                 GUILayout.Label("현재 차례  ·  " + current.name, detail);
+                if (session.IsPractice && !owner)
+                    GUILayout.Label("연습 상대가 선택 중입니다.", detail);
                 foreach (int item in current.items)
                 {
                     GUI.enabled = owner && !state.itemUsed && !state.discount;
@@ -551,6 +555,13 @@ namespace IFLife
         void DrawSocial(GameState state)
         {
             GUILayout.Space(10);
+            if (session.IsPractice)
+            {
+                GUILayout.Label("최근 선택", label);
+                foreach (var entry in state.feed.Skip(Math.Max(0, state.feed.Count - 5)))
+                    GUILayout.Label(entry, detail);
+                return;
+            }
             GUILayout.Label("도시의 이야기", title);
             GUI.enabled = !session.ConnectionLost;
             Rect row = GUILayoutUtility.GetRect(0, 57, GUILayout.ExpandWidth(true));
@@ -597,6 +608,8 @@ namespace IFLife
             avatar = DrawAvatarPicker(avatar);
             GUILayout.Label("인생 목표", label);
             goal = GUILayout.SelectionGrid(goal, Goals, Goals.Length);
+            if (GUILayout.Button("혼자 연습하기"))
+                pendingAction = BeginPractice;
             GUILayout.Space(8);
             GUILayout.Label("같은 네트워크의 방 코드 또는 호스트 주소", label);
             address = GUILayout.TextField(address, 100);
@@ -635,7 +648,8 @@ namespace IFLife
                     ? completed.ToLocalTime().ToString("yyyy.MM.dd HH:mm")
                     : record.completedUtc;
                 string names = string.Join(" · ", record.players.Select(p => p.name));
-                if (GUILayout.Button((selected ? "▾  " : "▸  ") + when + "   " + names, choiceButton, GUILayout.MinHeight(32)))
+                string mode = record.practice ? "연습" : "멀티";
+                if (GUILayout.Button((selected ? "▾  " : "▸  ") + when + "   " + mode + "   " + names, choiceButton, GUILayout.MinHeight(32)))
                 {
                     pendingAction = () =>
                     {
@@ -679,6 +693,13 @@ namespace IFLife
             session.Host(playerName, goal, RoomPort, avatar);
             hostAddresses = LanRoomCode.GetLocalAddresses();
             copiedCode = "";
+        }
+
+        void BeginPractice()
+        {
+            inspectedId = "";
+            scroll = Vector2.zero;
+            Connect(() => session.StartPractice(playerName, goal, avatar));
         }
 
         void DrawInvite()

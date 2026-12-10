@@ -14,6 +14,7 @@ namespace IFLife
         public string LocalId {get;private set;}="";
         public string Status {get;private set;}="연결 안 됨";
         public bool IsHost {get;private set;}
+        public bool IsPractice => practice != null;
         public bool ConnectionLost {get;private set;}
         public bool IsConnecting => transport != null && !IsHost && View == null && !ConnectionLost;
         public string LastError {get;private set;}="";
@@ -21,7 +22,7 @@ namespace IFLife
         public Catalog Content {get;private set;}
         public float SecondsLeft {get{return Mathf.Max(0,deadline-Time.realtimeSinceStartup);}}
         public static readonly string[] Emotes=RoomAuthority.Emotes;
-        RoomTransport transport;RoomAuthority authority;
+        RoomTransport transport;RoomAuthority authority;PracticeMatch practice;
         float deadline,nextBroadcast;string pendingName,version,roomId;int pendingGoal,pendingAvatar;bool saveAttempted;
         static Catalog LoadCatalog(out string version)
         {
@@ -38,9 +39,35 @@ namespace IFLife
             authority=new RoomAuthority(Content,version,()=>Time.realtimeSinceStartup,name,goal,Environment.TickCount,avatar);
             transport=new RoomTransport();
             try{transport.Host(port);}catch{Close();throw;}
-            IsHost=true;LocalId="host";roomId=authority.RoomId;
-            authority.Reply=(peer,message)=>{if(peer=="host")LastError=message.text;else transport.Send(peer,JsonUtility.ToJson(message));};
-            Snapshot=authority.Snapshot();Status="방 생성 완료 / TCP "+port;
+            ActivateHost("방 생성 완료 / TCP "+port);
+        }
+        public void StartPractice(string name, int goal, int avatar=0)
+        {
+            Close();
+            Content = LoadCatalog(out version);
+            practice = new PracticeMatch(Content, version, () => Time.realtimeSinceStartup, name, goal, Environment.TickCount, avatar);
+            authority = practice.Room;
+            ActivateHost("혼자 연습");
+        }
+        void ActivateHost(string status)
+        {
+            IsHost = true;
+            LocalId = "host";
+            roomId = authority.RoomId;
+            authority.Reply = (peer, message) =>
+            {
+                if (peer == LocalId)
+                    LastError = message.text;
+                else
+                    transport?.Send(peer, JsonUtility.ToJson(message));
+            };
+            CaptureAuthorityState();
+            Status = status;
+        }
+        void CaptureAuthorityState()
+        {
+            Snapshot = authority.Snapshot();
+            deadline = Time.realtimeSinceStartup + Snapshot.secondsLeft;
         }
         public void Join(string address,int port,string name,int goal,int avatar=0)
         {
@@ -58,7 +85,7 @@ namespace IFLife
         }
         public void Command(string kind,int choice=0,string text="")
         {
-            if(transport==null||ConnectionLost)return;
+            if((transport==null&&!IsPractice)||ConnectionLost)return;
             LastError="";
             var message=new RoomMessage{kind=kind,choice=choice,text=text,revision=View==null?0:View.revision,protocol=RoomAuthority.Protocol,roomId=roomId};
             if(IsHost)authority.Handle("host",message);else transport.Send("server",JsonUtility.ToJson(message));
@@ -66,6 +93,13 @@ namespace IFLife
         void Update(){Pump();}
         public void Pump()
         {
+            if (IsPractice)
+            {
+                practice.Tick();
+                CaptureAuthorityState();
+                TrySaveCompleted();
+                return;
+            }
             if(transport==null)return;
             RoomTransport.Incoming incoming;int count=0;
             while(count++<64&&transport.Inbox.TryDequeue(out incoming)){
@@ -92,7 +126,7 @@ namespace IFLife
             }
             if(!IsHost){TrySaveCompleted();return;}
             foreach(var peer in authority.ExpiredHandshakes()){transport.Disconnect(peer);authority.Disconnected(peer);}
-            authority.Tick();Snapshot=authority.Snapshot();deadline=Time.realtimeSinceStartup+Snapshot.secondsLeft;
+            authority.Tick();CaptureAuthorityState();
             if(Time.realtimeSinceStartup>=nextBroadcast){
                 nextBroadcast=Time.realtimeSinceStartup+0.1f;string frame=JsonUtility.ToJson(Snapshot);
                 foreach(var player in View.players)if(player.id!="host"&&player.connected)transport.Send(player.id,frame);
@@ -103,7 +137,7 @@ namespace IFLife
         {
             if(saveAttempted||View==null||!View.finished)return;
             saveAttempted=true;
-            try{var record=MatchRecord.Capture(roomId,version,View,Content);SavedPath=MatchFiles.Save(ResultsDirectory,record,r=>JsonUtility.ToJson(r,true));}
+            try{var record=MatchRecord.Capture(roomId,version,View,Content,IsPractice);SavedPath=MatchFiles.Save(ResultsDirectory,record,r=>JsonUtility.ToJson(r,true));}
             catch(Exception e){LastError="결과 저장 실패: "+e.Message;}
         }
         public void RetrySave(){saveAttempted=false;TrySaveCompleted();}
@@ -123,7 +157,7 @@ namespace IFLife
         }
         public void Close()
         {
-            if(transport!=null)transport.Dispose();transport=null;authority=null;Snapshot=null;
+            if(transport!=null)transport.Dispose();transport=null;authority=null;practice=null;Snapshot=null;
             IsHost=false;ConnectionLost=false;LocalId="";roomId="";deadline=0;nextBroadcast=0;Status="연결 안 됨";
             LastError="";SavedPath="";Content=null;saveAttempted=false;
         }
