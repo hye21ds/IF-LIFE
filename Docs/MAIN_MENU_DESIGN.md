@@ -1,10 +1,9 @@
-# 메인화면 디자인
+# 메인 화면
 
-최신 제공 이미지의 게임 영역(0,99,1540,859)만 사용하여 Unity 도구 모음과 위아래 여백을 제외합니다. 원본 캔버스 1540×1021 좌표를 기준으로 입력 필드와 버튼 위치를 연결합니다.
+새 인생을 시작하는 조작은 오른쪽에 모았습니다. 이름과 캐릭터, 개인 목표를 정한 뒤 한 PC로 시작하거나 같은 Wi-Fi/LAN에서 방을 열고 참가할 수 있습니다. 게임 안내, 지난 기록, 엔딩 도감, 설정은 왼쪽 아래에서 엽니다. 버튼과 텍스트는 실제 조작 상태에 맞춰 Unity가 표시합니다.
 
-- 이름과 방 코드는 이미지의 예시 글자를 지우고 실제 입력으로 표시
-- 캐릭터 4종은 현재 캐릭터 이미지와 선택 상태 반영
-- 인생 목표 3종 선택 표시
-- 로컬 시작, LAN 방 생성·참가, 규칙, 업적, 설정, 기록, 로그아웃 기능 유지
-- 온라인 표기는 기존 LAN 연결 범위를 유지
-- 앞서 추가한 공통 글씨 크기 조절 유지
+배경은 Codex 내장 이미지 생성 도구로 제작한 [해 질 무렵의 대학가](../Assets/Resources/MainMenu/campus-at-blue-hour.png)입니다.
+
+> Use case: stylized-concept. Asset type: full-bleed 16:9 key art for the title screen of IF LIFE, a Korean life-simulation board game about growing up with friends. Design an exquisitely crafted miniature modern Korean university town as if it were a premium physical board-game diorama: in the left-middle a recognizable brick university clocktower and flowering campus, curving amber-lit streets toward a riverside café and an elegant bridge, with a few unmarked board tiles at the very bottom hinting at the game. Elevated three-quarter view with a cinematic sense of place, rich ultramarine dusk and gentle amber window light, dusty plum and warm coral accent colors, painted physically based textures, sophisticated high-end storybook game finish, strong silhouette and spatial depth, selective highlights. Reserve the top-left for the game's UI-rendered title with a smooth navy sky, keeping the main landmark between 20% and 50% of the width and below the top 35%. The rightmost 36% will sit under an opaque menu panel; let the right just continue the soft navy skyline and river. Nothing resembling UI, no visible people in close-up, no letters, numbers, signs, brand, marks or watermark. Landscape 16:9.
+
+> Use case: precise-object-edit. Clean environmental illustration of a miniature town. Remove the entire lettering and pink ornament in the upper left, including the graphic above the letters; in that region restore continuous empty deep blue dusk sky with faint pink clouds matching the adjacent painted sky. Remove the gold border and solid rectangular purple region on the right. Inpaint a natural extension of the landscape there: dark silhouettes of a wooded hill and city apartments, the continuation of the small stone bridge and calm deep navy river. Preserve the detailed campus, clocktower, pink trees, golden cafe and river at center, camera angle, palette, and all foreground tiles. No text or frames anywhere in the final image. Full bleed, same dimensions and framing.

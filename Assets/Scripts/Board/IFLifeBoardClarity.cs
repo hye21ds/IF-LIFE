@@ -2,25 +2,41 @@ using System.Collections.Generic;
 using UnityEngine;
 namespace IFLife {
 public partial class IFLifeApp {
-    bool crispBoardLabels=true;
+    bool boardMapShowsNames;
     Texture2D[] crispBoardIcons=new Texture2D[22];
     // Independent, high-resolution line pictograms. They do not sample enlarged bitmap icons.
     static readonly int[] boardIconKinds={0,1,2,3,4,5,6,7,8,7,9,8,10,11,7,7,7,12,13,14,18,16,17,15,2,18,8,13,19,20,2,11};
     public static string CrispTileName(int index){string name=BoardLayout.Names[BoardLayout.Index(index)];if(index==0)return "대학생활\nSTART";int space=name.LastIndexOf(' ');if(space>0)return name.Substring(0,space)+"\n"+name.Substring(space+1);return name.Length>3?name.Substring(0,name.Length/2)+"\n"+name.Substring(name.Length/2):name;}
-    void DrawCrispBoardLabels(Rect target){
-        if(!crispBoardLabels)return;float scale=target.width/BoardCrop.width;
-        for(int i=0;i<BoardLayout.Count;i++){
-            Vector2 point=BoardScreenPoint(i,target);float width=(i==0?100:62)*scale,height=48*scale;
-            Rect label=new Rect(point.x-width/2,point.y-2*scale,width,height);
-            Fill(label,new Color(.035f,.065f,.115f,.97f));Outline(label,Mathf.Max(1,scale),new Color(.86f,.69f,.37f,.9f));
-            Txt(new Rect(label.x+3,label.y+2,label.width-6,label.height-4),CrispTileName(i),Mathf.Clamp(Mathf.RoundToInt(17*scale),12,22),cream,true,TextAnchor.MiddleCenter);
-            Vector2 offset=i>=1&&i<=7?new Vector2(-25,-43):i>=9&&i<=16?new Vector2(4,-31):i>=17&&i<=23?new Vector2(-7,-31):new Vector2(0,-40);
-            if(i==0)offset=new Vector2(0,-48);
-            Vector2 center=point+offset*scale;float size=31*scale;
-            Circle(center.x,center.y,size*.64f,new Color(.035f,.065f,.115f,.98f));
-            var old=GUI.color;GUI.color=BoardLayout.IsWarning(i)?new Color(1,.72f,.20f):gold;
-            GUI.DrawTexture(new Rect(center.x-size/2,center.y-size/2,size,size),CrispBoardIcon(boardIconKinds[i]),ScaleMode.ScaleToFit,true);GUI.color=old;
+    int DrawBoardMapTiles(Rect target,int currentTile){
+        int hovered=-1;
+        for(int tile=0;tile<BoardLayout.Count;tile++){
+            Vector2 point=BoardScreenPoint(tile,target);
+            float width=boardMapShowsNames?(tile==0?62:46):36;
+            float height=boardMapShowsNames?34:26;
+            Rect chip=new Rect(point.x-width/2,point.y+16,width,height);
+            bool warning=BoardLayout.IsWarning(tile);
+            bool onChip=GUI.enabled&&chip.Contains(Event.current.mousePosition);
+            if(onChip)hovered=tile;
+            bool highlighted=currentTile==tile||pinnedMapTile==tile||onChip;
+            Color edge=warning?new Color(1,.67f,.24f):highlighted?gold:new Color(.52f,.66f,.73f);
+            Fill(chip,highlighted?new Color(.29f,.19f,.075f,.99f):new Color(.025f,.055f,.10f,.98f));
+            Outline(chip,highlighted?2:1,edge);
+            Rect text=new Rect(chip.x+2,chip.y+1,chip.width-4,chip.height-2);
+            if(boardMapShowsNames)Txt(text,warning?"! 주의 칸":CrispTileName(tile),14,warning?edge:cream,true,TextAnchor.MiddleCenter);
+            else OneLine(text,(warning?"! ":"")+tile,16,warning?edge:cream,true,TextAnchor.MiddleCenter);
+            if(GUI.Button(chip,new GUIContent("",BoardLayout.Names[tile]),GUIStyle.none))pinnedMapTile=pinnedMapTile==tile?-1:tile;
         }
+        return hovered>=0?hovered:pinnedMapTile;
+    }
+    void DrawBoardMapDetails(int tile){
+        bool warning=BoardLayout.IsWarning(tile);
+        Frame(new Rect(338,151,481,42));
+        var original=GUI.color;
+        GUI.color=warning?new Color(1,.67f,.24f):gold;
+        GUI.DrawTexture(new Rect(355,160,24,24),CrispBoardIcon(boardIconKinds[tile]),ScaleMode.ScaleToFit,true);
+        GUI.color=original;
+        string detail=warning?"주의 이벤트 · 즉시 적용":tile==BoardLayout.Count-1?"노후 설계 · 마지막 칸":BoardLayout.Names[tile];
+        OneLine(new Rect(391,156,417,32),tile+"번 "+detail,18,cream,true);
     }
     static float SegmentDistance(Vector2 p,Vector4 line){Vector2 a=new Vector2(line.x,line.y),b=new Vector2(line.z,line.w),ab=b-a;return Vector2.Distance(p,a+ab*Mathf.Clamp01(Vector2.Dot(p-a,ab)/Mathf.Max(.00001f,ab.sqrMagnitude)));}
     Texture2D CrispBoardIcon(int kind){if(crispBoardIcons[kind]==null)crispBoardIcons[kind]=BuildCrispBoardIcon(kind);return crispBoardIcons[kind];}

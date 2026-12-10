@@ -115,7 +115,7 @@ public partial class IFLifeApp {
     IEnumerator ReviewScreens(){
         string[] allScreens={"01-main","02-lobby","03-board","04-event","05-followup","06-social","07-inventory","08-ending","09-records","10-settings","11-chat","12-four-player-social","13-help","14-player","15-reward","16-result","17-four-ending","18-four-lobby","19-board-full","20-characters-four","21-characters-growth","22-characters-community","23-character-aged","24-characters-reactions","25-conversation-all","26-conversation-chat","27-conversation-reaction","28-conversation-empty","29-conversation-history","30-item-book","31-item-health","32-item-hobby","33-item-social","34-item-money","35-item-discount-ready","36-item-discount-used","37-dice-popup-rolling","38-dice-popup-result","39-negative-warning","40-board-walk","41-career-choice","42-final-growth","43-final-review","44-career-ending","45-turning-wheel","46-negative-bag","47-four-pawn-stack","48-three-ending","49-four-ending-lan-guest","50-four-ending-history","51-four-ending-chat","52-four-ending-general"};
         string[] gameplayScreens={"53-community-vote-chat","54-community-result","55-first-wheel","56-shared-wheel","57-career-callback","58-community-ending","59-docked-goal"};
-        string[] journeyScreens={"60-guest-entry","61-first-choice-result","62-first-dice","63-last-tile","64-leave-match","65-deferred-story"};
+        string[] journeyScreens={"60-guest-entry","61-first-choice-result","62-first-dice","63-last-tile","64-leave-match","65-deferred-story","66-retirement-at-cap","67-journal-retirement"};
         string[] args=Environment.GetCommandLineArgs();
         int filter=Array.IndexOf(args,"-qa-ui-only");
         var screens=allScreens.Concat(gameplayScreens).Concat(journeyScreens).ToArray();
@@ -230,7 +230,7 @@ public partial class IFLifeApp {
             RequestReturnHome();
             return;
         }
-        if(screen=="63-last-tile"){
+        if(screen=="63-last-tile"||screen=="66-retirement-at-cap"||screen=="67-journal-retirement"){
             var p=game.Current;
             p.position=30;
             p.furthestBoardStage=5;
@@ -242,9 +242,14 @@ public partial class IFLifeApp {
             game.s.stage=5;
             game.s.positionPrelude=false;
             game.s.positionChoices=0;
+            if(screen!="63-last-tile")p.stats=new[]{27,19,19,17,18};
             game.Roll(6);
             if(p.position!=31||game.s.card!="G131")throw new InvalidOperationException("The final board tile did not open its story.");
             game.s.boardMoveSerial=0;
+            if(screen=="67-journal-retirement"){
+                if(!game.Choose(2)||!game.ConfirmChoiceResult()||game.s.card!="B12"||!game.Choose(1))
+                    throw new InvalidOperationException("The final tile did not lead to the closing memory.");
+            }
             return;
         }
         var opening=game.content.Get(game.s.card);

@@ -1,6 +1,7 @@
-# 이야기 선택 결과 확대
+# 인생 기록 화면
 
-일반/주요 직업 사건의 선택 확정 후 선택한 행동, 사건 설명, 다섯 능력치의 실제 적용 전·후 값과 증감을 중앙 큰 창에 표시합니다. 총합100 한도로 잘린 증가분도 실제 적용량만 표시합니다. 현재 차례의 플레이어가 확인하거나 8초 후 자동으로 다음 이야기로 넘어갑니다. 가방이 가득 찬 보상은 확인 후 교체 화면으로 연결합니다. 할인권 확대 화면이 있으면 그 확인 이후 선택 결과를 표시합니다. 부정 이벤트의 기존 전용 결과창은 유지합니다. 결과 정보는 Session에 포함되어 참가자에게 동일하게 전달됩니다.
+첫 여름방학, 졸업 후 진로, 은퇴 회고 주제 선택을 확인하면 인생 기록을 펼칩니다. 이번에 바뀐 능력치만 전후 수치와 함께 표시하며, 진로나 회고 주제를 골랐다면 그 결정을 보여줍니다. 성장도, 다음 행동, 자동 진행 시간도 실제 판의 상태를 표시합니다. 가방이 가득 찬 보상은 확인 뒤 교체 화면을 엽니다.
 
-## 제공 디자인 적용
-1536×1024 원본을 Results/choice-record-reference.png에 보관하며 화면 비율을 유지해 표시합니다. 장식·체크·5색 능력치 패널·금색 확인 버튼은 제공 이미지를 사용하고, 플레이어 초상/이름·사건·선택 문구·설명·전후 수치·증감 배지·성장도·성장량·진행 바·남은 시간은 실제 상태로 덮어 표시합니다. UV는 원본 캔버스 기준으로 계산해 임포트 리사이즈에 영향을 받지 않습니다. 예시 60/100과 +5는 실제 데이터로 대체되며 기존 8초 자동 진행을 유지합니다.
+카페 창가의 배경은 Codex 내장 이미지 생성 도구로 제작한 [저녁의 인생 앨범](../Assets/Resources/Results/life-journal-at-dusk.png)입니다.
+
+> Use case: illustration-story. Asset type: wide 16:9 art for the choice reflection screen of the cozy Korean IF LIFE board game. In a miniature Korean campus café at early evening, an open beautifully bound cloth life journal sits on a warm wood windowsill with a simple small ticket, a pressed clover and a few amber-edged photographs that contain only tiny abstract landscape silhouettes; beyond the window is the campus-town silhouette with warm lamplights and a bridge lit at dusk. Intimate hopeful grown-up mood, medium-wide scene, painterly high-end 3D diorama rendering, ink navy and amber with subdued plum, rich warm tactile details and cinematic soft light. Place the book and detailed subject entirely in the far RIGHT half, around 66–89% horizontally and 42–78% vertically. Left half dark navy with quiet blurred city atmosphere, usable for high-contrast UI text. Keep the high corners dark to make integration into a navy panel natural. No people, no writing, no letterforms, numbers, mock UI, graphic border, watermark, or logos. Full bleed landscape 16:9.

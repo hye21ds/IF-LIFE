@@ -92,8 +92,12 @@ public partial class IFLifeApp {
     void DecisionClock(float x,float y,float width,string text,float duration){
         EventIcon(9,new Rect(x+9,y+3,25,25));
         OneLine(new Rect(x+43,y,width-47,31),TurnSeconds+"초 · "+text,19,ink,true);
-        Frame(new Rect(x+5,y+33,width-10,14),true);
-        Fill(new Rect(x+8,y+36,(width-16)*Mathf.Clamp01(game.s.remaining/duration),8),new Color(.80f,.51f,.13f));
+        DecisionProgress(x,y+33,width,duration);
+    }
+
+    void DecisionProgress(float x,float y,float width,float duration){
+        Frame(new Rect(x+5,y,width-10,14),true);
+        Fill(new Rect(x+8,y+3,(width-16)*Mathf.Clamp01(game.s.remaining/duration),8),new Color(.80f,.51f,.13f));
     }
 
     void EventScreen(){
@@ -106,13 +110,15 @@ public partial class IFLifeApp {
         if(s.phase=="social-result"){EventSocialResult(x,w);return;}
         if(s.phase=="reward"){EventReward(x,w);return;}
         if(s.phase=="roll"||s.phase=="rolling"){
-            Txt(new Rect(x,229,w,49),"어떤 하루가 기다릴까요?",27,ink,true,TextAnchor.MiddleCenter);
-            string rollGuide=s.positionProgress&&game.Current.positionRolls==0
-                ?"주사위 눈만큼 1~6칸 이동합니다.\n이동한 뒤 새 이야기를 선택하세요."
+            bool firstMove=s.positionProgress&&game.Current.positionRolls==0;
+            if(firstMove)OpeningSteps(x,212,w,1);
+            Txt(new Rect(x,firstMove?253:229,w,49),firstMove?"첫 주사위를 굴려요":"주사위를 굴릴 차례",27,ink,true,TextAnchor.MiddleCenter);
+            string rollGuide=firstMove
+                ?"주사위 눈만큼 이동합니다. 새로 멈춘 칸에서 무엇을 할지 고르세요."
                 :game.Current.growthFinishRound>0
                     ?"성장도 100 도달 라운드는 기록했습니다.\n남은 선택은 내 목표와 엔딩에 이어집니다."
                     :"주사위 눈만큼 이동합니다.\n도착한 칸이나 새 단계에서 이야기가 열립니다.";
-            Txt(new Rect(x+13,294,w-26,70),rollGuide,20,ink,false,TextAnchor.MiddleCenter);
+            Txt(new Rect(x+13,firstMove?305:294,w-26,70),rollGuide,20,ink,false,TextAnchor.MiddleCenter);
             GoldDice(s.singleDie?new Rect(x+50,347,302,172):new Rect(x+102,370,198,141));
             bool ready=MyTurn&&s.phase=="roll";
             string rollLabel=MyTurn?(s.singleDie?"주사위 굴리기":"주사위 두 개 굴리기"):"친구의 주사위 굴림 대기";
@@ -123,8 +129,9 @@ public partial class IFLifeApp {
 
         var card=game.content.Get(s.card);
         var player=game.Current;
-        string context=s.positionPrelude&&card.id=="B01"?"첫 차례 · 이야기를 고른 뒤 주사위":
-            card.id.StartsWith("J_",StringComparison.Ordinal)?"직업 이야기":
+        bool firstChoice=s.positionPrelude&&card.id=="B01";
+        bool firstArrival=s.positionProgress&&player.positionRolls==1&&s.positionLanding&&s.boardMoveFrom==0;
+        string context=card.id.StartsWith("J_",StringComparison.Ordinal)?"직업 이야기":
             !string.IsNullOrEmpty(card.cause)?"첫 방학에서 이어진 이야기":
             s.round==1?"단계 주요 사건":
             "도착 칸 · "+BoardLayout.Names[BoardLayout.Index(game.Current.position)];
@@ -137,42 +144,81 @@ public partial class IFLifeApp {
         if(card.id=="B02")context="2단계 진로 준비 · 진로 선택";
         if(card.id=="B12")context="마지막 칸 · 회고 주제 선택";
         if(card.id=="G102")context="개인 사건 · 동아리 활동 칸";
-        OneLine(new Rect(x+9,205,w-18,26),context,18,ink,true,TextAnchor.MiddleCenter);
+        if(firstChoice||firstArrival)OpeningSteps(x,208,w,firstChoice?0:2);
+        else OneLine(new Rect(x+9,205,w-18,26),context,18,ink,true,TextAnchor.MiddleCenter);
         OneLine(new Rect(x,234,w,42),card.title,29,navy,true,TextAnchor.MiddleCenter);
         Rule(x+51,278,w-102);
         string story=game.ChoiceStoryContext(player,card);
-        if(string.IsNullOrEmpty(story))
-            Txt(new Rect(x+9,294,w-18,73),card.description,21,ink);
+        if(firstChoice){
+            Txt(new Rect(x+10,289,w-20,54),"첫 여름방학에 무엇을 할까요? 아래에서 하나를 고르면 바로 결과를 볼 수 있어요.",21,ink);
+            OneLine(new Rect(x+10,350,w-20,27),"＋ 오르는 능력치    − 줄어드는 능력치",17,muted,true);
+        }else if(string.IsNullOrEmpty(story)){
+            Txt(new Rect(x+9,289,w-18,73),card.description,21,ink);
+        }
         else{
             Txt(new Rect(x+9,289,w-18,49),card.description,20,ink);
             Txt(new Rect(x+9,340,w-18,47),story,17,new Color(.36f,.25f,.14f),true);
         }
-        int count=card.choices.Length;
-        float gap=count>2?84:113,y=382;
-        for(int i=0;i<count;i++){
+        bool showGoalImpact=!firstChoice&&(!s.positionProgress||s.stage>=2||player.growthFinishRound>0);
+        float gap=card.choices.Length>2?84:113;
+        int defaultIndex=game.DefaultChoiceIndex(card);
+        for(int i=0;i<card.choices.Length;i++){
             var choice=card.choices[i];
             bool affordable=game.Affordable(player,choice,s.discount);
-            float buttonHeight=count>2?33:48;
-            Frame(new Rect(x,y,w,gap-2),true);
-            if(EventAction(new Rect(x+3,y+3,w-6,buttonHeight),choice.text,i==0?12:13,false,MyTurn&&affordable))Send("choose",i);
-            float effectY=y+buttonHeight+3;
             string effect=game.PreviewChoiceEffect(player,choice,s.discount);
             string goal="";
-            if(affordable){
+            if(affordable&&showGoalImpact){
                 var projected=game.PreviewChoiceStats(player,choice,s.discount);
                 goal=LifeGame.GoalChoiceProgress(player,projected);
                 if(LifeGame.Growth(player)==100&&choice.item<0&&string.IsNullOrEmpty(choice.route)&&
                     choice.delta.Any(change=>change>0)&&projected.SequenceEqual(player.stats))
-                    effect="성장 한도에 도달해 변화 없음";
+                    effect="성장도 100 · 능력치 유지";
             }
-            OneLine(new Rect(x+8,effectY,w-16,24),effect,18,ink,true,TextAnchor.MiddleCenter);
-            if(!string.IsNullOrEmpty(goal))
-                OneLine(new Rect(x+8,effectY+21,w-16,24),goal,17,new Color(.14f,.30f,.22f),true,TextAnchor.MiddleCenter);
-            y+=gap;
+            if(DrawChoiceCard(new Rect(x,382+i*gap,w,gap-6),choice.text,effect,goal,affordable,i==defaultIndex,i))Send("choose",i);
         }
-        int defaultIndex=game.DefaultChoiceIndex(card);
-        string timeoutAction=defaultIndex>=0?"자동 선택 · "+card.choices[defaultIndex].text:"자동으로 이야기를 넘깁니다";
-        DecisionClock(x,644,w,timeoutAction,20f);
+        string timeoutAction=defaultIndex>=0?"시간이 끝나면 ‘자동’ 표시의 선택지를 고릅니다.":"시간이 끝나면 이야기를 넘깁니다.";
+        OneLine(new Rect(x+8,646,w-16,29),timeoutAction,18,ink,true);
+        DecisionProgress(x,680,w,20f);
+    }
+
+    void OpeningSteps(float x,float y,float width,int active){
+        string[] steps={"방학 선택","주사위","도착 칸 선택"};
+        float stepWidth=(width-20)/3;
+        for(int i=0;i<steps.Length;i++){
+            var r=new Rect(x+i*(stepWidth+10),y,stepWidth,29);
+            Frame(r,i!=active,i==active);
+            OneLine(new Rect(r.x+3,r.y+1,r.width-6,r.height-2),steps[i],17,i==active?cream:muted,true,TextAnchor.MiddleCenter);
+        }
+    }
+
+    bool DrawChoiceCard(Rect r,string title,string effect,string goal,bool affordable,bool automatic,int index){
+        string control="event.choice."+index;
+        bool canClick=GUI.enabled&&MyTurn&&affordable;
+        bool highlight=canClick&&(r.Contains(Event.current.mousePosition)||GUI.GetNameOfFocusedControl()==control);
+        Frame(r,true);
+        if(highlight)Fill(new Rect(r.x+8,r.y+6,r.width-16,r.height-12),new Color(.97f,.86f,.59f,.54f));
+        Color stripe=affordable?new Color(.63f,.44f,.18f):new Color(.55f,.31f,.24f);
+        Fill(new Rect(r.x+9,r.y+10,3,r.height-20),stripe);
+
+        bool hasGoal=!string.IsNullOrEmpty(goal);
+        float textTop=r.y+(r.height-(hasGoal?72:54))/2;
+        OneLine(new Rect(r.x+20,textTop,r.width-52,29),title,22,affordable?navy:muted,true);
+        OneLine(new Rect(r.x+20,textTop+29,r.width-(automatic?90:40),25),affordable?effect:"비용 부족 · "+effect,18,affordable?ink:new Color(.54f,.24f,.16f));
+        if(automatic){
+            var badge=new Rect(r.xMax-65,textTop+29,51,23);
+            Fill(badge,new Color(.89f,.79f,.60f));
+            OneLine(badge,"자동",14,ink,true,TextAnchor.MiddleCenter);
+        }
+        if(hasGoal)OneLine(new Rect(r.x+20,textTop+52,r.width-40,22),goal,17,new Color(.14f,.30f,.22f),true);
+        if(canClick)OneLine(new Rect(r.xMax-32,textTop,22,29),"›",25,stripe,true,TextAnchor.MiddleCenter);
+
+        bool wasEnabled=GUI.enabled;
+        GUI.enabled=canClick;
+        GUI.SetNextControlName(control);
+        bool picked=GUI.Button(r,new GUIContent("",title+" · "+effect),GUIStyle.none);
+        GUI.enabled=wasEnabled;
+        if(picked)PlaySound("ui-click",.4f);
+        return picked;
     }
 
     void PlayerStrip(){
@@ -198,7 +244,7 @@ public partial class IFLifeApp {
             OneLine(new Rect(textX,top+40,x+width-24-textX,24),growth+(string.IsNullOrEmpty(status)?"":" · "+status),17,gold,true);
             Fill(new Rect(x+15,top+73,width-40,1),gold*.65f);
             if(detailed){
-                OneLine(new Rect(x+15,top+76,width-40,21),LifeGame.GoalProgress(p),16,cream,true);
+                OneLine(new Rect(x+15,top+76,width-40,21),"개인 목표 · "+LifeGame.GoalProgress(p),17,cream,true);
                 float unit=(width-30)/5;
                 for(int j=0;j<5;j++){
                     float sx=x+13+j*unit;
@@ -220,13 +266,15 @@ public partial class IFLifeApp {
         int joined=s.votes.Count(vote=>vote==0);
         int ready=s.players.Select((player,index)=>s.votes[index]>=0||!player.connected).Count(value=>value);
         OneLine(new Rect(x,206,w,42),card.title,28,ink,true,TextAnchor.MiddleCenter);
-        OneLine(new Rect(x,253,w,28),"선택 "+ready+"/"+s.players.Count+" · 참여 "+joined+"명",20,ink,true,TextAnchor.MiddleCenter);
+        OneLine(new Rect(x,253,w,28),"참여 "+joined+"명 · "+ready+"/"+s.players.Count+"명 선택 완료",20,ink,true,TextAnchor.MiddleCenter);
         string group=joined==0?"두 명부터 관계 보너스":joined==1?"한 명 더 참여하면 관계 보너스":"함께 참여한 사람에게 관계 최대 +3";
-        OneLine(new Rect(x+5,283,w-10,25),group,18,muted,true,TextAnchor.MiddleCenter);
+        OneLine(new Rect(x+5,283,w-10,25),group,19,muted,true,TextAnchor.MiddleCenter);
         float half=w/2-4;
+        float rowHeight=s.players.Count>=4?74:s.players.Count==3?91:116;
+        float buttonHeight=s.players.Count>=4?30:s.players.Count==3?40:48;
         for(int i=0;i<s.players.Count;i++){
             var p=s.players[i];
-            float y=318+i*74;
+            float y=316+i*rowHeight;
             int vote=s.votes[i];
             bool mine=network&&i==me;
             string status=vote<0?(p.connected?"미선택":"연결 종료 · 자동 휴식"):vote==0?"참여":"휴식";
@@ -235,13 +283,15 @@ public partial class IFLifeApp {
             bool canJoin=game.Affordable(p,card.choices[0]);
             bool getsBonus=joined-(vote==0?1:0)+1>=minimumGroupSize;
             float second=x+w-half;
-            if(Button(new Rect(x,y+24,half,28),"참여하기",vote==0,editable&&canJoin))Send("vote",0,player:i);
-            if(Button(new Rect(second,y+24,half,28),"쉬어가기",vote==1,editable))Send("vote",1,player:i);
-            OneLine(new Rect(x+2,y+53,half-4,19),ShortCommunityEffect(game.PreviewCommunityEffect(p,card.choices[0],getsBonus)),16,ink,false,TextAnchor.MiddleCenter);
-            OneLine(new Rect(second+2,y+53,half-4,19),ShortCommunityEffect(game.PreviewCommunityEffect(p,card.choices[1])),16,ink,false,TextAnchor.MiddleCenter);
+            if(Button(new Rect(x,y+24,half,buttonHeight),"참여하기",vote==0,editable&&canJoin))Send("vote",0,player:i);
+            if(Button(new Rect(second,y+24,half,buttonHeight),"쉬어가기",vote==1,editable))Send("vote",1,player:i);
+            float effectY=y+24+buttonHeight;
+            OneLine(new Rect(x+2,effectY,half-4,20),ShortCommunityEffect(game.PreviewCommunityEffect(p,card.choices[0],getsBonus)),17,ink,false,TextAnchor.MiddleCenter);
+            OneLine(new Rect(second+2,effectY,half-4,20),ShortCommunityEffect(game.PreviewCommunityEffect(p,card.choices[1])),17,ink,false,TextAnchor.MiddleCenter);
         }
-        DecisionClock(x,630,w,"전원 선택 또는 시간 종료 시 정산",15f);
-        OneLine(new Rect(x,679,w,26),"버튼 아래는 현재 투표 기준 예상 · 미선택은 휴식",15,ink,false,TextAnchor.MiddleCenter);
+        OneLine(new Rect(x,633,w,27),"모두 고르면 결과 공개 · 시간이 끝나면 미선택은 휴식",17,ink,true,TextAnchor.MiddleCenter);
+        OneLine(new Rect(x,660,w,23),"버튼 아래는 현재 투표 기준의 예상 효과입니다.",16,muted,false,TextAnchor.MiddleCenter);
+        DecisionProgress(x,686,w,15f);
     }
 
     static string ShortCommunityEffect(string effect) {

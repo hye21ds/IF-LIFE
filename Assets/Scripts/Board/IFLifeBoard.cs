@@ -25,6 +25,7 @@ public partial class IFLifeApp {
     }
 
     int inspectedBoardTile=-1;
+    int pinnedMapTile=-1;
     Rect BoardArea{
         get{
             float height=boardOnly?724:BoardChatDockVisible?PlayConversationPanel.yMin-160:562;
@@ -97,18 +98,35 @@ public partial class IFLifeApp {
         var area=BoardArea;
         Frame(new Rect(12,138,1118,area.height+14));
         BoardArtCrop(area);
-        if(boardOnly&&crispBoardLabels)DrawCrispBoardLabels(area);
+        int currentTile=VisibleTurnTile();
+        if(!boardOnly)DrawBoardRouteGuide(area,currentTile);
+        int mapTile=boardOnly?DrawBoardMapTiles(area,currentTile):-1;
         DrawBoardPawns(area);
         var s=game.s;
         string round=s.positionProgress?"전체 "+(s.positionRound+1)+"라운드":(s.round+1)+" / 2 라운드";
         Frame(new Rect(31,151,296,42));OneLine(new Rect(43,157,272,30),"32칸 도시 보드 · "+round,17,cream,true,TextAnchor.MiddleCenter);
-        string move=BoardMoveLabel();
-        if(!string.IsNullOrEmpty(move)){
+        if(mapTile>=0)DrawBoardMapDetails(mapTile);
+        else if(currentTile>=0){
             Frame(new Rect(338,151,481,42));
-            OneLine(new Rect(349,156,459,32),move,17,cream,true,TextAnchor.MiddleCenter);
+            string move=BoardMoveLabel();
+            string location=BoardMoving&&!string.IsNullOrEmpty(move)?move:
+                game.Current.name+" 위치 · "+currentTile+"번 "+BoardLayout.Names[currentTile];
+            OneLine(new Rect(349,156,459,32),location,18,cream,true,TextAnchor.MiddleCenter);
         }
-        if(boardOnly&&Button(new Rect(825,151,285,42),crispBoardLabels?"칸 표시 끄기":"선명한 칸 표시"))crispBoardLabels=!crispBoardLabels;
-        if(EventAction(new Rect(889,area.yMax-48,224,42),boardOnly?"일반 보드":"보드 크게 보기",19))boardOnly=!boardOnly;
+        if(boardOnly){
+            if(Button(new Rect(829,151,137,42),"칸 번호",!boardMapShowsNames))boardMapShowsNames=false;
+            if(Button(new Rect(974,151,137,42),"칸 이름",boardMapShowsNames))boardMapShowsNames=true;
+            Frame(new Rect(399,area.yMax-48,476,42));
+            OneLine(new Rect(410,area.yMax-43,454,32),"칸을 누르면 정보 고정 · ! 주의 칸",18,cream,true,TextAnchor.MiddleCenter);
+        }else if(ShowsUpcomingBoardRoute){
+            Frame(new Rect(829,151,282,42));
+            Circle(853,172,7,new Color(.59f,.94f,.91f));
+            OneLine(new Rect(871,156,228,32),"경로 숫자 · 주사위 눈",17,cream,true);
+        }
+        if(EventAction(new Rect(889,area.yMax-48,224,42),boardOnly?"기본 보기":"보드 지도",19)){
+            boardOnly=!boardOnly;
+            pinnedMapTile=-1;
+        }
     }
 
     void Dice(Rect r,int value){
