@@ -31,9 +31,18 @@ public partial class IFLifeApp {
         if(turningReference!=null)GUI.DrawTextureWithTexCoords(target,turningReference,new Rect(source[index].x/1672,1-(source[index].y+source[index].height)/941,source[index].width/1672,source[index].height/941));
         else EventIcon(index==0?16:index==1?15:index==2?18:17,target);
     }
+    public static Rect TurningWheelBounds(){
+        var source=new Rect(275*1600/1672f,220*900/941f,522*1600/1672f,522*900/941f);float diameter=Mathf.Min(source.width,source.height);
+        return new Rect(source.center.x-diameter/2,source.center.y-diameter/2,diameter,diameter);
+    }
+    public static Matrix4x4 TurningRotationMatrix(Matrix4x4 canvas,Rect wheel,float angle){
+        Vector3 center=new Vector3(wheel.center.x,wheel.center.y,0);
+        // Rotate in the game's logical canvas before applying viewport scale/letterboxing.
+        return canvas*Matrix4x4.Translate(center)*Matrix4x4.Rotate(Quaternion.Euler(0,0,angle))*Matrix4x4.Translate(-center);
+    }
     void DrawTurningDisk(float angle){
-        if(turningDisk==null)turningDisk=BuildTurningDisk();Rect wheel=TurningRect(275,220,522,522);var matrix=GUI.matrix;
-        GUIUtility.RotateAroundPivot(angle,wheel.center);Image(wheel,turningDisk);
+        if(turningDisk==null)turningDisk=BuildTurningDisk();Rect wheel=TurningWheelBounds();var matrix=GUI.matrix;
+        GUI.matrix=TurningRotationMatrix(matrix,wheel,angle);Image(wheel,turningDisk);
         float[] xx={304,448,621,438},yy={379,249,378,548};
         for(int i=0;i<4;i++){
             TurningReferenceIcon(i,TurningRect(xx[i]+40,yy[i]+7,74,64));
