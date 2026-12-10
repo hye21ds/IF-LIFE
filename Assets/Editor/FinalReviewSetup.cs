@@ -24,7 +24,50 @@ public static class FinalReviewSetup {
   if(!IFLifeApp.FinalReviewHighlights(peopleFallback).SequenceEqual(new[]{chosenTheme}))throw new Exception("Review theme fallback invented records");
   CheckSharedEndingReveal();
   CheckEndingArtwork();
+  CheckCareerEpilogues();
   Debug.Log("IF LIFE FINAL REVIEW CHECKS PASSED: real memories, deterministic snapshot, shared reveal, and independent rank and goals");
+ }
+
+ static void CheckCareerEpilogues(){
+  var game=new LifeGame(JsonUtility.FromJson<Content>(Resources.Load<TextAsset>("Cards/events").text));
+  var titles=new System.Collections.Generic.HashSet<string>();
+  foreach(var career in game.careers.careers){
+   var card=game.content.Get("J_"+career.id+"_4");
+   for(int i=0;i<card.choices.Length;i++){
+    var option=card.choices[i];
+    var decision=new History{card=card.id,title=card.title,choice=option.text,index=i,tags=option.tags};
+    var player=new Player{careerId=career.id,systemVersion=2,finalReview=true,finalEndingId="END_"+career.id+"_GENERAL",
+     stats=new[]{20,20,20,20,20}};
+    player.history.Add(decision);
+    var ending=game.GetEnding(player);
+    var story=game.DescribeEnding(player,ending);
+    string expectedTheme=i==0?"career":i==1?"relationships":"restart";
+    if(ending.id!=player.finalEndingId||story.Evidence!=decision||story.Theme!=expectedTheme||
+       !titles.Add(story.Title)||string.IsNullOrEmpty(story.Line)||story.Line.Contains(option.text))
+     throw new Exception("Incorrect epilogue for "+card.id+" option "+i);
+   }
+  }
+  if(titles.Count!=36)throw new Exception("Expected three distinct general epilogues per career");
+
+  var oldPlayer=new Player{careerId="JOB01",systemVersion=2,finalReview=true,finalEndingId="END_JOB01_GENERAL",
+   stats=new[]{20,20,20,20,20}};
+  var oldRecord=new History{card="J_JOB01_4",index=1,choice="이전 버전에서 골랐던 선택"};
+  oldPlayer.history.Add(oldRecord);
+  var oldStory=game.DescribeEnding(oldPlayer,game.GetEnding(oldPlayer));
+  if(oldStory.Evidence!=oldRecord||oldStory.Title.Contains("다음 팀")||oldStory.Line.Contains(oldRecord.choice))
+   throw new Exception("An edited option must not replace an archived player's actual choice");
+  oldPlayer.history.Clear();
+  if(game.DescribeEnding(oldPlayer,game.GetEnding(oldPlayer)).Evidence!=null)
+   throw new Exception("Missing history must not create a fictional evidence entry");
+
+  var authored=game.AllEndings.First(ending=>ending.id=="END_JOB01_2");
+  var representativeDecision=new History{card="J_JOB01_4",index=1,tags=new[]{"relations"}};
+  oldPlayer.history.Add(representativeDecision);
+  var representative=game.DescribeEnding(oldPlayer,authored);
+  if(representative.Title!=authored.title||representative.Theme!="relationships"||representative.Evidence!=representativeDecision||
+     !authored.description.EndsWith(representative.Line,StringComparison.Ordinal))
+   throw new Exception("Representative ending must keep its canonical title and show the authored outcome");
+  Debug.Log("IF LIFE CAREER EPILOGUES PASSED: 36 distinct general outcomes, archived decisions, authored endings and exact evidence.");
  }
 
  static void CheckEndingArtwork(){

@@ -2,6 +2,7 @@ using System;
 using System.Linq;
 namespace IFLife {
 public partial class LifeGame {
+    readonly GeneralCareerEpilogue[] generalEpilogues;
     static readonly int[][] GoalThresholds={
         new[]{35,0,0,0,0},
         new[]{0,0,0,25,25},
@@ -86,6 +87,42 @@ public partial class LifeGame {
         if(!EndingMatches(player,ending))return Array.Empty<History>();
         if(ending.requiresRecovery&&TryGetRecovery(player,out var crisis,out var retry))return new[]{crisis,retry};
         return player.history.Where(record=>HasTag(record,ending.requiredTag)).Reverse().Take(2).ToArray();
+    }
+
+    public EndingStory DescribeEnding(Player player,Ending ending) {
+        if(ending.id?.EndsWith("_GENERAL",StringComparison.Ordinal)==true)return DescribeGeneralEnding(player,ending);
+
+        var evidence=EndingEvidence(player,ending);
+        var featured=ending.requiresRecovery?evidence.LastOrDefault():evidence.FirstOrDefault();
+        string description=ending.description??"";
+        int conclusion=description.LastIndexOf(". ",StringComparison.Ordinal);
+        string line=conclusion<0?description:description.Substring(conclusion+2);
+        string theme=ending.requiredTag=="expansion"?"career":ending.requiredTag=="relations"?"relationships":"restart";
+        return new EndingStory(ending.title,line,theme,featured);
+    }
+
+    EndingStory DescribeGeneralEnding(Player player,Ending ending) {
+        string careerPrefix="J_"+player.careerId+"_";
+        var decision=player.history?.LastOrDefault(record=>record?.card!=null&&
+            record.card.StartsWith(careerPrefix,StringComparison.Ordinal)&&record.index>=0&&!string.IsNullOrEmpty(record.choice));
+        if(decision==null)
+            return new EndingStory(ending.title,"지금까지의 선택을 돌아보며, 도시에 남은 인생의 다음 장을 펼칩니다.","restart",null);
+
+        string theme=HasTag(decision,"relations")?"relationships":HasTag(decision,"expansion")?"career":"restart";
+        var entry=generalEpilogues.FirstOrDefault(epilogue=>epilogue.card==decision.card);
+        var source=content.cards.FirstOrDefault(card=>card.id==decision.card);
+        // An archived record can outlive a change to the card's option order or wording.
+        if(entry?.choices!=null&&decision.index<entry.choices.Length&&source?.choices!=null&&
+            decision.index<source.choices.Length&&source.choices[decision.index].text==decision.choice){
+            var authored=entry.choices[decision.index];
+            if(authored!=null)return new EndingStory(authored.title,authored.line,theme,decision);
+        }
+
+        if(theme=="relationships")
+            return new EndingStory("함께 일하는 법을 배운 인생","사람과의 관계를 챙긴 선택이 함께 일하는 방식에 남았습니다.",theme,decision);
+        if(theme=="career")
+            return new EndingStory("일의 폭을 넓힌 인생","새 일에 손을 뻗으며 맡아 볼 수 있는 역할의 폭을 넓혔습니다.",theme,decision);
+        return new EndingStory(ending.title,"일의 방향을 스스로 고른 순간은 은퇴 후에도 한 가지 기억으로 남았습니다.",theme,decision);
     }
 
     public static bool EndingUnlocked(Player p){return p.systemVersion<2||(p.finalReview&&Growth(p)==100);}

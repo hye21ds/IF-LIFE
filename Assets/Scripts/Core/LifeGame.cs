@@ -13,7 +13,13 @@ public partial class LifeGame {
     public static readonly string[] ItemNames={"자격증 교재","헬스 이용권","취미 이용권","모임 초대권","생활비 지원권","비용 할인권"};
     public static readonly string[] ItemEffects={"지식 +10","건강 +10","행복 +10","인간관계 +10","돈 +10","이번 유료 선택 비용 -5"};
     public CareerCatalog careers;public Ending[] AllEndings;
-    public LifeGame(Content c) { content=c;careers=JsonUtility.FromJson<CareerCatalog>(Resources.Load<TextAsset>("Careers/careers").text);AllEndings=JsonUtility.FromJson<EndingCatalog>(Resources.Load<TextAsset>("Careers/endings").text).endings; }
+    public LifeGame(Content c) {
+        content=c;
+        careers=JsonUtility.FromJson<CareerCatalog>(Resources.Load<TextAsset>("Careers/careers").text);
+        var endingCatalog=JsonUtility.FromJson<EndingCatalog>(Resources.Load<TextAsset>("Careers/endings").text);
+        AllEndings=endingCatalog.endings;
+        generalEpilogues=endingCatalog.generalEpilogues??Array.Empty<GeneralCareerEpilogue>();
+    }
     public Player Current { get { return s.players[s.turn]; } }
     public void Add(string name,int avatar,int goal) { if(s.players.Count<4 && s.phase=="lobby") { var p=new Player{name=name,avatar=avatar,goal=goal,systemVersion=2}; p.items.Add(rng.Next(4)); s.players.Add(p); } }
     public void Log(string t) { s.feed.Add(t); if(s.feed.Count>5)s.feed.RemoveAt(0);var player=s.players.FirstOrDefault(p=>t.StartsWith(p.name+" · ",StringComparison.Ordinal));RecordConversation("record",player,player==null?t:t.Substring(player.name.Length+3)); }
