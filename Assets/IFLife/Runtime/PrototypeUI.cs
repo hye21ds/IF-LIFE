@@ -188,6 +188,9 @@ namespace IFLife
             else
             {
                 DrawStage(state);
+                var local = state.players.Find(p => p.id == session.LocalId);
+                if (local != null)
+                    DrawGoalProgress(local);
                 bool sideBySide = width >= 900;
                 if (sideBySide)
                 {
@@ -280,6 +283,15 @@ namespace IFLife
             GUILayout.Label(heading, title);
             GUILayout.Label(text, detail);
             GUILayout.Space(8);
+        }
+
+        void DrawGoalProgress(Player player)
+        {
+            string status = session.View.finished
+                ? (LifeGame.GoalMet(player) ? "목표 달성" : "목표 미달성")
+                : (LifeGame.GoalMet(player) ? "현재 기준 충족" : "진행 중");
+            GUILayout.Label(Goals[player.goal] + "  ·  " + status, label);
+            GUILayout.Label(LifeGoals.Progress(player), detail);
         }
 
         int DrawAvatarPicker(int selected)
@@ -471,6 +483,7 @@ namespace IFLife
             GUI.Label(new Rect(x, card.y + 39, card.xMax - x - 6, 24), summary, label);
             GUI.Label(new Rect(x, card.y + 65, card.xMax - x - 6, 33),
                 $"돈 {p.money}   지식 {p.knowledge}   건강 {p.health}   행복 {p.happiness}   인간관계 {p.relations}", detail);
+            DrawGoalProgress(p);
             if (state.finished)
             {
                 foreach (string decision in p.history)
@@ -617,6 +630,7 @@ namespace IFLife
             avatar = DrawAvatarPicker(avatar);
             GUILayout.Label("인생 목표", label);
             goal = GUILayout.SelectionGrid(goal, Goals, Goals.Length);
+            GUILayout.Label("달성 조건  ·  " + LifeGoals.Describe(goal), detail);
             if (GUILayout.Button("혼자 연습하기"))
                 pendingAction = BeginPractice;
             GUILayout.Space(8);
@@ -686,6 +700,7 @@ namespace IFLife
             GUILayout.BeginVertical();
             GUILayout.Label(player.ending, title);
             GUILayout.Label(Routes[player.route] + "  ·  " + Goals[player.goal] + (player.goalMet ? " 달성" : " 미달성"), label);
+            GUILayout.Label("달성 조건  ·  " + LifeGoals.Describe(player.goal), detail);
             GUILayout.Label($"돈 {player.money}   지식 {player.knowledge}   건강 {player.health}   행복 {player.happiness}   인간관계 {player.relations}", detail);
             GUILayout.EndVertical();
             GUILayout.EndHorizontal();

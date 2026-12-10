@@ -200,7 +200,6 @@ namespace IFLife
             if(route<0||route>2||a<0||a>3)throw new ArgumentException("Incomplete route");
             return new[]{"전문성을 쌓은 삶","일과 생활을 함께 지킨 삶","가게를 키운 삶","단골과 함께한 작은 가게","연구를 이어간 삶","배움을 현장으로 옮긴 삶"}[route*2+(a>=2?0:1)];
         }
-        public static bool GoalMet(Player p)
-        {return p.goal==0?p.money>=90:p.goal==1?p.happiness>=70&&p.relations>=60:p.money>=40&&p.health>=60&&p.knowledge>=50&&p.happiness>=50&&p.relations>=50;}
+        public static bool GoalMet(Player p) => LifeGoals.IsMet(p);
     }
 }

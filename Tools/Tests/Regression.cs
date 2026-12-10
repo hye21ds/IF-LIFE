@@ -24,6 +24,7 @@ static class Regression
         }
         Check(catalog.Cards.Count()==30,"card count");
         Check(catalog.Cards.Sum(x=>x.choices.Length)==62,"choice count");
+        CheckGoals();
         var invalid=catalog.Cards.ToArray();int original=invalid[0].choices[invalid[0].defaultChoice].money;invalid[0].choices[invalid[0].defaultChoice].money=-1;
         bool rejected=false;try{new Catalog(new CatalogData{schemaVersion=1,cards=invalid});}catch(ArgumentException){rejected=true;}
         Check(rejected,"paid timeout defaults rejected");invalid[0].choices[invalid[0].defaultChoice].money=original;
@@ -70,5 +71,28 @@ static class Regression
         RecordTests.Run(catalog);
         NetworkIntegration.Run(catalog);
         Console.WriteLine("PASS "+checks+" checks; 24 complete matches; 6 endings; TCP roundtrip");
+    }
+
+    static void CheckGoals()
+    {
+        var player = new Player { goal = 0, money = 89 };
+        Check(!LifeGame.GoalMet(player) && LifeGoals.Progress(player) == "돈 89/90", "economy progress shows the recorded threshold");
+        player.money = 90;
+        Check(LifeGame.GoalMet(player), "economy passes at 90");
+        player.goal = 1;
+        player.happiness = 70;
+        player.relations = 59;
+        Check(!LifeGame.GoalMet(player) && LifeGoals.Describe(player.goal).Contains("인간관계 60 이상"), "both happiness thresholds are required");
+        player.relations = 60;
+        Check(LifeGame.GoalMet(player), "happiness passes at both thresholds");
+        player.goal = 2;
+        player.money = 40;
+        player.knowledge = 50;
+        player.health = 59;
+        player.happiness = 50;
+        player.relations = 50;
+        Check(!LifeGame.GoalMet(player) && LifeGoals.Progress(player).Contains("건강 59/60"), "balance requires all five thresholds");
+        player.health = 60;
+        Check(LifeGame.GoalMet(player), "balance passes at all thresholds");
     }
 }
