@@ -118,9 +118,10 @@ public static class PlaytestLanSetup {
                 Invoke(hostApp,"StartGame");
                 Require(game.s.running&&game.s.phase=="choice"&&game.s.card=="B01","two-player room did not start");
 
-                void SyncGuest(){
+                void SyncGuest(Func<LifeGame,bool> condition=null){
                     Invoke(hostApp,"BroadcastNetworkState");
-                    WaitFor(()=>guestApp.Game.s.serial==game.s.serial&&guestApp.Game.s.phase==game.s.phase,
+                    WaitFor(()=>guestApp.Game.s.serial==game.s.serial&&guestApp.Game.s.phase==game.s.phase&&
+                        (condition==null||condition(guestApp.Game)),
                         ()=>Pump(guestApp,guest),"guest receives "+game.s.phase+" at "+game.s.serial);
                 }
 
@@ -165,13 +166,20 @@ public static class PlaytestLanSetup {
                         SyncGuest();
                         sharedFestival=true;
                     }
-                    if(game.s.phase=="social"&&game.s.card=="C02"){
+                    if(game.s.phase=="social"&&game.WalkActive){
                         SyncGuest();
-                        Require(game.Vote(0,0),"host can join the neighborhood walk");
-                        Invoke(guestApp,"Send","vote",0,"",-1);
-                        WaitFor(()=>game.s.votes[1]==0,()=>Pump(hostApp,host),"guest joins the neighborhood walk");
+                        Require(game.Vote(0,LifeGame.WalkGuide),"host guides the neighborhood walk");
+                        Invoke(hostApp,"BroadcastNetworkState");
+                        WaitFor(()=>guestApp.Game.s.votes[0]==LifeGame.WalkGuide,()=>Pump(guestApp,guest),"guest sees who chose to guide");
+                        Invoke(guestApp,"Send","vote",LifeGame.WalkGuide,"",-1);
+                        WaitFor(()=>game.s.votes[1]==LifeGame.WalkGuide,()=>Pump(hostApp,host),"guest can change from a matching role");
                         game.Tick(0);
-                        Require(game.s.phase=="social-result"&&game.s.communityParticipants.SequenceEqual(new[]{0,1}),
+                        Require(game.s.phase=="social","both guides leave time to find a recorder");
+                        Invoke(guestApp,"Send","vote",LifeGame.WalkPhoto,"",-1);
+                        WaitFor(()=>game.s.votes[1]==LifeGame.WalkPhoto,()=>Pump(hostApp,host),"guest records the walk");
+                        game.Tick(0);
+                        Require(game.s.phase=="social-result"&&game.s.communityParticipants.SequenceEqual(new[]{0,1})&&
+                            game.s.communityOutcomes[1].role==LifeGame.WalkPhoto,
                             "both players participated in the same walk");
                         SyncGuest();
                         sharedWalk=true;
@@ -191,10 +199,59 @@ public static class PlaytestLanSetup {
                     guestApp.Game.s.players.Select(guestApp.Game.FinalGoalPercentText).SequenceEqual(game.s.players.Select(game.FinalGoalPercentText))&&
                     guestApp.Game.s.players[1].goalFinishStats.SequenceEqual(game.s.players[1].goalFinishStats)&&
                     guestApp.Game.s.players.All(player=>LifeGame.SharedEndingMemory(player)?.festivalEvent==true)&&
-                    guestApp.Game.s.players[0].history.Any(entry=>entry.card=="C02"&&entry.index==0&&entry.tags.Contains("community")&&entry.cause.Contains("게스트"))&&
-                    guestApp.Game.s.players[1].history.Any(entry=>entry.card=="C02"&&entry.index==0&&entry.tags.Contains("community")&&entry.cause.Contains("방장")),
+                    guestApp.Game.s.players[0].history.Any(entry=>entry.card=="C02"&&entry.index==LifeGame.WalkGuide&&entry.tags.Contains("community")&&entry.cause.Contains("게스트"))&&
+                    guestApp.Game.s.players[1].history.Any(entry=>entry.card=="C02"&&entry.index==LifeGame.WalkPhoto&&entry.tags.Contains("community")&&entry.cause.Contains("방장")),
                     "the final snapshot must give both seats their endings and their real shared memory");
-                Debug.Log("IF LIFE TWO-PLAYER ENDING PASSED: localhost, complementary festival, sealed joint retirement, matching rank and festival memory.");
+                Require(game.UsesStoryEpilogue&&game.CanChooseEpilogue(0)&&game.CanChooseEpilogue(1),
+                    "both seats get a story choice after scoring");
+                var results=game.s.players.Select(player=>(int[])player.goalFinishStats.Clone()).ToArray();
+                var stats=game.s.players.Select(player=>(int[])player.stats.Clone()).ToArray();
+                var ranks=game.s.players.Select(game.RaceRank).ToArray();
+                var endingIds=game.s.players.Select(player=>player.finalEndingId).ToArray();
+                bool ResultsUnchanged(Session state)=>state.players.Select((player,seat)=>
+                    player.goalFinishStats.SequenceEqual(results[seat])&&player.stats.SequenceEqual(stats[seat])&&
+                    player.finalEndingId==endingIds[seat]).All(value=>value);
+
+                Invoke(hostApp,"Send","retry",0,"",0);
+                Require(game.s.phase=="ending"&&game.CanChooseEpilogue(0)&&game.CanChooseEpilogue(1),
+                    "the host cannot rush pending story choices");
+                string hostStory=game.PreviewPersonalEndingScene(game.s.players[0],1).Title;
+                string guestStory=guestApp.Game.PreviewPersonalEndingScene(guestApp.Game.s.players[1],2).Title;
+                Invoke(hostApp,"Send","epilogue",1,"",0);
+                SyncGuest(view=>!view.CanChooseEpilogue(0)&&view.CanChooseEpilogue(1));
+                Require(guestApp.Game.EpilogueStatus(0)=="완료"&&guestApp.Game.EpilogueStatus(1)=="선택 중"&&
+                    guestApp.Game.ChosenPersonalEndingScene(guestApp.Game.s.players[0]).Title==hostStory,
+                    "the guest sees the host's exact choice and completion without losing their own turn");
+
+                Invoke(guestApp,"Send","epilogue",2,"",-1);
+                WaitFor(()=>game.CanRetryCurrentMatch,()=>Pump(hostApp,host),"guest completes their story via TCP");
+                SyncGuest(view=>view.CanRetryCurrentMatch);
+                Require(game.EpilogueStatus(1)=="완료"&&game.ChosenPersonalEndingScene(game.s.players[1]).Title==guestStory&&
+                    guestApp.Game.EpilogueStatus(1)=="완료"&&guestApp.Game.ChosenPersonalEndingScene(guestApp.Game.s.players[1]).Title==guestStory&&
+                    ResultsUnchanged(game.s)&&ResultsUnchanged(guestApp.Game.s)&&
+                    game.s.players.Select(game.RaceRank).SequenceEqual(ranks)&&guestApp.Game.s.players.Select(guestApp.Game.RaceRank).SequenceEqual(ranks),
+                    "story choices match on both displays while career endings, statistics and rankings stay immutable");
+
+                Invoke(guestApp,"Send","retry",0,"",-1);
+                const string ping="게스트 재경기 확인";
+                Invoke(guestApp,"Send","chat",0,ping,-1);
+                WaitFor(()=>game.s.conversation.Any(entry=>entry.text==ping),()=>Pump(hostApp,host),"process both guest retry and following chat");
+                Require(game.s.phase=="ending"&&game.CanRetryCurrentMatch,"a guest cannot start a rematch after both choices are complete");
+
+                int finalSerial=game.s.serial;
+                Invoke(hostApp,"Send","retry",0,"",0);
+                var settled=AwaitState(guest,packet=>packet.state.phase=="ending"&&packet.state.epiloguePendingMask==0);
+                var lobby=AwaitState(guest,packet=>packet.state.phase=="lobby");
+                Require(settled.state.serial==finalSerial&&ResultsUnchanged(settled.state)&&
+                    settled.state.players[0].history.Any(entry=>entry.choice==hostStory)&&
+                    settled.state.players[1].history.Any(entry=>entry.choice==guestStory),
+                    "the final settled ending with both story records travels before the new lobby");
+                Require(lobby.player==1&&lobby.state.serial>finalSerial&&
+                    lobby.state.players.Select(player=>player.name).SequenceEqual(new[]{"방장","게스트"})&&
+                    lobby.state.players.All(player=>player.connected&&!player.ready)&&
+                    game.s.phase=="lobby"&&game.s.players.Count==2,
+                    "the host rematch keeps both sockets and clears readiness");
+                Debug.Log("IF LIFE TWO-PLAYER ENDING PASSED: localhost, coordinated walk/festival, sealed retirement, synchronized story choices, immutable ranks and guarded rematch.");
             }finally{
                 Invoke(guestApp,"ReturnHome");
                 Invoke(hostApp,"ReturnHome");

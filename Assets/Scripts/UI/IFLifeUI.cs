@@ -152,8 +152,10 @@ public partial class IFLifeApp {
         if(DiceVisible&&!DevelopmentMenuVisible){GUI.enabled=true;DiceAnimationScreen();TransitionReactions();}
         GUI.enabled=true;
         if(ItemPopupVisible&&!DevelopmentMenuVisible)ItemCardPopup();
-        if(boardVisible&&game.s.running&&!FinaleSettlementVisible&&!BoardMoving&&!blockingTransition&&!MenuOverlayOpen)
-            DrawGrowthMilestone(CareerScreenVisible?new Rect(32,840,530,46):new Rect(32,659,530,46));
+        if(boardVisible&&game.s.running&&!FinaleSettlementVisible&&!BoardMoving&&!blockingTransition&&!MenuOverlayOpen){
+            float milestoneY=CareerScreenVisible?840:game.s.players.Any(player=>player.boardComplete)?BoardArea.yMax-121:659;
+            DrawGrowthMilestone(new Rect(32,milestoneY,530,46));
+        }
         if(DevelopmentMenuVisible)DrawDevelopmentMenu();
         GUI.matrix=Matrix4x4.identity;
     }

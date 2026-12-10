@@ -9,7 +9,7 @@ public partial class IFLifeApp : MonoBehaviour {
     int me,sequence,selectedPlayer,previewAvatar,previewGoal; float sync,lastChat=-5,lastReaction=-5;
     string playerName="혜나",address="127.0.0.1",chatInput="",notice="",recordText="";
     const string ReduceMotionPreference="IFLife.Visual.ReduceMotion";
-    public const int LanProtocolVersion=3;
+    public const int LanProtocolVersion=4;
     bool reduceMotion;
     string[] hostLanAddresses=Array.Empty<string>();
     int hostLanAddressIndex;
@@ -165,8 +165,7 @@ public partial class IFLifeApp : MonoBehaviour {
         BroadcastNetworkState();
     }
     void RetryCurrentMatch(){
-        if(game.s.phase!="ending")return;
-        game.CompletePendingEpilogues();
+        if(!game.CanRetryCurrentMatch)return;
         SaveCompletedRecord();
         if(network)BroadcastNetworkState();
         int next=0;

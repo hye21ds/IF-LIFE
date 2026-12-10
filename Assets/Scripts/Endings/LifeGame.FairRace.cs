@@ -33,6 +33,24 @@ public partial class LifeGame {
     public string FinalGoalProgress(Player player,bool detailed=false)=>GoalProgress(player,FinalGoalStats(player),detailed);
     public bool FinalGoalMet(Player player)=>GoalMet(player,FinalGoalStats(player));
 
+    public string GoalNextStep(Player player){
+        if(HasGoalScore(player))return "목표 달성률 확정";
+        bool basicMet=GoalMet(player);
+        var target=UsesStretchGoalRanking&&basicMet?RequiredStretchStats(player):RequiredStats(player);
+        int missing=-1;
+        int shortfall=0;
+        for(int i=0;i<target.Length;i++){
+            int gap=target[i]-player.stats[i];
+            if(gap<=shortfall)continue;
+            missing=i;
+            shortfall=gap;
+        }
+        if(missing<0)return UsesStretchGoalRanking?"심화 목표 달성":"개인 목표 달성";
+        string stat=missing==4?"관계":StatNames[missing];
+        string hint=stat+" "+shortfall+" 부족";
+        return UsesStretchGoalRanking&&basicMet?"심화 "+StretchGoalPercentText(player)+" · "+hint:hint;
+    }
+
     public bool StretchGoalBreaksTie(Player player){
         if(!UsesStretchGoalRanking||!HasGoalScore(player)||!FinalGoalMet(player))return false;
         decimal stretch=StretchGoalCompletion(player,player.goalFinishStats);

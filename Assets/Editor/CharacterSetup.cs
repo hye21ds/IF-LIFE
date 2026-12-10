@@ -89,7 +89,7 @@ public static class CharacterSetup {
         Require(first?.card=="C01"&&model.SharedEndingCompanions(players[0],first).SequenceEqual(new[]{players[1]}),
             "first shared scene uses only its actual participant");
 
-        SettleCommunity(model,"C02",0,1,0,1);
+        SettleCommunity(model,"C02",LifeGame.WalkGuide,LifeGame.WalkRest,LifeGame.WalkPhoto,LifeGame.WalkRest);
         SettleCommunity(model,"C03",LifeGame.FestivalMarket,LifeGame.FestivalRest,LifeGame.FestivalRest,LifeGame.FestivalRest);
         var latest=LifeGame.SharedEndingMemory(players[0]);
         Require(latest?.card=="C02"&&latest.title=="동네 산책"&&latest.cause.Contains(players[2].name),
@@ -113,7 +113,7 @@ public static class CharacterSetup {
 
         players[1].position=15;
         players[1].furthestBoardStage=2;
-        SettleCommunity(model,"C02",0,0,1,1);
+        SettleCommunity(model,"C02",LifeGame.WalkGuide,LifeGame.WalkPhoto,LifeGame.WalkRest,LifeGame.WalkRest);
         var replay=LifeGame.SharedEndingMemory(players[0]);
         Require(replay.communityOccurrence!=latest.communityOccurrence&&
             model.SharedEndingCompanions(players[0],replay).SequenceEqual(new[]{players[1]})&&
@@ -124,6 +124,7 @@ public static class CharacterSetup {
     static void SettleCommunity(LifeGame model,string card,params int[] votes){
         model.s.phase="social";
         model.s.card=card;
+        model.s.remaining=15;
         model.s.votes=Enumerable.Repeat(-1,model.s.players.Count).ToArray();
         for(int i=0;i<votes.Length;i++)Require(model.Vote(i,votes[i]),"fixture vote");
         model.ResolveSocial(showResult:true);

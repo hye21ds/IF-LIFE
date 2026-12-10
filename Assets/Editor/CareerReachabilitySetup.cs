@@ -9,6 +9,7 @@ public static class CareerReachabilitySetup {
  }
 
  static int ClosingDistance(LifeGame game,Player player,int[] retirementStats,int option,Ending target){
+  if(game.UsesStoryEpilogue)return Distance(retirementStats,target);
   var preview=new Player{goalFinishStats=retirementStats,careerId=player.careerId,route=player.route,vacation=player.vacation,
     reflectionCount=player.reflectionCount,history=player.history,activities=player.activities};
   var delta=game.EpilogueDelta(preview,option);
@@ -40,7 +41,7 @@ public static class CareerReachabilitySetup {
      case "social":
       for(int i=0;i<2;i++){
        int role=seed%3==0?LifeGame.FestivalRest:(seed+i)%2;
-       g.Vote(i,g.FestivalActive?(g.CanVoteFestival(i,role)?role:LifeGame.FestivalRest):1);
+       g.Vote(i,g.FestivalActive?(g.CanVoteFestival(i,role)?role:LifeGame.FestivalRest):g.WalkActive?role:1);
       }
       g.ResolveSocial();break;
      case "reward":g.ResolveReward(-1);break;
@@ -57,7 +58,7 @@ public static class CareerReachabilitySetup {
     }}
     if(g.s.phase!="ending")throw new Exception("Reachability game stuck "+g.s.phase+" "+g.s.card+" money="+g.Current.stats[0]);
     var player=g.s.players[0];
-    if(g.CanChooseEpilogue(0)){
+    if(g.CanChooseEpilogue(0)&&!g.UsesStoryEpilogue){
      int best=Enumerable.Range(0,g.ReflectionScene(player).choices.Length)
        .OrderBy(option=>ClosingDistance(g,player,player.goalFinishStats,option,target)).First();
      g.SubmitEpilogue(0,best);

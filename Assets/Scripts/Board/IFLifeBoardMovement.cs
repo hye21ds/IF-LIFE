@@ -150,7 +150,7 @@ public partial class IFLifeApp {
             s.phase=="career"?"새 단계에서 직업을 고릅니다.":
             s.phase=="roulette"||s.phase=="roulette-result"?"이 판의 공통 전환점을 확인합니다.":
             s.card=="B02"?"새 단계에서 진로를 고릅니다.":
-            s.card=="G131"?"마지막 칸에서 노후 설계를 합니다.":
+            s.card=="G131"?(game.UsesCoordinatedFinale?"전원이 완주하면 문화제와 노후 설계가 열립니다.":"마지막 칸에서 노후 설계를 합니다."):
             s.card=="B12"?"마지막 칸에서 회고 주제를 고릅니다.":
             s.phase=="choice"?"다음 이야기가 열립니다.":
             VisibleMoveDestination>=BoardLayout.Count-1?"모두 준비되면 마지막 공동 활동이 열립니다.":"이동을 마치고 다음 차례를 확인합니다.";

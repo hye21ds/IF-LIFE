@@ -4,16 +4,19 @@ using System.Linq;
 namespace IFLife {
 public partial class LifeGame {
     readonly GeneralCareerEpilogue[] generalEpilogues;
+    const int BalancedGoalIndex=2;
     static readonly int[][] GoalThresholds={
         new[]{50,0,0,0,0},
         new[]{0,0,0,24,24},
-        new[]{14,14,14,14,14}
+        new[]{12,12,12,12,12}
     };
     static readonly int[][] StretchGoalThresholds={
         new[]{60,0,0,0,0},
         new[]{0,0,0,43,43},
-        new[]{17,17,17,17,17}
+        new[]{16,16,16,16,16}
     };
+    static readonly int[] PreviousBalancedGoalThresholds={14,14,14,14,14};
+    static readonly int[] PreviousBalancedStretchThresholds={17,17,17,17,17};
     static readonly int[][] PreviousGoalThresholds={
         new[]{35,0,0,0,0},
         new[]{0,0,0,25,25},
@@ -31,7 +34,8 @@ public partial class LifeGame {
     public static int TagCount(Player player,string tag){return player.history.Count(record=>HasTag(record,tag));}
 
     static bool IsSharedEndingRecord(History record){
-        return record!=null&&(record.festivalEvent?record.festivalRole>=FestivalMarket&&record.festivalRole<FestivalRest:record.index==0)&&
+        return record!=null&&(record.festivalEvent?record.festivalRole>=FestivalMarket&&record.festivalRole<FestivalRest:
+            record.index==0||record.card=="C02"&&record.index==WalkPhoto&&record.communityOccurrence>0&&HasTag(record,"walk-role"))&&
             (record.card=="C01"||record.card=="C02"||record.card=="C03")&&
             HasTag(record,"community");
     }
@@ -53,7 +57,8 @@ public partial class LifeGame {
 
     public string SharedEndingRole(Player player,History memory){
         var appearance=SharedAttendeeRecord(player,memory);
-        return appearance?.festivalEvent==true?FestivalRoleName(appearance.festivalRole):"";
+        if(appearance?.festivalEvent==true)return FestivalRoleName(appearance.festivalRole);
+        return HasTag(appearance,"walk-role")?appearance.choice:"";
     }
 
     static History SharedAttendeeRecord(Player player,History memory){
@@ -142,7 +147,7 @@ public partial class LifeGame {
         return new EndingStory(ending.title,"일의 방향을 스스로 고른 순간은 은퇴 후에도 한 가지 기억으로 남았습니다.",theme,decision);
     }
 
-    public static bool EndingUnlocked(Player p){return p.systemVersion<2||(p.finalReview&&Growth(p)==100);}
+    public static bool EndingUnlocked(Player p)=>p.systemVersion<2||p.finalReview&&(HasGoalScore(p)||Growth(p)==100);
 
     public Ending GetEnding(Player p) {
         if(p.systemVersion<2)return content.endings.FirstOrDefault(e=>e.route==p.route&&e.a==(p.a>=2))??new Ending{title="이전 인생 기록",description="이전 버전의 기록입니다."};
@@ -152,18 +157,25 @@ public partial class LifeGame {
     }
 
     static int GoalIndex(int goal){return Math.Max(0,Math.Min(Goals.Length-1,goal));}
+    static bool UsesPreviousBalancedThresholds(Player player)=>
+        GoalIndex(player.goal)==BalancedGoalIndex&&player.systemVersion<RebalancedGoalsPlayerVersion;
+
+    static int[] StandardGoalThresholds(Player player)=>UsesPreviousBalancedThresholds(player)
+        ?PreviousBalancedGoalThresholds:GoalThresholds[GoalIndex(player.goal)];
+
+    static int[] RequiredStretchStats(Player player)=>UsesPreviousBalancedThresholds(player)
+        ?PreviousBalancedStretchThresholds:StretchGoalThresholds[GoalIndex(player.goal)];
+
     static int[] RequiredStats(Player player){
         int index=GoalIndex(player.goal);
         if(player.systemVersion<2)return LegacyGoalThresholds[index];
-        return player.systemVersion==2?PreviousGoalThresholds[index]:GoalThresholds[index];
+        return player.systemVersion==2?PreviousGoalThresholds[index]:StandardGoalThresholds(player);
     }
 
     static decimal GoalCompletion(Player player,int[] stats)=>CompletionBetween(stats,RequiredStats(player));
 
-    static decimal StretchGoalCompletion(Player player,int[] stats) {
-        int goal=GoalIndex(player.goal);
-        return CompletionBetween(stats,StretchGoalThresholds[goal],GoalThresholds[goal]);
-    }
+    static decimal StretchGoalCompletion(Player player,int[] stats)=>
+        CompletionBetween(stats,RequiredStretchStats(player),StandardGoalThresholds(player));
 
     static decimal CompletionBetween(int[] stats,int[] target,int[] floor=null) {
         int count=0;
@@ -192,7 +204,7 @@ public partial class LifeGame {
     public static string GoalCriteria(int goal)=>GoalCriteria(GoalThresholds[GoalIndex(goal)]);
     public static string GoalCriteria(Player player)=>GoalCriteria(RequiredStats(player));
     public static string StretchGoalCriteria(int goal)=>GoalCriteria(StretchGoalThresholds[GoalIndex(goal)]);
-    public static string StretchGoalCriteria(Player player)=>StretchGoalCriteria(player.goal);
+    public static string StretchGoalCriteria(Player player)=>GoalCriteria(RequiredStretchStats(player));
 
     static string GoalCriteria(int[] required) {
         if(required.All(value=>value==required[0]))return "모든 능력치 "+required[0]+" 이상";

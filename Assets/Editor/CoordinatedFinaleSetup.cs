@@ -67,20 +67,30 @@ public static class CoordinatedFinaleSetup {
         Check(game.SubmitRetirement(0,0)&&game.RetirementReady(0)&&!game.SubmitRetirement(0,1)&&
             first.stats.SequenceEqual(before)&&first.goalFinishStats==null,"submitted plans are sealed until the table is ready");
         Check(game.SubmitRetirement(1,2)&&game.s.phase=="ending"&&!game.s.running&&
-            first.goalFinishStats[0]==40&&second.goalFinishStats.SequenceEqual(new[]{5,20,12,27,28})&&
+            first.goalFinishStats.SequenceEqual(new[]{36,20,17,13,14})&&second.goalFinishStats.SequenceEqual(new[]{8,20,12,22,24})&&
             game.RaceRank(first)==2&&game.RaceRank(second)==1,"rank includes each player's culture festival and retirement effects");
         int[] locked=(int[])second.goalFinishStats.Clone();
-        var oldDefaultStory=(int[])second.stats.Clone();
         var snapshot=JsonUtility.FromJson<Session>(JsonUtility.ToJson(game.s));
         Check(snapshot.coordinatedFinale&&snapshot.players[1].goalFinishStats.SequenceEqual(locked)&&
             snapshot.players[0].history.Any(h=>h.festivalEvent&&h.festivalRole==LifeGame.FestivalMarket),
             "the finale and authoritative scores survive serialization");
-        string projectedTitle=game.PreviewEpilogueTitle(second,0);
-        Check(game.CanChooseEpilogue(1)&&game.SubmitEpilogue(1,0)&&!game.SubmitEpilogue(1,2)&&
-            !second.stats.SequenceEqual(oldDefaultStory)&&LifeGame.Growth(second)==100&&second.goalFinishStats.SequenceEqual(locked)&&
-            game.RaceWinner(second)&&second.history.Count(h=>h.card.StartsWith("GROW_",StringComparison.Ordinal))==1&&
-            game.DescribeEnding(second,game.GetEnding(second)).Title==projectedTitle,
-            "one optional epilogue changes the story stats without changing the score");
+        Check(LifeGame.Growth(first)==100&&LifeGame.Growth(second)<100&&game.CanChooseEpilogue(0)&&game.CanChooseEpilogue(1)&&
+            LifeGame.EndingUnlocked(first)&&LifeGame.EndingUnlocked(second)&&!game.CanRetryCurrentMatch&&!game.RetryMatch(),
+            "every finisher is offered a story and the host must wait for other readers");
+        var choices=Enumerable.Range(0,LifeGame.PersonalEndingSceneCount).Select(i=>game.PreviewPersonalEndingScene(second,i)).ToArray();
+        Check(choices.Select(choice=>choice.Title).Distinct().Count()==3&&choices.Select(choice=>choice.Theme).Distinct().Count()==3,
+            "each preview offers its own scene and caption");
+        var originalEnding=game.GetEnding(second).id;
+        Check(game.SubmitEpilogue(1,0)&&!game.SubmitEpilogue(1,2)&&second.stats.SequenceEqual(locked)&&
+            second.goalFinishStats.SequenceEqual(locked)&&game.RaceWinner(second)&&game.GetEnding(second).id==originalEnding&&
+            second.history.Count(h=>h.card=="EPI_STORY")==1&&game.ChosenPersonalEndingScene(second).Line==choices[0].Line,
+            "the accepted choice matches its preview without modifying career, stats or rank");
+        Check(!game.CanRetryCurrentMatch&&game.SubmitEpilogue(0,-1)&&game.CanRetryCurrentMatch&&
+            game.EpilogueStatus(0)=="건너뜀"&&string.IsNullOrEmpty(game.ChosenPersonalEndingScene(first).Title),
+            "skipping keeps the original ending and unlocks the host's rematch action");
+        snapshot=JsonUtility.FromJson<Session>(JsonUtility.ToJson(game.s));
+        Check(game.ChosenPersonalEndingScene(snapshot.players[1]).Theme==choices[0].Theme&&
+            snapshot.players[1].stats.SequenceEqual(locked),"the selected visual and frozen stats survive serialization");
         Check(game.RetryMatch()&&game.s.phase=="lobby"&&game.s.retirementChoices.Length==0&&!game.EpiloguePending,
             "a rematch drops prior votes and epilogue state");
     }
@@ -102,27 +112,37 @@ public static class CoordinatedFinaleSetup {
         game.Tick(LifeGame.RetirementChoiceSeconds);
         Check(game.s.phase=="ending"&&game.s.players.All(p=>p.goalFinishStats?.Length==5&&LifeGame.EndingUnlocked(p)&&
             p.history.Count(h=>h.card=="G131")==1),"timeouts finalize every seat with their affordable default");
-        Check(game.CanChooseEpilogue(2),"a player can make a final story choice after seeing ranks");
-        game.Tick(LifeGame.EpilogueSeconds*2);
-        Check(game.CanChooseEpilogue(2)&&game.EpilogueTimeLeft(2)==LifeGame.EpilogueSeconds,
-            "reading the ceremony does not consume an unopened choice");
-        Check(game.BeginEpilogue(2),"opening a choice starts its own timer");
-        game.Tick(3);
+        Check(game.CanChooseEpilogue(2)&&game.EpilogueStatus(3)=="연결 끊김"&&
+            game.EpilogueTimeLeft(2)==LifeGame.EpilogueSeconds,"the rank reveal has time and a disconnected seat is settled");
+        game.Tick(LifeGame.EpilogueRevealSeconds+3);
         float remaining=game.EpilogueTimeLeft(2);
-        Check(!game.BeginEpilogue(2)&&remaining==LifeGame.EpilogueSeconds-3&&game.EpilogueTimeLeft(2)==remaining,
-            "reopening a choice does not restart its timer");
+        Check(!game.BeginEpilogue(2)&&Math.Abs(remaining-(LifeGame.EpilogueSeconds-3))<.01f,
+            "all connected players share a clock starting after the rank reveal; reopening cannot extend it");
         var restored=JsonUtility.FromJson<Session>(JsonUtility.ToJson(game.s));
         Check(restored.epilogueTime[2]==remaining,"the seat timer is synchronized");
         game.Tick(remaining);
-        Check(!game.CanChooseEpilogue(2)&&game.s.players[2].history.Count(h=>h.card.StartsWith("GROW_",StringComparison.Ordinal))==1,
-            "only an opened story timer defaults after it expires");
-        game.CompletePendingEpilogues();
-        Check(!game.EpiloguePending,"exiting settles any remaining personal choices");
+        Check(!game.CanChooseEpilogue(2)&&game.EpilogueStatus(2)=="시간 종료"&&
+            game.s.players[2].history.Count(h=>h.card=="EPI_STORY")==1&&game.CanRetryCurrentMatch,
+            "unopened choices expire and leave the original scenes without blocking a rematch");
+    }
+
+    static void CheckLegacyEnding(){
+        var game=ReadyGame(2);
+        game.s.systemVersion=4;
+        game.s.players[1].stats=new[]{10,20,15,20,20};
+        ReachFestival(game);
+        game.ResolveSocial();
+        game.Tick(game.s.remaining);
+        Check(game.s.phase=="ending"&&!game.UsesStoryEpilogue,"a restored v4 session uses the original ending flow");
+        Check(game.CanChooseEpilogue(1)&&game.BeginEpilogue(1)&&game.SubmitEpilogue(1,0)&&
+            LifeGame.Growth(game.s.players[1])==100&&game.s.players[1].history.Any(h=>h.card.StartsWith("GROW_",StringComparison.Ordinal)),
+            "legacy personal endings still distribute the remaining growth when chosen");
     }
 
     public static void Run(){
         CheckSharedScoreAndEpilogue();
         CheckFailureAndTimeout();
+        CheckLegacyEnding();
         Debug.Log("IF LIFE COORDINATED FINALE PASSED: 2/4 seats, late arrival, roles, sealed retirement, stable ranking, epilogue, timeout, snapshot, rematch.");
     }
 }

@@ -17,7 +17,8 @@ public static class GrowthRaceSetup {
   Check(game.UsesGoalRanking&&game.s.players.All(player=>player.systemVersion==LifeGame.CurrentPlayerVersion),
     "new board uses current goal ranking and thresholds");
   Check(LifeGame.GoalCriteria(0)=="돈 50 이상"&&LifeGame.GoalCriteria(1)=="행복 24 이상 · 인간관계 24 이상"&&
-    LifeGame.GoalCriteria(2)=="모든 능력치 14 이상","new thresholds match the lobby labels");
+    LifeGame.GoalCriteria(2)=="모든 능력치 12 이상"&&LifeGame.StretchGoalCriteria(2)=="모든 능력치 16 이상",
+    "new thresholds match the lobby labels");
 
   var cash=game.s.players[0];
   var happiness=game.s.players[1];
@@ -26,12 +27,16 @@ public static class GrowthRaceSetup {
   Check(LifeGame.GoalPercentText(cash,new[]{70,0,0,0,0})=="100%","cash progress is capped at its target");
   Check(LifeGame.GoalPercentText(happiness,new[]{0,0,0,12,40})=="75%",
     "surplus relationships do not erase a happiness deficit");
-  Check(LifeGame.GoalPercentText(balance,new[]{70,14,0,0,0})=="40%",
+  Check(LifeGame.GoalPercentText(balance,new[]{70,12,0,0,0})=="40%",
     "balance weights all five capped stats equally");
+  balance.stats=new[]{16,16,16,16,11};
+  Check(game.GoalNextStep(balance)=="관계 1 부족","the balanced goal hint uses the current basic threshold");
+  balance.stats[4]=15;
+  Check(game.GoalNextStep(balance)=="심화 95% · 관계 1 부족","the balanced goal hint uses the matching stretch threshold");
 
   cash.goalFinishStats=new[]{25,0,0,0,0};
   happiness.goalFinishStats=new[]{0,0,0,12,12};
-  balance.goalFinishStats=new[]{7,7,7,7,7};
+  balance.goalFinishStats=new[]{6,6,6,6,6};
   var last=game.s.players[3];
   Check(game.s.players.All(player=>game.RaceRank(player)==0),"no provisional leaderboard after partial completion");
   last.goalFinishStats=new int[5];
@@ -50,7 +55,7 @@ public static class GrowthRaceSetup {
   players[2].goal=2;
   players[0].goalFinishStats=new[]{56,10,10,14,10};
   players[1].goalFinishStats=new[]{6,7,7,38,38};
-  players[2].goalFinishStats=new[]{16,16,16,16,15};
+  players[2].goalFinishStats=new[]{15,15,14,14,14};
   players[3].goalFinishStats=new[]{49,15,12,12,12};
   game.s.phase="ending";
   Check(game.UsesStretchGoalRanking&&LifeGame.GoalCriteria(players[0])=="돈 50 이상"&&
@@ -70,13 +75,25 @@ public static class GrowthRaceSetup {
   restored.s=JsonUtility.FromJson<Session>(JsonUtility.ToJson(game.s));
   Check(restored.UsesStretchGoalRanking&&restored.s.players.Select(restored.RaceRank).SequenceEqual(new[]{2,1,2,4}),
     "the new rules and stretch ranks survive a session round trip");
+  restored.s.systemVersion=4;
+  foreach(var archivedPlayer in restored.s.players)archivedPlayer.systemVersion=3;
+  var archivedBalance=restored.s.players[2];
+  archivedBalance.goalFinishStats=new[]{16,16,16,16,15};
+  restored.s=JsonUtility.FromJson<Session>(JsonUtility.ToJson(restored.s));
+  archivedBalance=restored.s.players[2];
+  Check(LifeGame.GoalCriteria(archivedBalance)=="모든 능력치 14 이상"&&
+    LifeGame.StretchGoalCriteria(archivedBalance)=="모든 능력치 17 이상"&&
+    LifeGame.GoalPercentText(archivedBalance,new[]{12,12,12,12,12})=="85.71%"&&
+    restored.FinalStretchGoalPercentText(archivedBalance)=="60%"&&
+    restored.s.players.Select(restored.RaceRank).SequenceEqual(new[]{2,1,2,4}),
+    "older balanced scores and their displayed criteria keep the original stretch ranks");
   restored.s.systemVersion=3;
   restored.s=JsonUtility.FromJson<Session>(JsonUtility.ToJson(restored.s));
   Check(!restored.UsesStretchGoalRanking&&restored.s.players.Select(restored.RaceRank).SequenceEqual(new[]{1,1,1,4}),
     "the same archived v0.3.0 scores retain all original shared ranks");
   players[0].goalFinishStats=new[]{25,25,25,15,10};
   players[1].goalFinishStats=new[]{20,20,10,50,0};
-  players[2].goalFinishStats=new[]{7,7,7,7,7};
+  players[2].goalFinishStats=new[]{6,6,6,6,6};
   players[3].goalFinishStats=new[]{20,20,20,20,20};
   Check(game.FinalStretchGoalPercentText(players[1])=="50%"&&
     players.Select(game.RaceRank).SequenceEqual(new[]{1,1,1,4})&&players.All(p=>!game.StretchGoalBreaksTie(p)),
@@ -125,7 +142,7 @@ public static class GrowthRaceSetup {
     "late community activity changes live stats but leaves the retirement score fixed");
 
   late.position=30;
-  late.stats=new[]{45,15,10,14,12};
+  late.stats=new[]{47,15,10,14,12};
   game.Roll(1);
   Check(game.s.card=="G131"&&game.Choose(0)&&game.ConfirmChoiceResult()&&game.s.phase=="growth"&&
     game.Current==late,"late player gets the usual final growth after the retirement score is locked");

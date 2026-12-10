@@ -15,7 +15,10 @@ public static class PositionProgressSetup {
    case "career":Check(g.SelectCareer(job%4),"career choice");break;
    case "navigation-route":g.SelectNavigationRoute(job/4);break;
    case "result":g.DismissItemCard();if(g.pendingItem>=0)g.ResolveReward(-1);g.Next();break;
-   case "social":for(int i=0;i<g.s.players.Count;i++)g.Vote(i,g.FestivalActive?LifeGame.FestivalRest:1);g.ResolveSocial();break;
+   case "social":
+    int rest=g.FestivalActive?LifeGame.FestivalRest:g.WalkActive?LifeGame.WalkRest:1;
+    for(int i=0;i<g.s.players.Count;i++)g.Vote(i,rest);
+    g.ResolveSocial();break;
    case "retirement-arrival":g.Tick(0);break;
    case "retirement":g.Tick(g.s.remaining);break;
    case "roulette":g.SpinTurning();break;
@@ -163,7 +166,7 @@ public static class PositionProgressSetup {
     Check(game.Choose(index)&&player.stats.SequenceEqual(projected),card.id+" preview equals the applied late-game choice");
    }
   }
-  int[][] profiles={new[]{44,16,13,14,13},new[]{18,15,12,25,30},new[]{20,15,14,30,21}};
+  int[][] profiles={new[]{47,14,13,14,12},new[]{18,15,12,25,30},new[]{20,17,14,28,21}};
   int[] routes={0,2,1};
   for(int goal=0;goal<profiles.Length;goal++){
    var game=New();
@@ -191,10 +194,10 @@ public static class PositionProgressSetup {
    var g=New(players);int guard=0;while(g.s.phase!="ending"&&guard++<2000){Step(g,job,face,6);Check(g.s.players.All(p=>p.stats.All(v=>v>=0)&&LifeGame.Growth(p)<=100),"stat bounds");}
    Check(g.s.phase=="ending"&&g.s.positionSocialMask==7,"completion and all three shared activities");
    foreach(var p in g.s.players){
-    Check(p.boardComplete&&p.personalTurningDone&&p.finalReview&&LifeGame.Growth(p)==100,"retirement, roulette, ending");
+    Check(p.boardComplete&&p.personalTurningDone&&p.finalReview&&LifeGame.EndingUnlocked(p),"retirement, roulette, ending");
     Check(p.careerId=="JOB"+(job+1).ToString("00")&&g.GetEnding(p).careerId==p.careerId,"career saved");
     Check(p.history.Count(h=>h.card=="B01")==1&&p.history.Count(h=>h.card=="B02")==1,"required branching once");
-    Check(g.HasReachedBoardEnd(p)&&p.history.Count(h=>h.card=="G131")==1&&p.goalFinishStats?.Length==5,
+    Check(g.HasReachedBoardEnd(p)&&p.history.Count(h=>h.card=="G131")==1&&p.goalFinishStats?.Length==5&&p.stats.SequenceEqual(p.goalFinishStats),
      "every player makes the last tile choice and locks the goal score");
     Check(p.history.All(h=>h.card!="B12"),"the ending does not require electing a memory theme");
     Check(p.history.Count(h=>h.card=="G04"||h.card=="G05"||h.card=="G06")==1,"vacation consequence survives skipped regions");

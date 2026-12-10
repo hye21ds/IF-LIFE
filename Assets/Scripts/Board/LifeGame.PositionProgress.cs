@@ -152,7 +152,8 @@ public partial class LifeGame {
                 s.card="C0"+(community+1);
                 s.votes=Enumerable.Repeat(-1,s.players.Count).ToArray();
                 s.festivalRevising=false;
-                s.remaining=FestivalActive?FinaleInputWindow(FestivalChoiceSeconds):15;
+                s.remaining=FestivalActive?FinaleInputWindow(FestivalChoiceSeconds):
+                    WalkActive?FinaleInputWindow(WalkChoiceSeconds):15;
                 s.serial++;
                 return;
             }

@@ -3,7 +3,7 @@ using System.Linq;
 namespace IFLife {
 public partial class LifeGame {
     public bool RetryMatch(){
-        if(s.phase!="ending")return false;
+        if(!CanRetryCurrentMatch)return false;
         var previous=s.players.Where(p=>p.connected).ToArray();
         s=new Session{serial=s.serial+1};
         foreach(var p in previous)Add(p.name,p.avatar,p.goal);

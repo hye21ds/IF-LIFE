@@ -48,7 +48,7 @@ public partial class LifeGame {
     public string ProjectChoiceHint(Card card, int index) {
         if (card?.id != ProjectRouteCard || index < 0 || index > 1) return "";
         var followup = content.Get(index == 0 ? StableProjectCard : NewProjectCard);
-        return "후속 기본 효과 · " + string.Join("\n또는 ", followup.choices.Select(choice => Effect(choice)));
+        return "다음 · " + string.Join("\n또는 · ", followup.choices.Select(choice => choice.text));
     }
 }
 }

@@ -11,6 +11,7 @@ public static class PlaytestReviewSetup
     {
         CoordinatedFinaleSetup.Run();
         FestivalCoordinationSetup.Run();
+        NeighborhoodWalkSetup.Tests();
         ProjectRouteSetup.Tests();
         DicePresentationSetup.Tests();
         PositionProgressSetup.Tests();

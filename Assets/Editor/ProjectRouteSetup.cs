@@ -46,16 +46,69 @@ public static class ProjectRouteSetup {
         var forecast = game.PreviewChoiceStats(actor, card.choices[option]);
         var followup = game.content.Get(option == 0 ? "PX02" : "PX03");
         var hint = game.ProjectChoiceHint(card, option);
-        Check(followup.choices.All(choice => hint.Contains(LifeGame.Effect(choice))) &&
+        Check(hint == "다음 · " + followup.choices[0].text + "\n또는 · " + followup.choices[1].text &&
             !forecast.SequenceEqual(before) && forecast.Sum() == 100,
-            "the choice shows both real follow-up effects and actual trade-offs at the cap");
+            "the choice names both actual follow-up decisions and its immediate trade-off at the cap");
         Check(game.Choose(option) && actor.stats.SequenceEqual(forecast),
             "the route's displayed actual stat changes match the model");
         Check(game.ConfirmChoiceResult() && actor.pendingPositionStories.Count == 0,
             "taking the project does not also queue the replaced normal event");
     }
 
+    static void CheckTradeoffs() {
+        var game = NewGame();
+        var card = game.content.Get(LifeGame.ProjectRouteCard);
+        var stable = game.content.Get("PX02");
+        var newProject = game.content.Get("PX03");
+        foreach (var startingStats in new[] {new[]{20,20,20,20,20}, new[]{30,16,11,11,12}}) {
+            var steadyIncome = new Player {stats = (int[])startingStats.Clone()};
+            var futureIncome = new Player {stats = (int[])startingStats.Clone()};
+            var relationships = new Player {stats = (int[])startingStats.Clone()};
+            steadyIncome.stats = game.PreviewChoiceStats(steadyIncome, card.choices[0]);
+            futureIncome.stats = game.PreviewChoiceStats(futureIncome, card.choices[1]);
+            relationships.stats = (int[])futureIncome.stats.Clone();
+            Check(steadyIncome.stats[0] > startingStats[0] && futureIncome.stats[0] < startingStats[0],
+                "the stable route pays now while the new route has an entry cost");
+            steadyIncome.stats = game.PreviewChoiceStats(steadyIncome, stable.choices[0]);
+            futureIncome.stats = game.PreviewChoiceStats(futureIncome, newProject.choices[0]);
+            relationships.stats = game.PreviewChoiceStats(relationships, newProject.choices[1]);
+            Check(futureIncome.stats[0] >= steadyIncome.stats[0] && futureIncome.stats[1] < steadyIncome.stats[1] &&
+                relationships.stats[4] > futureIncome.stats[4] && relationships.stats[0] < futureIncome.stats[0],
+                "deferred earnings can match steady income and the relationship choice spends time elsewhere");
+        }
+    }
+
+    static void CheckClosingPlans() {
+        var game = NewGame();
+        var card = game.content.Get("G131");
+        game.s.phase = "retirement";
+        game.s.card = card.id;
+        game.s.remaining = LifeGame.RetirementChoiceSeconds;
+        game.s.retirementChoices = new[] {-1,-1};
+        game.s.retirementReadyMask = 0;
+
+        var happinessShort = game.s.players[0];
+        happinessShort.goal = 1;
+        happinessShort.stats = new[] {22,22,10,22,24};
+        var relationshipsShort = game.s.players[1];
+        relationshipsShort.goal = 1;
+        relationshipsShort.stats = new[] {22,22,10,24,22};
+        var exerciseForecast = game.PreviewChoiceStats(happinessShort, card.choices[1]);
+        var gatheringForecast = game.PreviewChoiceStats(relationshipsShort, card.choices[2]);
+        Check(LifeGame.GoalMet(happinessShort, exerciseForecast) &&
+            !LifeGame.GoalMet(happinessShort, game.PreviewChoiceStats(happinessShort, card.choices[2])) &&
+            LifeGame.GoalMet(relationshipsShort, gatheringForecast) &&
+            !LifeGame.GoalMet(relationshipsShort, game.PreviewChoiceStats(relationshipsShort, card.choices[1])),
+            "at the stat cap the best retirement choice depends on which part of the same goal needs help");
+        Check(game.SubmitRetirement(0,1) && game.SubmitRetirement(1,2) &&
+            happinessShort.goalFinishStats.SequenceEqual(exerciseForecast) &&
+            relationshipsShort.goalFinishStats.SequenceEqual(gatheringForecast),
+            "retirement previews match both privately chosen scoring snapshots");
+    }
+
     public static void Tests() {
+        CheckTradeoffs();
+        CheckClosingPlans();
         for (int option = 0; option <= 1; option++) {
             var game = NewGame();
             PickRoute(game, option);
@@ -110,6 +163,6 @@ public static class ProjectRouteSetup {
         legacy.s.coordinatedFinale = false;
         RollFrom(legacy, 16, 1);
         Check(legacy.s.card == "G117", "archived board rules keep their ordinary event");
-        Debug.Log("IF LIFE PROJECT ROUTE CHECKS PASSED: both paths, exact effects and distance, ordinary and retirement follow-ups, snapshot, warning priority, no duplicate choices.");
+        Debug.Log("IF LIFE PROJECT ROUTE CHECKS PASSED: both paths, exact effects and distance, ordinary and retirement follow-ups, snapshot, warning priority, no duplicate choices, and retirement trade-offs at the stat cap.");
     }
 }

@@ -61,6 +61,10 @@ public partial class IFLifeApp {
 
         var retired=Enumerable.Range(0,players.Count).Where(i=>players[i].boardComplete).ToArray();
         if(retired.Length==0)return;
+        if(!boardOnly&&game.UsesCoordinatedFinale){
+            DrawFinishProgress(area,retired.Length);
+            return;
+        }
         var finish=new Rect(area.x+14,area.yMax-49,162+retired.Length*47,41);
         Frame(finish,false,true);
         OneLine(new Rect(finish.x+9,finish.y+5,146,31),"완주 준비 · "+retired.Length+"/"+players.Count+"명",17,cream,true);
@@ -71,6 +75,26 @@ public partial class IFLifeApp {
             DrawCharacterPortrait(portrait,p.avatar,5);
             if(p.reactionUntil>0)CharacterImage(new Rect(portrait.x+24,portrait.y-5,22,22),CharacterArtwork.Reaction(p.reaction));
             if(GUI.Button(portrait,new GUIContent("",p.name+" · 완주 준비"),GUIStyle.none))inspectedPlayer=player;
+        }
+    }
+
+    void DrawFinishProgress(Rect area,int finished){
+        var state=game.s;
+        var players=state.players;
+        var dock=new Rect(area.x+14,area.yMax-71,844,64);
+        Frame(dock);
+        OneLine(new Rect(dock.x+11,dock.y+2,223,25),"문화제 준비 · "+finished+" / "+players.Count+"명 완주",17,gold,true);
+        float width=(dock.width-16)/players.Count;
+        for(int seat=0;seat<players.Count;seat++){
+            var player=players[seat];
+            float x=dock.x+8+seat*width;
+            var row=new Rect(x,dock.y+27,width-5,33);
+            string status=!player.connected?"연결 종료":player.boardComplete?"완주":
+                game.HasReachedBoardEnd(player)?"마지막 이야기":player.position+" / "+(BoardLayout.Count-1)+"칸";
+            if(Button(row,"",state.turn==seat&&!player.boardComplete))inspectedPlayer=seat;
+            DrawCharacterPortrait(new Rect(x+5,row.y+3,27,27),player.avatar,CharacterStageFor(player));
+            OneLine(new Rect(x+37,row.y+2,row.width-42,29),player.name+" · "+status,17,cream,player.boardComplete);
+            if(player.reactionUntil>0)CharacterImage(new Rect(x+19,row.y-7,20,20),CharacterArtwork.Reaction(player.reaction));
         }
     }
 

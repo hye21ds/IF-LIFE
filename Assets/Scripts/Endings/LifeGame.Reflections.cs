@@ -7,6 +7,10 @@ namespace IFLife {
 [Serializable] public class ReflectionCatalog {public ReflectionTemplate[] scenes;}
 public partial class LifeGame {
     public const float EpilogueSeconds=25f;
+    public const float EpilogueRevealSeconds=3.2f;
+    internal const string PersonalEndingCard="EPI_STORY";
+    const int EpilogueSkipped=-1,EpilogueExpired=-2,EpilogueDisconnected=-3;
+    public const int PersonalEndingSceneCount=3;
     const int DefaultEpilogueOption=1;
     ReflectionCatalog reflectionCatalog;
     public int ReflectionEpisode(Player p){return Math.Min(2,Math.Max(0,p.reflectionCount));}
@@ -39,6 +43,8 @@ public partial class LifeGame {
     }
 
     public bool EpiloguePending=>s.phase=="ending"&&s.epiloguePendingMask!=0;
+    public bool CanRetryCurrentMatch=>s.phase=="ending"&&!EpiloguePending;
+    public bool UsesStoryEpilogue=>UsesCoordinatedFinale&&s.systemVersion>=CityLifeSessionVersion;
 
     public bool CanChooseEpilogue(int seat){
         return EpiloguePending&&seat>=0&&seat<s.players.Count&&
@@ -47,12 +53,13 @@ public partial class LifeGame {
 
     public float EpilogueTimeLeft(int seat){
         if(!CanChooseEpilogue(seat))return 0;
+        float maximum=EpilogueSeconds*(UsesStoryEpilogue&&s.sequentialFinale?s.players.Count:1);
         return s.epilogueTime?.Length==s.players.Count&&s.epilogueTime[seat]>=0
-            ?s.epilogueTime[seat]:EpilogueSeconds;
+            ?Math.Min(maximum,s.epilogueTime[seat]):maximum;
     }
 
     public bool BeginEpilogue(int seat){
-        if(!CanChooseEpilogue(seat))return false;
+        if(UsesStoryEpilogue||!CanChooseEpilogue(seat))return false;
         if(s.epilogueTime?.Length!=s.players.Count)
             s.epilogueTime=Enumerable.Repeat(-1f,s.players.Count).ToArray();
         if(s.epilogueTime[seat]>=0)return false;
@@ -61,11 +68,13 @@ public partial class LifeGame {
     }
 
     public int[] EpilogueDelta(Player player,int option){
+        if(UsesStoryEpilogue)return new int[StatNames.Length];
         int remaining=HasGoalScore(player)?Math.Max(0,100-player.goalFinishStats.Sum()):0;
         return ReflectionAllocation(player,option,remaining);
     }
 
     public string PreviewEpilogueTitle(Player player,int option){
+        if(UsesStoryEpilogue)return PreviewPersonalEndingScene(player,option).Title;
         if(!HasGoalScore(player))return GetEnding(player).title;
         var preview=new Player{
             name=player.name,systemVersion=player.systemVersion,careerId=player.careerId,route=player.route,
@@ -75,6 +84,43 @@ public partial class LifeGame {
         return DescribeEnding(preview,ResolveCareerEnding(preview)).Title;
     }
 
+    public EndingStory PreviewPersonalEndingScene(Player player,int option){
+        if(option==0){
+            var work=player.history?.LastOrDefault(h=>h?.card?.StartsWith("J_",StringComparison.Ordinal)==true&&
+                !string.IsNullOrWhiteSpace(h.title));
+            return new EndingStory("후배에게 경험을 전한다","일하며 배운 것들을 정리해 다음 사람에게 건넸습니다.","career",work);
+        }
+        if(option==1){
+            var shared=SharedEndingMemory(player);
+            return shared!=null
+                ?new EndingStory("함께한 시간을 간직한다",shared.title+"에서 함께한 시간을 오래 간직했습니다.","relationships",shared)
+                :new EndingStory("가까운 사람에게 안부를 전한다","여유가 생긴 저녁, 미뤄 두었던 안부를 전했습니다.","relationships",null);
+        }
+        if(option==2){
+            var retirement=player.history?.LastOrDefault(h=>h?.card==LastBoardStory);
+            return new EndingStory("내 속도로 저녁을 보낸다","하루 일을 일찍 마치고, 저녁에는 천천히 도시를 걸었습니다.","restart",retirement);
+        }
+        return default;
+    }
+
+    static History PersonalEndingRecord(Player player)=>player.history?.LastOrDefault(h=>h?.card==PersonalEndingCard);
+
+    public EndingStory ChosenPersonalEndingScene(Player player){
+        var record=PersonalEndingRecord(player);
+        if(record==null||record.index<0||record.index>=PersonalEndingSceneCount)return default;
+        var story=PreviewPersonalEndingScene(player,record.index);
+        return new EndingStory(record.choice,record.effect,story.Theme,story.Evidence);
+    }
+
+    public string EpilogueStatus(int seat){
+        if(CanChooseEpilogue(seat))return "선택 중";
+        var player=s.players[seat];
+        var record=PersonalEndingRecord(player);
+        if(record?.index==EpilogueExpired)return "시간 종료";
+        if(record?.index==EpilogueDisconnected||!player.connected)return "연결 끊김";
+        return record?.index==EpilogueSkipped?"건너뜀":"완료";
+    }
+
     void OpenCoordinatedEnding(){
         s.phase="ending";
         s.card="";
@@ -82,11 +128,12 @@ public partial class LifeGame {
         s.running=false;
         s.turn=0;
         s.epiloguePendingMask=0;
-        s.epilogueTime=Enumerable.Repeat(-1f,s.players.Count).ToArray();
+        float time=UsesStoryEpilogue?EpilogueRevealSeconds+FinaleInputWindow(EpilogueSeconds):-1f;
+        s.epilogueTime=Enumerable.Repeat(time,s.players.Count).ToArray();
         for(int i=0;i<s.players.Count;i++){
             var player=s.players[i];
-            if(Growth(player)<100&&HasGoalScore(player)){
-                Apply(player,EpilogueDelta(player,DefaultEpilogueOption));
+            if(HasGoalScore(player)&&(UsesStoryEpilogue||Growth(player)<100)){
+                if(!UsesStoryEpilogue)Apply(player,EpilogueDelta(player,DefaultEpilogueOption));
                 s.epiloguePendingMask|=1<<i;
             }
             player.finalEndingId=ResolveCareerEnding(player).id;
@@ -97,15 +144,18 @@ public partial class LifeGame {
     }
 
     public bool SubmitEpilogue(int seat,int option){
-        if(!CanChooseEpilogue(seat)||option< -1||option>=ReflectionScene(s.players[seat]).choices.Length)return false;
-        FinishEpilogue(seat,option<0?DefaultEpilogueOption:option);
+        if(!CanChooseEpilogue(seat)||option<EpilogueSkipped)return false;
+        int count=UsesStoryEpilogue?PersonalEndingSceneCount:ReflectionScene(s.players[seat]).choices.Length;
+        if(option>=count)return false;
+        FinishEpilogue(seat,!UsesStoryEpilogue&&option<0?DefaultEpilogueOption:option);
         return true;
     }
 
     public void CompletePendingEpilogues(){
         if(!EpiloguePending)return;
         for(int i=0;i<s.players.Count;i++)
-            if((s.epiloguePendingMask&(1<<i))!=0)FinishEpilogue(i,DefaultEpilogueOption);
+            if((s.epiloguePendingMask&(1<<i))!=0)
+                FinishEpilogue(i,UsesStoryEpilogue?EpilogueSkipped:DefaultEpilogueOption);
     }
 
     void TickEpilogue(float delta){
@@ -113,17 +163,29 @@ public partial class LifeGame {
         for(int i=0;i<s.players.Count;i++){
             if((s.epiloguePendingMask&(1<<i))==0)continue;
             if(!s.players[i].connected){
-                FinishEpilogue(i,DefaultEpilogueOption);
+                FinishEpilogue(i,UsesStoryEpilogue?EpilogueDisconnected:DefaultEpilogueOption);
                 continue;
             }
             if(s.epilogueTime?.Length!=s.players.Count||s.epilogueTime[i]<0)continue;
             s.epilogueTime[i]=Math.Max(0,s.epilogueTime[i]-Math.Max(0,delta));
-            if(s.epilogueTime[i]==0)FinishEpilogue(i,DefaultEpilogueOption);
+            if(s.epilogueTime[i]==0)FinishEpilogue(i,UsesStoryEpilogue?EpilogueExpired:DefaultEpilogueOption);
         }
     }
 
     void FinishEpilogue(int seat,int option){
         var player=s.players[seat];
+        if(UsesStoryEpilogue){
+            var story=PreviewPersonalEndingScene(player,option);
+            string choice=option==EpilogueExpired?"시간이 지나 기존 결말을 봤다":
+                option==EpilogueDisconnected?"연결이 끊겨 기존 결말을 남겼다":
+                option==EpilogueSkipped?"기존 결말을 그대로 봤다":story.Title;
+            player.history.Add(new History{
+                card=PersonalEndingCard,title="마지막 한 장면",choice=choice,index=option,
+                effect=story.Line,tags=new[]{"epilogue"}
+            });
+            ClearEpiloguePending(seat);
+            return;
+        }
         var scene=ReflectionScene(player);
         string memory=ReflectionMemory(player);
         int[] delta=EpilogueDelta(player,option);
@@ -136,6 +198,10 @@ public partial class LifeGame {
         });
         player.recent=scene.choices[option].text;
         player.finalEndingId=ResolveCareerEnding(player).id;
+        ClearEpiloguePending(seat);
+    }
+
+    void ClearEpiloguePending(int seat){
         s.epiloguePendingMask&=~(1<<seat);
         if(s.epilogueTime?.Length==s.players.Count)s.epilogueTime[seat]=-1;
     }

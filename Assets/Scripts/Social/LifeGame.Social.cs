@@ -14,7 +14,7 @@ public partial class LifeGame {
     public const string FestivalTitle="동네 문화제 준비";
     public const int FestivalMarket=0,FestivalStage=1,FestivalRest=2;
     public const float FestivalChoiceSeconds=18f;
-    public const float FestivalRevisionSeconds=8f;
+    public const float FestivalRevisionSeconds=12f;
     static readonly int[][] FestivalEffects={new[]{3,0,-3,0,0},new[]{1,0,-3,1,1},new[]{0,0,3,0,0}};
     static readonly int[] FestivalStageKnowledge={1,-3,0,1,1};
     static readonly int[] FestivalStageCash={-3,0,0,2,1};
@@ -63,6 +63,11 @@ public partial class LifeGame {
             s.votes[player]=value;
             return true;
         }
+        if(WalkActive){
+            if(!CanVoteWalk(player,value))return false;
+            s.votes[player]=value;
+            return true;
+        }
         if(s.phase!="social"||player<0||player>=s.players.Count||value<0||value>1||!s.players[player].connected)return false;
         if(value==0&&!Affordable(s.players[player],content.Get(s.card).choices[0]))return false;
         s.votes[player]=value;
@@ -72,6 +77,7 @@ public partial class LifeGame {
     void TickSocial() {
         if(s.phase=="social") {
             bool ready=s.players.Select((player,index)=>!player.connected||s.votes[index]>=0).All(value=>value);
+            if(WalkActive&&ready&&s.remaining>0&&CanStillPairWalk())return;
             if(FestivalActive&&ready&&CanReviseFestival()){
                 if(!s.festivalRevising){
                     s.festivalRevising=true;
@@ -103,6 +109,11 @@ public partial class LifeGame {
         if(s.phase!="social")return;
         if(FestivalActive){
             ResolveFestival();
+            FinishSocial(showResult);
+            return;
+        }
+        if(WalkActive){
+            ResolveWalk();
             FinishSocial(showResult);
             return;
         }

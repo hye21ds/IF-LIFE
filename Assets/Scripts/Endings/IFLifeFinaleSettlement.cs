@@ -181,7 +181,9 @@ public partial class IFLifeApp {
         float x=sheet.x+24,w=sheet.width-48;
         bool ready=seat<0||game.RetirementReady(seat);
         OneLine(new Rect(x,109,w,50),ready?"노후 설계 선택 완료":s.players[seat].name+" 님의 노후 설계",30,ink,true);
-        OneLine(new Rect(x,165,w,29),"선택을 모아 각자의 목표 달성률을 확정해요.",20,muted);
+        string subtitle=ready?"선택을 모아 각자의 최종 목표 달성률을 확정해요."
+            :GoalName(s.players[seat])+" · 현재 "+LifeGame.GoalPercentText(s.players[seat]);
+        OneLine(new Rect(x,165,w,29),subtitle,20,muted,true);
         Rule(x,213,w);
         if(!ready){
             var person=s.players[seat];
@@ -193,9 +195,10 @@ public partial class IFLifeApp {
                 Fill(new Rect(x,y,w,110),new Color(.92f,.87f,.76f));
                 var line=new Rect(x+15,y+11,w-30,36);
                 OneLine(line,option.text,22,ink,true);
-                OneLine(new Rect(x+15,y+48,w-42,25),game.PreviewChoiceEffect(person,option),17,muted);
+                string effect=game.PreviewChoiceEffect(person,option);
+                OneLine(new Rect(x+15,y+48,w-42,25),canChoose?effect:"비용 부족 · "+effect,18,canChoose?ink:muted);
                 if(canChoose)OneLine(new Rect(x+15,y+75,w-171,24),
-                    GoalChangeLabel(person,game.PreviewChoiceStats(person,option)),17,ink,true);
+                    GoalChangeLabel(person,game.PreviewChoiceStats(person,option),includeGoalName:false),17,muted);
                 if(Button(new Rect(x+w-140,y+63,125,36),"선택",true,canChoose))
                     Send("retire",i,player:seat);
             }

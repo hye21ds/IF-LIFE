@@ -128,6 +128,11 @@ public partial class IFLifeApp {
         if(s.phase=="social"){EventSocial(x,w);return;}
         if(s.phase=="social-result"){EventSocialResult(x,w);return;}
         if(s.phase=="reward"){EventReward(x,w);return;}
+        if(s.phase=="retirement-arrival"){
+            OneLine(new Rect(x,244,w,58),"마지막 칸 도착",32,ink,true,TextAnchor.MiddleCenter);
+            Txt(new Rect(x+14,326,w-28,94),"남은 이야기를 모두 마쳤습니다.\n전원이 완주하면 문화제를 준비합니다.",22,ink,false,TextAnchor.MiddleCenter);
+            return;
+        }
         if(s.phase=="roll"||s.phase=="rolling"){
             bool firstMove=s.positionProgress&&game.Current.positionRolls==0;
             if(firstMove)OpeningSteps(x,212,w,1);
@@ -198,7 +203,7 @@ public partial class IFLifeApp {
             if(affordable&&(showGoalImpact||atGrowthCap)){
                 var projected=game.PreviewChoiceStats(player,choice,s.discount);
                 if(showGoalImpact)
-                    goal=game.UsesGoalRanking?GoalChangeLabel(player,projected,includeGoalName:!firstChoice):LifeGame.GoalChoiceProgress(player,projected);
+                    goal=game.UsesGoalRanking?GoalChangeLabel(player,projected,includeGoalName:!firstChoice&&!routeChoice):LifeGame.GoalChoiceProgress(player,projected);
                 if(atGrowthCap&&choice.item<0&&string.IsNullOrEmpty(choice.route)&&
                     choice.delta.Any(change=>change>0)&&projected.SequenceEqual(player.stats))
                     effect="성장도 100 · 능력치 유지";
@@ -236,28 +241,35 @@ public partial class IFLifeApp {
         bool hasGoal=!string.IsNullOrEmpty(goal);
         bool hasHint=!string.IsNullOrEmpty(hint);
         bool largeHint=hasHint&&r.height>=112;
-        bool multilineHint=hasHint&&hint.Contains("\n");
+        int hintBreak=hasHint?hint.IndexOf('\n'):-1;
+        bool projectPreview=hintBreak>=0;
         float titleHeight=largeHint?30:hasGoal||hasHint?25:29;
         float detailHeight=largeHint?25:hasGoal||hasHint?21:25;
-        float hintHeight=multilineHint?46:largeHint?23:20;
+        float hintHeight=projectPreview?2*detailHeight:largeHint?23:20;
         float textHeight=titleHeight+detailHeight+(hasGoal?detailHeight:0)+(hasHint?hintHeight:0);
         float textTop=r.y+(r.height-textHeight)/2;
         float effectY=textTop+titleHeight;
         OneLine(new Rect(r.x+20,textTop,r.width-52,titleHeight),title,largeHint?25:22,affordable?navy:muted,true);
-        OneLine(new Rect(r.x+20,effectY,r.width-(automatic?90:40),detailHeight),affordable?effect:"비용 부족 · "+effect,
-            largeHint?20:18,affordable?ink:new Color(.54f,.24f,.16f));
+        string immediate=affordable?effect:"비용 부족 · "+effect;
+        if(projectPreview)immediate="지금 · "+immediate;
+        OneLine(new Rect(r.x+20,effectY,r.width-(automatic?90:40),detailHeight),immediate,
+            largeHint?20:18,affordable?ink:new Color(.54f,.24f,.16f),projectPreview);
         if(automatic){
             var badge=new Rect(r.xMax-65,effectY,51,23);
             Fill(badge,new Color(.89f,.79f,.60f));
             OneLine(badge,"자동",14,ink,true,TextAnchor.MiddleCenter);
         }
         float detailsY=effectY+detailHeight;
-        if(hasGoal)OneLine(new Rect(r.x+20,detailsY,r.width-40,detailHeight),goal,largeHint?19:17,ink,true);
-        if(hasHint){
+        if(projectPreview){
+            OneLine(new Rect(r.x+20,detailsY,r.width-40,detailHeight),hint.Substring(0,hintBreak),20,ink,true);
+            OneLine(new Rect(r.x+20,detailsY+detailHeight,r.width-40,detailHeight),hint.Substring(hintBreak+1),20,ink,true);
+            detailsY+=hintHeight;
+        }
+        if(hasGoal)OneLine(new Rect(r.x+20,detailsY,r.width-40,detailHeight),goal,projectPreview?18:17,
+            projectPreview?muted:ink,!projectPreview);
+        if(hasHint&&!projectPreview){
             var hintRect=new Rect(r.x+20,detailsY+(hasGoal?detailHeight:0),r.width-40,hintHeight);
-            var hintColor=new Color(.34f,.28f,.19f);
-            if(multilineHint)Txt(hintRect,hint,18,hintColor,true,TextAnchor.MiddleLeft);
-            else OneLine(hintRect,hint,largeHint?18:17,hintColor,true);
+            OneLine(hintRect,hint,largeHint?18:17,new Color(.34f,.28f,.19f),true);
         }
         if(canClick)OneLine(new Rect(r.xMax-32,textTop,22,29),"›",25,stripe,true,TextAnchor.MiddleCenter);
 
@@ -355,10 +367,15 @@ public partial class IFLifeApp {
             if(Button(new Rect(x+width-70,top+11,53,32),"보기"))inspectedPlayer=i;
             OneLine(new Rect(textX,top+8,x+width-74-textX,31),p.name,21,cream,true);
             string growth="성장 "+LifeGame.Growth(p)+"/100";
-            OneLine(new Rect(textX,top+40,x+width-24-textX,24),growth+(string.IsNullOrEmpty(status)?"":" · "+status),17,gold,true);
+            string score=game.UsesGoalRanking?(detailed?GoalName(p)+" ":"목표 ")+game.FinalGoalPercentText(p):growth;
+            OneLine(new Rect(textX,top+39,x+width-22-textX,29),score,21,gold,true);
             Fill(new Rect(x+15,top+73,width-40,1),gold*.65f);
             if(detailed){
-                OneLine(new Rect(x+15,top+76,width-40,21),PlayerGoalLabel(p,includeStretch:width>=350),17,cream,true);
+                string next=game.UsesGoalRanking?game.GoalNextStep(p):status;
+                if(status=="연결 끊김"||status=="완주 준비")next=status+(next.Length>0&&next!=status?" · "+next:"");
+                OneLine(new Rect(x+15,top+77,width-143,22),next,16,cream);
+                if(game.UsesGoalRanking)
+                    OneLine(new Rect(x+width-122,top+77,99,22),growth,15,faint,false,TextAnchor.MiddleRight);
                 float unit=(width-30)/5;
                 for(int j=0;j<5;j++){
                     float sx=x+13+j*unit;
@@ -366,15 +383,17 @@ public partial class IFLifeApp {
                     OneLine(new Rect(sx+23,top+98,unit-26,29),p.stats[j].ToString(),18,cream,true);
                 }
             }else{
-                string detail=game.UsesGoalRanking?PlayerGoalLabel(p,includeStretch:false):p.boardComplete?"엔딩 준비 중":
+                string detail=game.UsesGoalRanking?GoalName(p):p.boardComplete?"엔딩 준비 중":
                     game.CareerOf(p)?.name??(string.IsNullOrEmpty(p.route)?"진로 미정":p.route);
-                OneLine(new Rect(x+16,top+79,width-37,30),detail,18,cream);
+                OneLine(new Rect(x+16,top+77,width-37,24),detail,17,cream);
+                OneLine(new Rect(x+16,top+102,width-37,23),string.IsNullOrEmpty(status)?growth:status,15,faint);
             }
             x+=width;
         }
     }
 
     void EventSocial(float x,float w){
+        if(game.WalkActive){NeighborhoodWalk(x,w);return;}
         var s=game.s;
         var card=game.content.Get(s.card);
         const int minimumGroupSize=2;
@@ -414,6 +433,7 @@ public partial class IFLifeApp {
     }
 
     void EventSocialResult(float x,float w) {
+        if(game.WalkActive){NeighborhoodWalkResult(x,w);return;}
         var s=game.s;
         var card=game.content.Get(s.card);
         OneLine(new Rect(x,207,w,42),card.title,28,ink,true,TextAnchor.MiddleCenter);

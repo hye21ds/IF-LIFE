@@ -4,12 +4,12 @@ using UnityEngine;
 
 namespace IFLife {
 public partial class IFLifeApp {
-    const float EndingCeremonyDuration=3.2f;
+    const float EndingCeremonyDuration=LifeGame.EpilogueRevealSeconds;
     Texture2D endingFinishPlaza;
     float endingCeremonyStarted=-1,endingStoryStarted=-1;
 
     bool EndingCeremonyVisible=>endingCeremonyStarted>=0&&
-        (game.UsesCoordinatedFinale||Time.unscaledTime-endingCeremonyStarted<EndingCeremonyDuration);
+        (game.UsesCoordinatedFinale&&!game.UsesStoryEpilogue||Time.unscaledTime-endingCeremonyStarted<EndingCeremonyDuration);
 
     void BeginEndingPresentationEffects(){
         endingCeremonyStarted=qaMode?-1:Time.unscaledTime;
@@ -51,10 +51,12 @@ public partial class IFLifeApp {
         string criterion="각자의 인생 이야기가 열립니다";
         if(winners.Length>0){
             var winner=winners[0];
-            if(game.StretchGoalBreaksTie(winner))
+            if(winners.Length>1&&ShowFinalStretch(winner))
+                criterion="기본 100% · 심화 "+game.FinalStretchGoalPercentText(winner)+" 동률";
+            else if(game.StretchGoalBreaksTie(winner))
                 criterion="기본 100% 동률 · 심화 "+game.FinalStretchGoalPercentText(winner)+"로 우승";
             else if(game.UsesGoalRanking)
-                criterion="노후 설계 기준 · 목표 달성률 "+game.FinalGoalPercentText(winner);
+                criterion="목표 달성률 "+game.FinalGoalPercentText(winner)+(winners.Length>1?" 동률":"");
             else if(winner.growthFinishRound>0)
                 criterion="성장도 100 · "+winner.growthFinishRound+"라운드에 처음 도달";
         }

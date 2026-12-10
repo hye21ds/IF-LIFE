@@ -48,6 +48,10 @@ public partial class IFLifeApp {
                         if(!shareWalk||!model.Vote(i,role))model.Vote(i,LifeGame.FestivalRest);
                         continue;
                     }
+                    if(model.WalkActive){
+                        model.Vote(i,shareWalk?i%2:LifeGame.WalkRest);
+                        continue;
+                    }
                     bool joins=shareWalk&&state.card=="C02"&&model.Vote(i,0);
                     if(!joins)model.Vote(i,1);
                 }
@@ -141,7 +145,7 @@ public partial class IFLifeApp {
     IEnumerator ReviewScreens(){
         string[] allScreens={"01-main","02-lobby","03-board","04-event","05-followup","06-social","07-inventory","08-ending","09-records","10-settings","11-chat","12-four-player-social","13-help","14-player","15-reward","16-result","17-four-ending","18-four-lobby","19-board-full","20-characters-four","21-characters-growth","22-characters-community","23-character-aged","24-characters-reactions","25-conversation-all","26-conversation-chat","27-conversation-reaction","28-conversation-empty","29-conversation-history","30-item-book","31-item-health","32-item-hobby","33-item-social","34-item-money","35-item-discount-ready","36-item-discount-used","37-dice-popup-rolling","38-dice-popup-result","39-negative-warning","40-board-walk","41-career-choice","42-final-growth","43-final-review","44-career-ending","45-turning-wheel","46-negative-bag","47-four-pawn-stack","48-three-ending","49-four-ending-lan-guest","50-four-ending-history","51-four-ending-chat","52-four-ending-general"};
         string[] gameplayScreens={"53-community-vote-chat","54-community-result","55-first-wheel","56-shared-wheel","57-career-callback","58-community-ending","59-docked-goal"};
-        string[] journeyScreens={"60-guest-entry","61-first-choice-result","62-first-dice","63-last-tile","64-leave-match","65-deferred-story","66-retirement-at-cap","67-journal-retirement","68-ending-two-host","69-ending-two-guest","70-ending-shared-scene","71-ending-achievement","72-ending-relations","73-board-landing-effect","74-ending-ceremony-winner","75-ending-ceremony-tie","76-turning-reveal","77-growth-milestone","78-festival-roles","79-festival-success","80-retirement-shared","81-festival-ending","82-personal-epilogue","83-quick-dice","84-project-fork","85-opening-memory","86-stretch-ceremony","87-festival-adjustment"};
+        string[] journeyScreens={"60-guest-entry","61-first-choice-result","62-first-dice","63-last-tile","64-leave-match","65-deferred-story","66-retirement-at-cap","67-journal-retirement","68-ending-two-host","69-ending-two-guest","70-ending-shared-scene","71-ending-achievement","72-ending-relations","73-board-landing-effect","74-ending-ceremony-winner","75-ending-ceremony-tie","76-turning-reveal","77-growth-milestone","78-festival-roles","79-festival-success","80-retirement-shared","81-festival-ending","82-personal-epilogue","83-quick-dice","84-project-fork","85-opening-memory","86-stretch-ceremony","87-festival-adjustment","88-walk-coordination","89-walk-together","90-finish-waiting","91-story-finished"};
         string[] args=Environment.GetCommandLineArgs();
         int gate=Array.IndexOf(args,"-qa-window-ready");
         if(gate>=0){
@@ -265,8 +269,12 @@ public partial class IFLifeApp {
     }
 
     void PrepareJourneyReview(string screen){
+        if(screen=="88-walk-coordination"||screen=="89-walk-together"||screen=="90-finish-waiting"){
+            PrepareWalkAndWaitingReview(screen);
+            return;
+        }
         if(screen.StartsWith("78-")||screen.StartsWith("79-")||screen.StartsWith("80-")||
-           screen.StartsWith("81-")||screen.StartsWith("82-")||screen.StartsWith("85-")||screen.StartsWith("87-")){
+           screen.StartsWith("81-")||screen.StartsWith("82-")||screen.StartsWith("85-")||screen.StartsWith("87-")||screen=="91-story-finished"){
             PrepareCoordinatedSettlement(screen);
             return;
         }
@@ -403,13 +411,56 @@ public partial class IFLifeApp {
         game.s.boardMoveSerial=0;
     }
 
+    void PrepareWalkAndWaitingReview(string screen){
+        game.Add("하늘",2,2);
+        game.Add("나래",3,0);
+        game.s.players[2].ready=game.s.players[3].ready=true;
+        StartGame();
+        var state=game.s;
+        state.sequentialFinale=false;
+        network=client=true;
+        state.stage=3;
+        state.positionRound=8;
+        state.positionPrelude=false;
+        state.boardMoveSerial=0;
+        for(int i=0;i<state.players.Count;i++){
+            var player=state.players[i];
+            player.position=17+i;
+            player.furthestBoardStage=3;
+            player.positionRolls=7+i;
+            player.stats=new[]{20+i,15,17,20,18+i};
+        }
+        if(screen=="90-finish-waiting"){
+            state.phase="roll";
+            state.turn=1;
+            state.players[0].position=31;
+            state.players[0].furthestBoardStage=5;
+            state.players[0].boardComplete=true;
+            state.players[1].position=28;
+            state.players[2].position=31;
+            state.players[2].pendingPositionStories.Add("PX03");
+            state.players[3].position=24;
+            return;
+        }
+        me=1;
+        state.phase="social";
+        state.card="C02";
+        state.remaining=LifeGame.WalkChoiceSeconds;
+        state.votes=new[]{LifeGame.WalkGuide,-1,LifeGame.WalkGuide,LifeGame.WalkRest};
+        if(screen=="89-walk-together"){
+            if(!game.Vote(1,LifeGame.WalkPhoto))throw new InvalidOperationException("The photo role was unavailable.");
+            game.ResolveSocial(showResult:true);
+        }
+    }
+
     void PrepareCoordinatedSettlement(string screen){
         if(screen=="78-festival-roles"){
             game.Add("하늘",2,2);game.Add("나래",3,0);
             game.s.players[2].ready=game.s.players[3].ready=true;
         }
         StartGame();
-        if(screen=="78-festival-roles"||screen=="80-retirement-shared"||screen=="87-festival-adjustment")game.s.sequentialFinale=false;
+        if(screen=="78-festival-roles"||screen=="80-retirement-shared"||screen=="82-personal-epilogue"||screen=="87-festival-adjustment")
+            game.s.sequentialFinale=false;
         game.rng=new System.Random(132);
         for(int steps=0;!game.FestivalActive&&steps<400;steps++)
             if(!AdvancePreviewStep(game,shareWalk:true))break;
@@ -448,6 +499,10 @@ public partial class IFLifeApp {
         InitializeEndingPresentation(game.s.players.Count);
         if(screen=="82-personal-epilogue"&&game.CanChooseEpilogue(selectedPlayer))
             ShowPersonalEpilogue(game.s.players[selectedPlayer]);
+        if(screen=="91-story-finished"){
+            if(!game.SubmitEpilogue(0,0)||!game.SubmitEpilogue(1,-1))
+                throw new InvalidOperationException("The personal stories could not be settled.");
+        }
         if(screen=="85-opening-memory")showOpeningMemory=true;
     }
 
