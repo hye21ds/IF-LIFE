@@ -6,6 +6,8 @@ namespace IFLife {
 [Serializable] public class ReflectionTemplate {public string id,title,description;public ReflectionOption[] choices;}
 [Serializable] public class ReflectionCatalog {public ReflectionTemplate[] scenes;}
 public partial class LifeGame {
+    public const float EpilogueSeconds=25f;
+    const int DefaultEpilogueOption=1;
     ReflectionCatalog reflectionCatalog;
     public int ReflectionEpisode(Player p){return Math.Min(2,Math.Max(0,p.reflectionCount));}
     public string ReflectionMemory(Player p){
@@ -22,14 +24,90 @@ public partial class LifeGame {
         return reflectionCatalog.scenes.First(t=>t.id==id);
     }
     public int[] ReflectionDelta(Player p,int option){
+        int remaining=Math.Max(0,100-Growth(p));
+        int amount=(int)Math.Ceiling(remaining/(double)Math.Max(1,3-p.reflectionCount));
+        return ReflectionAllocation(p,option,amount);
+    }
+
+    int[] ReflectionAllocation(Player p,int option,int amount){
         var scene=ReflectionScene(p);if(option<0||option>=scene.choices.Length)return new int[5];
-        int remaining=Math.Max(0,100-Growth(p));int amount=(int)Math.Ceiling(remaining/(double)Math.Max(1,3-p.reflectionCount));
         var weights=(int[])scene.choices[option].weights.Clone();
         // The achievement choice follows the career's economic/research focus.
         if(option==0&&CareerOf(p)?.route=="진학"){int swap=weights[0];weights[0]=weights[1];weights[1]=swap;}
         int total=weights.Sum();var delta=weights.Select(w=>w*amount/total).ToArray();int left=amount-delta.Sum();
         foreach(int i in Enumerable.Range(0,5).OrderByDescending(i=>weights[i]*amount%total).ThenBy(i=>i)){if(left--<=0)break;delta[i]++;}return delta;
     }
+
+    public bool EpiloguePending=>s.phase=="ending"&&s.epiloguePendingMask!=0;
+
+    public bool CanChooseEpilogue(int seat){
+        return EpiloguePending&&seat>=0&&seat<s.players.Count&&
+            (s.epiloguePendingMask&(1<<seat))!=0&&s.players[seat].connected;
+    }
+
+    public int[] EpilogueDelta(Player player,int option){
+        int remaining=HasGoalScore(player)?Math.Max(0,100-player.goalFinishStats.Sum()):0;
+        return ReflectionAllocation(player,option,remaining);
+    }
+
+    void OpenCoordinatedEnding(){
+        s.phase="ending";
+        s.card="";
+        s.serial++;
+        s.running=false;
+        s.turn=0;
+        s.epiloguePendingMask=0;
+        for(int i=0;i<s.players.Count;i++){
+            var player=s.players[i];
+            if(Growth(player)<100&&HasGoalScore(player)){
+                Apply(player,EpilogueDelta(player,DefaultEpilogueOption));
+                s.epiloguePendingMask|=1<<i;
+            }
+            player.finalEndingId=ResolveCareerEnding(player).id;
+            player.finalReview=true;
+        }
+        s.remaining=EpiloguePending?FinaleInputWindow(EpilogueSeconds):0;
+        TickEpilogue(0);
+    }
+
+    public bool SubmitEpilogue(int seat,int option){
+        if(!CanChooseEpilogue(seat)||option< -1||option>=ReflectionScene(s.players[seat]).choices.Length)return false;
+        FinishEpilogue(seat,option<0?DefaultEpilogueOption:option);
+        return true;
+    }
+
+    public void CompletePendingEpilogues(){
+        if(!EpiloguePending)return;
+        for(int i=0;i<s.players.Count;i++)
+            if((s.epiloguePendingMask&(1<<i))!=0)FinishEpilogue(i,DefaultEpilogueOption);
+    }
+
+    void TickEpilogue(float delta){
+        if(!EpiloguePending)return;
+        s.remaining=Math.Max(0,s.remaining-delta);
+        for(int i=0;i<s.players.Count;i++)
+            if((s.epiloguePendingMask&(1<<i))!=0&&(s.remaining<=0||!s.players[i].connected))
+                FinishEpilogue(i,DefaultEpilogueOption);
+    }
+
+    void FinishEpilogue(int seat,int option){
+        var player=s.players[seat];
+        var scene=ReflectionScene(player);
+        string memory=ReflectionMemory(player);
+        int[] delta=EpilogueDelta(player,option);
+        player.stats=(int[])player.goalFinishStats.Clone();
+        Apply(player,delta);
+        player.reflectionCount++;
+        player.history.Add(new History{
+            card="GROW_"+scene.id+"_"+player.reflectionCount,title=scene.title,
+            choice=scene.choices[option].text,effect=FormatEffect(delta),tags=new[]{"reflection"},cause=memory
+        });
+        player.recent=scene.choices[option].text;
+        player.finalEndingId=ResolveCareerEnding(player).id;
+        s.epiloguePendingMask&=~(1<<seat);
+        if(!EpiloguePending)s.remaining=0;
+    }
+
     int ReflectionTargetDistance(Player p,Ending target){
         if(p.reflectionCount>=3||Growth(p)>=100)return Enumerable.Range(0,5).Sum(i=>Math.Max(0,target.minStats[i]-p.stats[i])+Math.Max(0,p.stats[i]-target.maxStats[i]));
         return Enumerable.Range(0,3).Min(option=>ReflectionTargetDistance(ReflectionPreview(p,option),target));

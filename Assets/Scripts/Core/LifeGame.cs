@@ -47,6 +47,7 @@ public partial class LifeGame {
     }
     public int pendingItem {get{return s.rewardItem;}set{s.rewardItem=value;}}
     public void Tick(float dt){
+        if(s.phase=="ending"){TickEpilogue(dt);return;}
         if(s.itemPopupRemaining>0){s.itemPopupRemaining=Mathf.Max(0,s.itemPopupRemaining-Math.Max(0,dt));return;}
         if(!s.running)return;s.remaining=Math.Max(0,s.remaining-dt);
         TickCareer();

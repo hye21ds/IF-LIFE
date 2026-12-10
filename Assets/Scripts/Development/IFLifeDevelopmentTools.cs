@@ -51,6 +51,7 @@ public partial class IFLifeApp {
         sample.Add("종서",1,1);
         foreach(var player in sample.s.players)player.ready=true;
         if(!sample.StartPositionGame())throw new InvalidOperationException("Could not start the developer match.");
+        sample.s.sequentialFinale=true;
         return sample;
     }
 

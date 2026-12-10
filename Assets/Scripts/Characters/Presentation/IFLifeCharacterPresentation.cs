@@ -37,13 +37,16 @@ public partial class IFLifeApp {
         CharacterImage(new Rect(r.x+5,r.y+5,r.width-10,r.height-10),CharacterArtwork.Portrait(avatar,stage));
     }
     void DrawBoardCharacter(Player p,int index,Vector2 foot,Rect area){
-        bool active=game.s.turn==index&&game.s.phase!="social"&&game.s.phase!="social-result";
+        bool active=game.s.turn==index&&game.s.phase!="social"&&game.s.phase!="social-result"&&game.s.phase!="retirement";
         float w=active?77:61;
         float h=Mathf.Min(w*1.5f,Mathf.Max(28,(foot.y-area.yMin-5)*384/352f));
         Rect body=new Rect(Mathf.Clamp(foot.x-w/2,area.xMin+3,area.xMax-w-3),foot.y-h*352/384f,w,h);
         bool identify=active||body.Contains(Event.current.mousePosition);
         CharacterImage(new Rect(foot.x-24,foot.y-5,48,22),CharacterArtwork.Load("Effects/character_shadow"));
-        if(active)Circle(foot.x,foot.y,23+Mathf.Sin(Time.unscaledTime*3)*2,new Color(1,.78f,.30f,.34f));
+        if(active){
+            float pulse=reduceMotion?0:Mathf.Sin(Time.unscaledTime*3)*2;
+            Circle(foot.x,foot.y,23+pulse,new Color(1,.78f,.30f,.34f));
+        }
         CharacterImage(body,CharacterArtwork.Body(p.avatar,CharacterStageFor(p)));
         Circle(foot.x,foot.y+5,11,gold);
         Circle(foot.x,foot.y+5,9,navy);

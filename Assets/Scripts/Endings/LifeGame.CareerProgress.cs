@@ -6,6 +6,7 @@ public partial class LifeGame {
     public bool SelectCareer(int index){if(s.phase!="career"||!string.IsNullOrEmpty(Current.careerId))return false;var options=CareerOptions();if(index<0||index>=options.Length)return false;var job=options[index];Current.careerId=job.id;Current.history.Add(new History{card=job.id,title="직업 선택",choice=job.name,effect="직업 확정"});Current.recent=job.name;s.phase="roll";s.remaining=20;s.serial++;s.boardMoveSerial=0;if(s.positionProgress)ContinuePositionLanding();return true;}
     public const float TurningSpinSeconds=3;
     public const float TurningReadSeconds=5;
+    public const float RetirementChoiceSeconds=20f;
 
     void BeginTurning(){
         if(s.sharedTurningIndex>=0){
@@ -64,6 +65,61 @@ public partial class LifeGame {
         s.turningDone=true;
         FinishStage();
     }
+
+    void OpenRetirement(){
+        s.phase="retirement";
+        s.card=LastBoardStory;
+        s.serial++;
+        s.remaining=FinaleInputWindow(RetirementChoiceSeconds);
+        s.boardMoveSerial=0;
+        s.choiceResultPending=false;
+        s.discount=false;
+        s.retirementReadyMask=0;
+        s.retirementChoices=Enumerable.Repeat(-1,s.players.Count).ToArray();
+    }
+
+    public bool RetirementReady(int seat)=>seat>=0&&seat<s.players.Count&&(s.retirementReadyMask&(1<<seat))!=0;
+
+    public bool SubmitRetirement(int seat,int option){
+        if(s.phase!="retirement"||seat<0||seat>=s.players.Count||!s.players[seat].connected||RetirementReady(seat))
+            return false;
+        var card=content.Get(LastBoardStory);
+        if(option<0||option>=card.choices.Length||!Affordable(s.players[seat],card.choices[option]))return false;
+        s.retirementChoices[seat]=option;
+        s.retirementReadyMask|=1<<seat;
+        TickRetirement();
+        return true;
+    }
+
+    void TickRetirement(){
+        if(s.remaining>0&&Enumerable.Range(0,s.players.Count).Any(i=>s.players[i].connected&&!RetirementReady(i)))return;
+        var card=content.Get(LastBoardStory);
+        for(int i=0;i<s.players.Count;i++){
+            var player=s.players[i];
+            int index=s.retirementChoices[i];
+            if(index<0)index=DefaultChoiceIndex(card,player);
+            string choiceText="비용이 부족해 노후 계획을 유지했다";
+            string effect="능력치 변화 없음";
+            string[] tags=Array.Empty<string>();
+            if(index>=0){
+                var choice=card.choices[index];
+                var actual=ActualDelta(player,choice.delta);
+                for(int stat=0;stat<actual.Length;stat++)player.stats[stat]+=actual[stat];
+                choiceText=choice.text;
+                effect=FormatEffect(actual);
+                tags=choice.tags;
+            }
+            player.history.Add(new History{card=card.id,title=card.title,choice=choiceText,effect=effect,index=index,tags=tags});
+            player.recent=choiceText;
+            s.retirementReadyMask|=1<<i;
+            LockGoalScore(player);
+            Log(player.name+" · "+card.title+" 확정 · "+effect);
+        }
+        RecordGrowthRace(card.title);
+        s.retirementChoices=Array.Empty<int>();
+        OpenCoordinatedEnding();
+    }
+
     void OpenCompletion(){
         s.serial++;
         s.boardMoveSerial=0;
@@ -93,6 +149,8 @@ public partial class LifeGame {
         return true;
     }
     void TickCareer(){
+        if(s.phase=="retirement-arrival"){FinishPositionTurn();return;}
+        if(s.phase=="retirement"){TickRetirement();return;}
         if(s.phase=="roulette-result"&&s.turningResultSpin&&s.remaining>TurningReadSeconds)return;
         if(s.remaining>0&&Current.connected)return;
         if(s.phase=="navigation-route")SelectNavigationRoute(0);

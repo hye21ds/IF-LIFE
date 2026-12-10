@@ -43,12 +43,19 @@ public partial class IFLifeApp {
             case "social":
                 for(int i=0;i<state.players.Count;i++){
                     if(state.votes[i]>=0)continue;
+                    if(model.FestivalActive){
+                        int role=i%2;
+                        if(!shareWalk||!model.Vote(i,role))model.Vote(i,LifeGame.FestivalRest);
+                        continue;
+                    }
                     bool joins=shareWalk&&state.card=="C02"&&model.Vote(i,0);
                     if(!joins)model.Vote(i,1);
                 }
                 model.ResolveSocial(showResult:true);
                 return true;
             case "social-result":model.Tick(state.remaining);return true;
+            case "retirement-arrival":model.Tick(0);return true;
+            case "retirement":model.Tick(state.remaining);return true;
             case "navigation-route":return model.SelectNavigationRoute(0);
             case "career":return model.SelectCareer(0);
             case "roulette":model.SpinTurning();return true;
@@ -134,7 +141,7 @@ public partial class IFLifeApp {
     IEnumerator ReviewScreens(){
         string[] allScreens={"01-main","02-lobby","03-board","04-event","05-followup","06-social","07-inventory","08-ending","09-records","10-settings","11-chat","12-four-player-social","13-help","14-player","15-reward","16-result","17-four-ending","18-four-lobby","19-board-full","20-characters-four","21-characters-growth","22-characters-community","23-character-aged","24-characters-reactions","25-conversation-all","26-conversation-chat","27-conversation-reaction","28-conversation-empty","29-conversation-history","30-item-book","31-item-health","32-item-hobby","33-item-social","34-item-money","35-item-discount-ready","36-item-discount-used","37-dice-popup-rolling","38-dice-popup-result","39-negative-warning","40-board-walk","41-career-choice","42-final-growth","43-final-review","44-career-ending","45-turning-wheel","46-negative-bag","47-four-pawn-stack","48-three-ending","49-four-ending-lan-guest","50-four-ending-history","51-four-ending-chat","52-four-ending-general"};
         string[] gameplayScreens={"53-community-vote-chat","54-community-result","55-first-wheel","56-shared-wheel","57-career-callback","58-community-ending","59-docked-goal"};
-        string[] journeyScreens={"60-guest-entry","61-first-choice-result","62-first-dice","63-last-tile","64-leave-match","65-deferred-story","66-retirement-at-cap","67-journal-retirement","68-ending-two-host","69-ending-two-guest","70-ending-shared-scene","71-ending-achievement","72-ending-relations","73-board-landing-effect","74-ending-ceremony-winner","75-ending-ceremony-tie","76-turning-reveal","77-growth-milestone"};
+        string[] journeyScreens={"60-guest-entry","61-first-choice-result","62-first-dice","63-last-tile","64-leave-match","65-deferred-story","66-retirement-at-cap","67-journal-retirement","68-ending-two-host","69-ending-two-guest","70-ending-shared-scene","71-ending-achievement","72-ending-relations","73-board-landing-effect","74-ending-ceremony-winner","75-ending-ceremony-tie","76-turning-reveal","77-growth-milestone","78-festival-roles","79-festival-success","80-retirement-shared","81-festival-ending","82-personal-epilogue","83-quick-dice","84-project-fork","85-opening-memory"};
         string[] args=Environment.GetCommandLineArgs();
         int filter=Array.IndexOf(args,"-qa-ui-only");
         var screens=allScreens.Concat(gameplayScreens).Concat(journeyScreens).ToArray();
@@ -150,8 +157,10 @@ public partial class IFLifeApp {
         string root=Path.GetFullPath(Path.Combine(Application.dataPath,"../../../Logs/ui-review"));Directory.CreateDirectory(root);
         foreach(string name in screens){
             CloseMatchOverlay();
+            ResetPhysicalDice();
             chatOpen=boardOnly=previewGuestEntry=false;
             endingSelectionInitialized=false;
+            growthMilestoneNames="";
             SetupLocal();
             if(gameplayScreens.Contains(name))PrepareGameplayRevisionPreview(name);
             else if(journeyScreens.Contains(name))PrepareJourneyReview(name);
@@ -242,6 +251,30 @@ public partial class IFLifeApp {
     }
 
     void PrepareJourneyReview(string screen){
+        if(screen.StartsWith("78-")||screen.StartsWith("79-")||screen.StartsWith("80-")||
+           screen.StartsWith("81-")||screen.StartsWith("82-")||screen.StartsWith("85-")){
+            PrepareCoordinatedSettlement(screen);
+            return;
+        }
+        if(screen=="83-quick-dice"){
+            StartGame();
+            game.s.phase="roll";
+            game.s.positionPrelude=false;
+            game.Current.position=6;
+            game.Current.positionRolls=1;
+            game.Roll(4);
+            quickDicePresentation=true;
+            diceResultUntil=Time.unscaledTime+2f;
+            return;
+        }
+        if(screen=="84-project-fork"){
+            StartGame();
+            for(int steps=0;game.s.card!="PX01"&&steps<300;steps++)
+                if(!AdvancePreviewStep(game))break;
+            if(game.s.card!="PX01")throw new InvalidOperationException("The middle route choice did not open.");
+            game.s.boardMoveSerial=0;
+            return;
+        }
         if(screen=="73-board-landing-effect"){
             reduceMotion=false;
             StartGame();
@@ -295,8 +328,8 @@ public partial class IFLifeApp {
             StartGame();
             game.rng=new System.Random(132);
             AdvancePreviewTo(game,"ending",shareWalk:true);
-            if(game.s.players.Any(p=>LifeGame.SharedEndingMemory(p)?.card!="C02"))
-                throw new InvalidOperationException("Both players must have the actual neighborhood walk in the ending.");
+            if(game.s.players.Any(p=>LifeGame.SharedEndingMemory(p)==null))
+                throw new InvalidOperationException("Both players must have a real shared activity in the ending.");
             network=true;
             client=screen.StartsWith("69-");
             me=client?1:0;
@@ -317,6 +350,7 @@ public partial class IFLifeApp {
             return;
         }
         if(screen=="63-last-tile"||screen=="66-retirement-at-cap"||screen=="67-journal-retirement"){
+            game.s.coordinatedFinale=false;
             var p=game.Current;
             p.position=30;
             p.furthestBoardStage=5;
@@ -345,6 +379,46 @@ public partial class IFLifeApp {
         game.Roll(6);
         if(game.s.card!="B02"||!game.Choose(0))throw new InvalidOperationException("The route choice was missing.");
         game.s.boardMoveSerial=0;
+    }
+
+    void PrepareCoordinatedSettlement(string screen){
+        if(screen=="78-festival-roles"){
+            game.Add("하늘",2,2);game.Add("나래",3,0);
+            game.s.players[2].ready=game.s.players[3].ready=true;
+        }
+        StartGame();
+        if(screen=="78-festival-roles"||screen=="80-retirement-shared")game.s.sequentialFinale=false;
+        game.rng=new System.Random(132);
+        for(int steps=0;!game.FestivalActive&&steps<400;steps++)
+            if(!AdvancePreviewStep(game,shareWalk:true))break;
+        if(!game.FestivalActive||game.s.phase!="social")throw new InvalidOperationException("The culture festival did not open.");
+        game.s.players[0].stats=new[]{29,14,12,18,15};
+        game.s.players[1].stats=new[]{18,17,13,19,20};
+        if(!game.Vote(0,LifeGame.FestivalMarket))throw new InvalidOperationException("The festival market role was unavailable.");
+        if(screen=="78-festival-roles"){
+            game.Vote(2,LifeGame.FestivalRest);
+            network=client=true;me=1;
+            return;
+        }
+        if(!game.Vote(1,LifeGame.FestivalStage))throw new InvalidOperationException("The festival stage role was unavailable.");
+        game.ResolveSocial(showResult:true);
+        if(!game.s.festivalSucceeded)throw new InvalidOperationException("Complementary roles did not complete the festival.");
+        if(screen=="79-festival-success"){
+            reduceMotion=false;
+            game.s.remaining=LifeGame.SocialResultDuration-.42f;
+            return;
+        }
+        game.Tick(game.s.remaining);
+        if(!game.SubmitRetirement(0,0))throw new InvalidOperationException("The first player could not submit retirement.");
+        if(screen=="80-retirement-shared"){
+            network=client=true;me=1;
+            return;
+        }
+        if(!game.SubmitRetirement(1,2)||game.s.phase!="ending")
+            throw new InvalidOperationException("The joint retirement did not reveal the ending.");
+        InitializeEndingPresentation(game.s.players.Count);
+        if(screen=="82-personal-epilogue")showEpilogueChoice=game.CanChooseEpilogue(selectedPlayer);
+        if(screen=="85-opening-memory")showOpeningMemory=true;
     }
 
     void PrepareGameplayRevisionPreview(string screen){

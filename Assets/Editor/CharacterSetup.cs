@@ -90,10 +90,10 @@ public static class CharacterSetup {
             "first shared scene uses only its actual participant");
 
         SettleCommunity(model,"C02",0,1,0,1);
-        SettleCommunity(model,"C03",0,1,1,1);
+        SettleCommunity(model,"C03",LifeGame.FestivalMarket,LifeGame.FestivalRest,LifeGame.FestivalRest,LifeGame.FestivalRest);
         var latest=LifeGame.SharedEndingMemory(players[0]);
         Require(latest?.card=="C02"&&latest.title=="동네 산책"&&latest.cause.Contains(players[2].name),
-            "later solo participation does not replace a shared scene");
+            "a later festival without complementary roles does not replace a shared scene");
         Require(model.SharedEndingCompanions(players[0],latest).SequenceEqual(new[]{players[2]}),
             "companions match the displayed scene and do not split a comma in a name");
         Require(LifeGame.SharedEndingMemory(players[1])?.card=="C01"&&

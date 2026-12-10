@@ -31,6 +31,8 @@ public partial class IFLifeApp {
             var s=game.s;
             string status=s.phase=="ending"?(EndingCeremonyVisible?"이번 판 결과":"게임 종료"):
                 s.phase=="lobby"?"대기실":
+                s.phase=="retirement"?"모두의 차례 · 노후 설계":
+                game.FestivalActive?(s.phase=="social"?"모두의 차례 · 문화제 준비":"동네 문화제 · 결과"):
                 s.phase=="social"?"모두의 차례 · 공동 활동":
                 s.phase=="social-result"?"공동 활동 결과":
                 (network&&MyTurn?"내 차례":game.Current.name+"의 차례")+" · "+TurnActionLabel();
@@ -52,7 +54,7 @@ public partial class IFLifeApp {
     }
 
     string TurnActionLabel(){
-        if(DiceVisible)return "주사위 결과";
+        if(DiceVisible)return game.s.phase=="rolling"?"주사위 굴리기":"주사위 결과";
         if(BoardMoving)return "이동 중";
         switch(game.s.phase){
             case "roll":return "주사위";
@@ -63,6 +65,7 @@ public partial class IFLifeApp {
             case "navigation-route":return "진로 선택";
             case "roulette":return "전환점 추첨";
             case "roulette-result":return "전환점 확인";
+            case "retirement":return "노후 설계";
             case "growth":return "마지막 성장";
             case "review":return "회고";
             default:return "진행 중";
@@ -73,16 +76,17 @@ public partial class IFLifeApp {
         var s=game.s;
         var player=game.Current;
         bool social=s.phase=="social"||s.phase=="social-result";
-        string actor=social?"함께하는 도시":network&&MyTurn?"내 차례":player.name+"의 차례";
-        string context=social?(s.phase=="social-result"?"모임 정산":"공동 투표"):
-            (player.boardComplete?"완주":player.position+"번 "+BoardLayout.Names[BoardLayout.Index(player.position)]);
-        if(!social&&network&&!MyTurn)context+=" · 대기 중";
+        string actor=social?"함께하는 도시":s.phase=="reward"?"보상 받기":"현재 위치";
+        string context=social?(s.phase=="social-result"?"모임 결과":"함께 고르기"):
+            (player.boardComplete?"완주 준비":player.position+"번 · "+BoardLayout.Names[BoardLayout.Index(player.position)]);
+        if(!social&&network&&!MyTurn)context+=" · 관전";
         Frame(new Rect(1152,149,423,54));
         EventIcon(1,new Rect(x+10,162,25,25));
         OneLine(new Rect(x+46,150,w-140,28),actor,22,cream,true);
         OneLine(new Rect(x+46,177,w-52,23),context,17,faint);
         if(s.phase!="rolling"&&s.running)
-            OneLine(new Rect(x+w-85,152,76,25),TurnSeconds+"초",20,gold,true,TextAnchor.MiddleRight);
+            OneLine(new Rect(x+w-85,152,76,25),TurnSeconds+"초",20,
+                TurnSeconds<=5?new Color(1f,.72f,.57f):gold,true,TextAnchor.MiddleRight);
     }
 
     void StageBar(){
@@ -91,7 +95,8 @@ public partial class IFLifeApp {
             bool active=BoardPositionStage==i;
             Frame(new Rect(x,78,246,46),false,active);
             EventIcon(i==0?4:i<3?5:i==3?6:i==4?7:8,new Rect(x+17,90,29,25));
-            OneLine(new Rect(x+51,87,185,29),(i+1)+"단계  "+LifeGame.Stages[i],18,cream,active,TextAnchor.MiddleCenter);
+            OneLine(new Rect(x+51,87,185,29),(i+1)+"단계  "+LifeGame.Stages[i],18,active?cream:faint,active,TextAnchor.MiddleCenter);
+            if(active)Fill(new Rect(x+17,120,210,2),gold*.7f);
         }
     }
 
@@ -140,15 +145,15 @@ public partial class IFLifeApp {
         string context=card.id.StartsWith("J_",StringComparison.Ordinal)?"직업 이야기":
             !string.IsNullOrEmpty(card.cause)?"첫 방학에서 이어진 이야기":
             s.round==1?"단계 주요 사건":
-            "도착 칸 · "+BoardLayout.Names[BoardLayout.Index(game.Current.position)];
+            "도착한 칸의 이야기";
         if(s.positionProgress&&card.id.Length==4&&card.id[0]=='G'&&int.TryParse(card.id.Substring(1),out int tileCard)&&
             tileCard>=100&&tileCard<100+BoardLayout.Count){
             int tile=tileCard-100;
-            string label=s.positionLanding&&tile==game.Current.position?"도착 칸":"이전 도착 칸";
-            context=label+" · "+BoardLayout.Names[tile];
+            context=s.positionLanding&&tile==game.Current.position?"도착한 칸의 이야기":"이전 칸에서 이어진 이야기";
         }
         if(card.id=="B02")context="2단계 진로 준비 · 진로 선택";
         if(card.id=="B12"||card.id=="G131")context="마지막 칸 · 노후 설계";
+        if(card.id=="PX01")context="4단계 자립과 생활 · 경로 선택";
         if(card.id=="G102")context="개인 사건 · 동아리 활동 칸";
         bool goalFrozen=game.UsesGoalRanking&&player.goalFinishStats?.Length==5;
         if(goalFrozen)context+=" · 목표 "+game.FinalGoalPercentText(player)+" 확정";
@@ -157,11 +162,11 @@ public partial class IFLifeApp {
         OneLine(new Rect(x,234,w,42),card.title,29,navy,true,TextAnchor.MiddleCenter);
         Rule(x+51,278,w-102);
         string story=game.ChoiceStoryContext(player,card);
+        bool showHints=card.id=="B01"||card.id=="PX01";
         if(firstChoice){
-            Txt(new Rect(x+10,289,w-20,54),"첫 여름방학에 무엇을 할까요? 아래에서 하나를 고르면 바로 결과를 볼 수 있어요.",21,ink);
-            OneLine(new Rect(x+10,350,w-20,27),game.UsesGoalRanking
-                ?"능력치 변화와 내 목표 달성률을 확인하세요."
-                :"＋ 오르는 능력치    − 줄어드는 능력치",17,muted,true);
+            Txt(new Rect(x+10,289,w-20,47),"지금 얻는 효과와 이후 열리는 기회를 보고 첫 방학을 골라 보세요.",20,ink);
+        }else if(showHints){
+            Txt(new Rect(x+10,289,w-20,53),card.description,19,ink);
         }else if(string.IsNullOrEmpty(story)){
             Txt(new Rect(x+9,289,w-18,73),card.description,21,ink);
         }
@@ -170,25 +175,37 @@ public partial class IFLifeApp {
             Txt(new Rect(x+9,340,w-18,47),story,17,new Color(.36f,.25f,.14f),true);
         }
         bool showGoalImpact=game.UsesGoalRanking?!goalFrozen:!firstChoice&&(!s.positionProgress||s.stage>=2||player.growthFinishRound>0);
-        float gap=card.choices.Length>2?84:113;
+        bool atGrowthCap=LifeGame.Growth(player)==100;
+        float startY=showHints?345:382;
+        float gap=showHints?(card.choices.Length>2?98:126):card.choices.Length>2?84:113;
         int defaultIndex=game.DefaultChoiceIndex(card);
         for(int i=0;i<card.choices.Length;i++){
             var choice=card.choices[i];
             bool affordable=game.Affordable(player,choice,s.discount);
             string effect=game.PreviewChoiceEffect(player,choice,s.discount);
             string goal="";
-            if(affordable&&showGoalImpact){
+            if(affordable&&(showGoalImpact||atGrowthCap)){
                 var projected=game.PreviewChoiceStats(player,choice,s.discount);
-                goal=game.UsesGoalRanking?GoalChangeLabel(player,projected):LifeGame.GoalChoiceProgress(player,projected);
-                if(LifeGame.Growth(player)==100&&choice.item<0&&string.IsNullOrEmpty(choice.route)&&
+                if(showGoalImpact)
+                    goal=game.UsesGoalRanking?GoalChangeLabel(player,projected):LifeGame.GoalChoiceProgress(player,projected);
+                if(atGrowthCap&&choice.item<0&&string.IsNullOrEmpty(choice.route)&&
                     choice.delta.Any(change=>change>0)&&projected.SequenceEqual(player.stats))
                     effect="성장도 100 · 능력치 유지";
             }
-            if(DrawChoiceCard(new Rect(x,382+i*gap,w,gap-6),choice.text,effect,goal,affordable,i==defaultIndex,i))Send("choose",i);
+            string hint=ChoicePathHint(card,i);
+            if(DrawChoiceCard(new Rect(x,startY+i*gap,w,gap-6),choice.text,effect,goal,hint,affordable,i==defaultIndex,i))Send("choose",i);
         }
         string timeoutAction=defaultIndex>=0?"시간이 끝나면 ‘자동’ 표시의 선택지를 고릅니다.":"시간이 끝나면 이야기를 넘깁니다.";
         OneLine(new Rect(x+8,646,w-16,29),timeoutAction,18,ink,true);
         DecisionProgress(x,680,w,20f);
+    }
+
+    string ChoicePathHint(Card card,int index){
+        if(card.id!="B01")return LifeGame.ProjectChoiceHint(card,index);
+        if(index<0||index>=card.choices.Length)return "";
+        string record=card.choices[index].record;
+        string followup=record=="근무"?"G05":record=="여행"?"G06":"G04";
+        return "이후 기회 · "+game.content.Get(followup).title;
     }
 
     void OpeningSteps(float x,float y,float width,int active){
@@ -201,7 +218,7 @@ public partial class IFLifeApp {
         }
     }
 
-    bool DrawChoiceCard(Rect r,string title,string effect,string goal,bool affordable,bool automatic,int index){
+    bool DrawChoiceCard(Rect r,string title,string effect,string goal,string hint,bool affordable,bool automatic,int index){
         string control="event.choice."+index;
         bool canClick=GUI.enabled&&MyTurn&&affordable;
         bool highlight=canClick&&(r.Contains(Event.current.mousePosition)||GUI.GetNameOfFocusedControl()==control);
@@ -211,22 +228,32 @@ public partial class IFLifeApp {
         Fill(new Rect(r.x+9,r.y+10,3,r.height-20),stripe);
 
         bool hasGoal=!string.IsNullOrEmpty(goal);
-        float textTop=r.y+(r.height-(hasGoal?67:54))/2;
-        float effectY=textTop+(hasGoal?25:29);
-        OneLine(new Rect(r.x+20,textTop,r.width-52,hasGoal?25:29),title,22,affordable?navy:muted,true);
-        OneLine(new Rect(r.x+20,effectY,r.width-(automatic?90:40),hasGoal?21:25),affordable?effect:"비용 부족 · "+effect,18,affordable?ink:new Color(.54f,.24f,.16f));
+        bool hasHint=!string.IsNullOrEmpty(hint);
+        bool largeHint=hasHint&&r.height>=112;
+        float titleHeight=largeHint?30:hasGoal||hasHint?25:29;
+        float detailHeight=largeHint?25:hasGoal||hasHint?21:25;
+        float hintHeight=largeHint?23:20;
+        float textHeight=titleHeight+detailHeight+(hasGoal?detailHeight:0)+(hasHint?hintHeight:0);
+        float textTop=r.y+(r.height-textHeight)/2;
+        float effectY=textTop+titleHeight;
+        OneLine(new Rect(r.x+20,textTop,r.width-52,titleHeight),title,largeHint?25:22,affordable?navy:muted,true);
+        OneLine(new Rect(r.x+20,effectY,r.width-(automatic?90:40),detailHeight),affordable?effect:"비용 부족 · "+effect,
+            largeHint?20:18,affordable?ink:new Color(.54f,.24f,.16f));
         if(automatic){
             var badge=new Rect(r.xMax-65,effectY,51,23);
             Fill(badge,new Color(.89f,.79f,.60f));
             OneLine(badge,"자동",14,ink,true,TextAnchor.MiddleCenter);
         }
-        if(hasGoal)OneLine(new Rect(r.x+20,textTop+46,r.width-40,21),goal,17,ink,true);
+        float detailsY=effectY+detailHeight;
+        if(hasGoal)OneLine(new Rect(r.x+20,detailsY,r.width-40,detailHeight),goal,largeHint?19:17,ink,true);
+        if(hasHint)OneLine(new Rect(r.x+20,detailsY+(hasGoal?detailHeight:0),r.width-40,hintHeight),hint,
+            largeHint?18:17,new Color(.34f,.28f,.19f),true);
         if(canClick)OneLine(new Rect(r.xMax-32,textTop,22,29),"›",25,stripe,true,TextAnchor.MiddleCenter);
 
         bool wasEnabled=GUI.enabled;
         GUI.enabled=canClick;
         GUI.SetNextControlName(control);
-        bool picked=GUI.Button(r,new GUIContent("",title+" · "+effect+(hasGoal?" · "+goal:"")),GUIStyle.none);
+        bool picked=GUI.Button(r,new GUIContent("",title+" · "+effect+(hasGoal?" · "+goal:"")+(hasHint?" · "+hint:"")),GUIStyle.none);
         GUI.enabled=wasEnabled;
         if(picked)PlaySound("ui-click",.4f);
         return picked;
@@ -301,13 +328,13 @@ public partial class IFLifeApp {
         const float top=740,height=142,badge=53;
         for(int i=0;i<count;i++){
             var p=s.players[i];
-            bool active=s.turn==i&&s.phase!="social"&&s.phase!="social-result";
+            bool active=s.turn==i&&s.phase!="social"&&s.phase!="social-result"&&s.phase!="retirement"&&!p.boardComplete;
             bool detailed=count<=2||s.turn==i||network&&i==me;
             float width=detailed?detailedWidth:summaryWidth;
             Frame(new Rect(x,top,width-10,height),false,active);
             DrawCharacterPortrait(new Rect(x+13,top+13,badge,badge),p.avatar,CharacterStageFor(p));
             float textX=x+badge+25;
-            string status=p.boardComplete?"은퇴 · 완주":!p.connected?"연결 끊김":active?"현재 차례":network&&i==me?"내 인생":"";
+            string status=!p.connected?"연결 끊김":p.boardComplete?"완주 준비":network&&i==me?"내 인생":"";
             if(Button(new Rect(x+width-70,top+11,53,32),"보기"))inspectedPlayer=i;
             OneLine(new Rect(textX,top+8,x+width-74-textX,31),p.name,21,cream,true);
             string growth="성장 "+LifeGame.Growth(p)+"/100";

@@ -76,7 +76,7 @@ public partial class IFLifeApp {
     void OverlayTurnStatus(){
         if(!MatchInProgress)return;
         var s=game.s;
-        string phase=s.phase=="social"?"공동 활동":s.phase=="social-result"?"공동 활동 결과":game.Current.name+"의 차례";
+        string phase=s.phase=="retirement"?"함께 마치는 노후 설계":s.phase=="social"?"공동 활동":s.phase=="social-result"?"공동 활동 결과":game.Current.name+"의 차례";
         string status=phase+" · "+(network?TurnSeconds+"초 남음":"선택 시간 일시 정지");
         Frame(new Rect(334,843,932,48),false,true);
         OneLine(new Rect(353,850,691,34),status,20,cream,true);
@@ -116,6 +116,11 @@ public partial class IFLifeApp {
             Fill(new Rect(0,0,1600,900),navy);TopBar();
             if(!started||game.s.players.Count==0){GUI.matrix=Matrix4x4.identity;return;}
             if(game.s.phase=="ending")EndingScreen();
+            else if(FinaleSettlementVisible){
+                DrawFinaleSettlement();
+                if(!conversationVisible)PlayerStrip();
+                MatchConversationControls();
+            }
             else{
                 StageBar();
                 GUI.enabled=!MenuOverlayOpen&&!blockingTransition&&!chatHit&&!CareerScreenVisible&&!BoardMoving;
@@ -143,16 +148,20 @@ public partial class IFLifeApp {
         else if(MenuOverlayOpen&&!DevelopmentMenuVisible&&!ItemPopupVisible&&!DiceVisible)OverlayTurnStatus();
         if(started&&!string.IsNullOrEmpty(notice)&&!MenuOverlayOpen){Frame(new Rect(350,873,900,26));Txt(new Rect(362,875,876,22),notice,13,faint,false,TextAnchor.MiddleCenter);}
         if(Time.unscaledTime<hintUntil&&!string.IsNullOrEmpty(boardHint)){Frame(new Rect(495,755,610,54));Txt(new Rect(513,766,575,35),boardHint,16,cream,false,TextAnchor.MiddleCenter);}
-        if(boardVisible&&game.s.phase!="ending"&&!CareerScreenVisible&&!blockingTransition&&!MenuOverlayOpen)CharacterSceneOverlay();
+        if(boardVisible&&game.s.phase!="ending"&&!FinaleSettlementVisible&&!CareerScreenVisible&&!blockingTransition&&!MenuOverlayOpen)CharacterSceneOverlay();
         if(DiceVisible&&!DevelopmentMenuVisible){GUI.enabled=true;DiceAnimationScreen();TransitionReactions();}
         GUI.enabled=true;
         if(ItemPopupVisible&&!DevelopmentMenuVisible)ItemCardPopup();
-        if(boardVisible&&game.s.running&&!BoardMoving&&!blockingTransition&&!MenuOverlayOpen)
+        if(boardVisible&&game.s.running&&!FinaleSettlementVisible&&!BoardMoving&&!blockingTransition&&!MenuOverlayOpen)
             DrawGrowthMilestone(CareerScreenVisible?new Rect(32,840,530,46):new Rect(32,659,530,46));
         if(DevelopmentMenuVisible)DrawDevelopmentMenu();
         GUI.matrix=Matrix4x4.identity;
     }
     void ReturnHome(){
+        if(!client&&game.s.phase=="ending"){
+            game.CompletePendingEpilogues();
+            SaveCompletedRecord();
+        }
         net?.Dispose();
         net=null;
         network=client=started=false;

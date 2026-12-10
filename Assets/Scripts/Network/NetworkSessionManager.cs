@@ -156,5 +156,5 @@ public sealed class NetworkSessionManager : IDisposable {
         return !virtualAdapters.Any(marker=>identity.IndexOf(marker,StringComparison.OrdinalIgnoreCase)>=0);
     }
 }
-[Serializable] public class Packet {public string type,text;public int player,value,serial,sequence,goal;public bool hasPlayerIndex;public Session state;}
+[Serializable] public class Packet {public string type,text;public int player,value,serial,sequence,goal,protocolVersion;public bool hasPlayerIndex;public Session state;}
 }

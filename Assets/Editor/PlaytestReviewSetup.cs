@@ -9,6 +9,9 @@ public static class PlaytestReviewSetup
 {
     public static void Build()
     {
+        CoordinatedFinaleSetup.Run();
+        ProjectRouteSetup.Tests();
+        DicePresentationSetup.Tests();
         PositionProgressSetup.Tests();
         PlaytestRewardSetup.Tests();
         PlaytestLanSetup.Tests();
@@ -123,7 +126,7 @@ public static class PlaytestReviewSetup
                 "Restoring the original match must preserve its choices and player turn.");
             Require((bool)open.Invoke(app,new object[]{true})&&app.Game.s.players.Count==2&&
                 app.Game.s.players.Select(p=>p.careerId).Distinct().Count()==2&&
-                app.Game.s.players.All(p=>LifeGame.SharedEndingMemory(p)?.card=="C02"),
+                app.Game.s.players.All(p=>LifeGame.SharedEndingMemory(p)!=null),
                 "The developer sample must show a real joint activity and different careers.");
             Debug.Log("IF LIFE DEVELOPMENT TOOLS PASSED: two-player sample, one step, interrupted roll, fast-forward, restore, no saved record, LAN isolation.");
         }

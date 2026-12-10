@@ -125,7 +125,7 @@ public static class PlaytestLanSetup {
                 }
 
                 bool guestChoseOpening=false,guestChoseRetirement=false;
-                bool sharedWalk=false;
+                bool sharedWalk=false,sharedFestival=false;
                 int remainingSteps=1200;
                 SyncGuest();
                 while(game.s.phase!="ending"&&remainingSteps-->0){
@@ -138,16 +138,32 @@ public static class PlaytestLanSetup {
                         guestChoseOpening=true;
                         continue;
                     }
-                    if(game.s.phase=="choice"&&game.s.turn==1&&game.s.card=="G131"&&!guestChoseRetirement){
+                    if(game.s.phase=="retirement"&&!guestChoseRetirement){
                         SyncGuest();
-                        int retirement=guestApp.Game.DefaultChoiceIndex(guestApp.Game.content.Get("G131"));
-                        Invoke(guestApp,"Send","choose",retirement,"",-1);
-                        WaitFor(()=>game.s.phase=="result",()=>Pump(hostApp,host),"guest's retirement choice reaches the host");
-                        var guestPlayer=game.s.players[1];
-                        Require(guestPlayer.goalFinishStats!=null&&guestPlayer.goalFinishStats.SequenceEqual(guestPlayer.stats),
-                            "retirement must lock the guest's score immediately");
+                        int retirement=game.content.Get("G131").defaultChoice;
+                        Invoke(hostApp,"Send","retire",retirement,"",0);
+                        Invoke(hostApp,"BroadcastNetworkState");
+                        WaitFor(()=>guestApp.Game.RetirementReady(0),()=>Pump(guestApp,guest),"guest sees the host is ready");
+                        Require(guestApp.Game.s.retirementChoices.Length==0&&game.s.players.All(player=>player.goalFinishStats==null),
+                            "a partial retirement must expose readiness without ballots or frozen scores");
+                        Invoke(guestApp,"Send","retire",retirement,"",-1);
+                        WaitFor(()=>game.s.phase=="ending",()=>Pump(hostApp,host),"guest's retirement reveals both results");
                         guestChoseRetirement=true;
                         continue;
+                    }
+                    if(game.s.phase=="social"&&game.FestivalActive){
+                        SyncGuest();
+                        int hostRole=game.CanVoteFestival(0,LifeGame.FestivalMarket)&&game.CanVoteFestival(1,LifeGame.FestivalStage)
+                            ?LifeGame.FestivalMarket:LifeGame.FestivalStage;
+                        int guestRole=1-hostRole;
+                        Require(game.Vote(0,hostRole),"host can take a festival role");
+                        Invoke(guestApp,"Send","vote",guestRole,"",-1);
+                        WaitFor(()=>game.s.votes[1]==guestRole,()=>Pump(hostApp,host),"guest takes a complementary festival role");
+                        game.Tick(0);
+                        Require(game.s.phase=="social-result"&&game.s.festivalSucceeded&&game.s.communityParticipants.SequenceEqual(new[]{0,1}),
+                            "the two distinct roles resolve one festival");
+                        SyncGuest();
+                        sharedFestival=true;
                     }
                     if(game.s.phase=="social"&&game.s.card=="C02"){
                         SyncGuest();
@@ -163,7 +179,7 @@ public static class PlaytestLanSetup {
                     float deadline=game.s.itemPopupRemaining>0?game.s.itemPopupRemaining:game.s.remaining;
                     game.Tick(Math.Max(deadline,.1f));
                 }
-                Require(guestChoseOpening&&sharedWalk&&guestChoseRetirement&&game.UsesGoalRanking&&game.s.phase=="ending"&&
+                Require(guestChoseOpening&&sharedWalk&&sharedFestival&&guestChoseRetirement&&game.UsesGoalRanking&&game.s.phase=="ending"&&
                     game.s.players.All(player=>player.boardComplete&&LifeGame.EndingUnlocked(player)&&
                         player.goalFinishStats?.Length==5&&game.RaceRank(player)>0),
                     "both network players must finish the board, lock their personal goal and unlock their endings");
@@ -174,10 +190,11 @@ public static class PlaytestLanSetup {
                     guestApp.Game.s.players.Select(guestApp.Game.RaceRank).SequenceEqual(game.s.players.Select(game.RaceRank))&&
                     guestApp.Game.s.players.Select(guestApp.Game.FinalGoalPercentText).SequenceEqual(game.s.players.Select(game.FinalGoalPercentText))&&
                     guestApp.Game.s.players[1].goalFinishStats.SequenceEqual(game.s.players[1].goalFinishStats)&&
+                    guestApp.Game.s.players.All(player=>LifeGame.SharedEndingMemory(player)?.festivalEvent==true)&&
                     guestApp.Game.s.players[0].history.Any(entry=>entry.card=="C02"&&entry.index==0&&entry.tags.Contains("community")&&entry.cause.Contains("게스트"))&&
                     guestApp.Game.s.players[1].history.Any(entry=>entry.card=="C02"&&entry.index==0&&entry.tags.Contains("community")&&entry.cause.Contains("방장")),
                     "the final snapshot must give both seats their endings and their real shared memory");
-                Debug.Log("IF LIFE TWO-PLAYER ENDING PASSED: localhost, guest retirement, frozen goal rates, matching ranks and endings, and shared memory.");
+                Debug.Log("IF LIFE TWO-PLAYER ENDING PASSED: localhost, complementary festival, sealed joint retirement, matching rank and festival memory.");
             }finally{
                 Invoke(guestApp,"ReturnHome");
                 Invoke(hostApp,"ReturnHome");
@@ -269,7 +286,7 @@ public static class PlaytestLanSetup {
 
     static void Join(IFLifeApp app,NetworkSessionManager host,NetworkSessionManager guest,string name,int avatar,int goal,int count){
         guest.Connect("127.0.0.1",host.Port);
-        guest.Send(guest.server,JsonUtility.ToJson(new Packet{type="join",text=name,value=avatar,goal=goal}));
+        guest.Send(guest.server,JsonUtility.ToJson(new Packet{type="join",text=name,value=avatar,goal=goal,protocolVersion=IFLifeApp.LanProtocolVersion}));
         WaitFor(()=>app.Game.s.players.Count==count,()=>Pump(app,host),"join "+name);
         var state=AwaitState(guest,s=>s.state.players.Count==count);
         Require(state.player==count-1&&state.state.players[state.player].name==name,"join did not assign the expected player");

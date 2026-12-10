@@ -1,4 +1,5 @@
 using System;
+using System.Reflection;
 using IFLife;
 using UnityEditor;
 using UnityEngine;
@@ -8,7 +9,50 @@ public static class DicePresentationSetup {
         var skin=Resources.Load<Texture2D>("Dice/UI/dice-plaza-skin");if(skin==null||skin.width!=1526||skin.height!=1030)throw new Exception("Dice popup skin missing or resized");
         if(IFLifeApp.DicePresentationProgress(0,false)!=0||IFLifeApp.DicePresentationProgress(14,false)>=1||IFLifeApp.DicePresentationProgress(1,true)!=1)throw new Exception("Progress must complete only on settled result");
         float old=0;for(int i=0;i<140;i++){float current=IFLifeApp.DicePresentationProgress(i/10f,false);if(current<old||current<0||current>.94f)throw new Exception("Invalid rolling progress");old=current;}
-        Debug.Log("IF LIFE DICE PRESENTATION CHECKS PASSED: plaza skin, live progress bounds, settled completion");
+        CheckNetworkResultAfterRolling();
+        Debug.Log("IF LIFE DICE PRESENTATION CHECKS PASSED: plaza skin, live progress, missed LAN roll, and final phase transition");
+    }
+    static void CheckNetworkResultAfterRolling(){
+        const BindingFlags members=BindingFlags.Instance|BindingFlags.NonPublic;
+        var go=new GameObject("LAN dice presentation test");
+        go.SetActive(false);
+        try{
+            var app=go.AddComponent<IFLifeApp>();
+            var model=new LifeGame(JsonUtility.FromJson<Content>(Resources.Load<TextAsset>("Cards/events").text));
+            model.Add("게스트",0,0);
+            var s=model.s;
+            s.players[0].positionRolls=2;
+            s.positionProgress=true;
+            s.phase="choice";
+            s.serial=s.boardMoveSerial=12;
+            s.diceA=s.dice=4;
+            var type=typeof(IFLifeApp);
+            type.GetField("game",members).SetValue(app,model);
+            type.GetField("client",members).SetValue(app,true);
+            type.GetField("started",members).SetValue(app,true);
+            type.GetMethod("UpdatePhysicalDice",members).Invoke(app,null);
+
+            if(!(bool)type.GetProperty("DiceVisible",members).GetValue(app)||
+                !(bool)type.GetField("quickDicePresentation",members).GetValue(app)||
+                (int)type.GetField("diceVisualSerial",members).GetValue(app)!=12)
+                throw new Exception("A client that misses rolling must still show the board move once");
+
+            type.GetField("diceResultUntil",members).SetValue(app,-100f);
+            type.GetMethod("UpdatePhysicalDice",members).Invoke(app,null);
+            if((bool)type.GetProperty("DiceVisible",members).GetValue(app))
+                throw new Exception("Repeated host snapshots must not replay the dice banner");
+
+            // A finale transition can replace a rolling snapshot without a retained board move.
+            type.GetField("diceAwaitingResult",members).SetValue(app,true);
+            s.phase="social";
+            s.serial=13;
+            s.boardMoveSerial=0;
+            type.GetMethod("UpdatePhysicalDice",members).Invoke(app,null);
+            if((bool)type.GetProperty("DiceVisible",members).GetValue(app))
+                throw new Exception("The rolling overlay must not block a shared activity");
+        }finally{
+            UnityEngine.Object.DestroyImmediate(go);
+        }
     }
     public static void Build(){
         const string path="Assets/Resources/Dice/UI/dice-plaza-skin.png";var importer=(TextureImporter)AssetImporter.GetAtPath(path);importer.textureType=TextureImporterType.Default;importer.npotScale=TextureImporterNPOTScale.None;importer.maxTextureSize=2048;importer.alphaIsTransparency=true;importer.mipmapEnabled=false;importer.textureCompression=TextureImporterCompression.Uncompressed;importer.filterMode=FilterMode.Bilinear;importer.wrapMode=TextureWrapMode.Clamp;importer.SaveAndReimport();

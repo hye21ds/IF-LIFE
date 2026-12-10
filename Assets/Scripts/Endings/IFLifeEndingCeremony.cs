@@ -9,7 +9,7 @@ public partial class IFLifeApp {
     float endingCeremonyStarted=-1,endingStoryStarted=-1;
 
     bool EndingCeremonyVisible=>endingCeremonyStarted>=0&&
-        Time.unscaledTime-endingCeremonyStarted<EndingCeremonyDuration;
+        (game.UsesCoordinatedFinale||Time.unscaledTime-endingCeremonyStarted<EndingCeremonyDuration);
 
     void BeginEndingPresentationEffects(){
         endingCeremonyStarted=qaMode?-1:Time.unscaledTime;

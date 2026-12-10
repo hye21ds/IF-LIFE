@@ -57,6 +57,7 @@ public static class GrowthRaceSetup {
 
  static void CheckRetirementRanking(){
   var game=New(2,true);
+  game.s.coordinatedFinale=false;
   var early=game.s.players[0];
   var late=game.s.players[1];
   PrepareRetiree(early,30,new[]{20,30,20,14,16});

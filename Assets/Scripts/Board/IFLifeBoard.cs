@@ -61,16 +61,16 @@ public partial class IFLifeApp {
 
         var retired=Enumerable.Range(0,players.Count).Where(i=>players[i].boardComplete).ToArray();
         if(retired.Length==0)return;
-        var finish=new Rect(area.x+14,area.yMax-49,149+retired.Length*47,41);
+        var finish=new Rect(area.x+14,area.yMax-49,162+retired.Length*47,41);
         Frame(finish,false,true);
-        OneLine(new Rect(finish.x+9,finish.y+5,133,31),"은퇴 · "+retired.Length+"명 완주",17,cream,true);
+        OneLine(new Rect(finish.x+9,finish.y+5,146,31),"완주 준비 · "+retired.Length+"/"+players.Count+"명",17,cream,true);
         for(int index=0;index<retired.Length;index++){
             int player=retired[index];
             var p=players[player];
-            Rect portrait=new Rect(finish.x+144+index*47,finish.y+3,34,34);
+            Rect portrait=new Rect(finish.x+158+index*47,finish.y+3,34,34);
             DrawCharacterPortrait(portrait,p.avatar,5);
             if(p.reactionUntil>0)CharacterImage(new Rect(portrait.x+24,portrait.y-5,22,22),CharacterArtwork.Reaction(p.reaction));
-            if(GUI.Button(portrait,new GUIContent("",p.name+" · 은퇴"),GUIStyle.none))inspectedPlayer=player;
+            if(GUI.Button(portrait,new GUIContent("",p.name+" · 완주 준비"),GUIStyle.none))inspectedPlayer=player;
         }
     }
 
@@ -100,22 +100,16 @@ public partial class IFLifeApp {
         BoardArtCrop(area);
         int currentTile=VisibleTurnTile();
         if(!boardOnly)DrawBoardRouteGuide(area,currentTile);
+        if(!boardOnly&&currentTile>=0)DrawBoardTileFocus(area,BoardMoving?VisibleMoveDestination:currentTile,BoardMoving);
         bool hasLandingEffect=TryBoardLandingEffect(out int landedTile,out float landingProgress);
         if(hasLandingEffect)DrawBoardLandingEffect(area,landedTile,landingProgress);
         int mapTile=boardOnly?DrawBoardMapTiles(area,currentTile):-1;
         DrawBoardPawns(area);
         var s=game.s;
         string round=s.positionProgress?"전체 "+(s.positionRound+1)+"라운드":(s.round+1)+" / 2 라운드";
-        Frame(new Rect(31,151,296,42));OneLine(new Rect(43,157,272,30),"32칸 도시 보드 · "+round,17,cream,true,TextAnchor.MiddleCenter);
+        Frame(new Rect(31,151,179,35));
+        OneLine(new Rect(40,154,161,29),boardOnly?"32칸 도시 보드":round,17,cream,true,TextAnchor.MiddleCenter);
         if(mapTile>=0)DrawBoardMapDetails(mapTile);
-        else if(currentTile>=0){
-            Frame(new Rect(338,151,481,42),false,hasLandingEffect);
-            string move=BoardMoveLabel();
-            string location=hasLandingEffect?"도착 · "+landedTile+"번 "+BoardLayout.Names[landedTile]:
-                BoardMoving&&!string.IsNullOrEmpty(move)?move:
-                game.Current.name+" 위치 · "+currentTile+"번 "+BoardLayout.Names[currentTile];
-            OneLine(new Rect(349,156,459,32),location,18,hasLandingEffect?BoardLandingAccent(landedTile):cream,true,TextAnchor.MiddleCenter);
-        }
         if(boardOnly){
             if(Button(new Rect(829,151,137,42),"칸 번호",!boardMapShowsNames))boardMapShowsNames=false;
             if(Button(new Rect(974,151,137,42),"칸 이름",boardMapShowsNames))boardMapShowsNames=true;
@@ -129,6 +123,19 @@ public partial class IFLifeApp {
         if(EventAction(new Rect(889,area.yMax-48,224,42),boardOnly?"기본 보기":"보드 지도",19)){
             boardOnly=!boardOnly;
             pinnedMapTile=-1;
+        }
+    }
+
+    void DrawBoardTileFocus(Rect area,int tile,bool destination){
+        if(Event.current.type!=EventType.Repaint)return;
+        Vector2 center=BoardScreenPoint(tile,area);
+        Color accent=destination?BoardLandingAccent(BoardLayout.Wrap(tile)):cream;
+        for(int i=0;i<28;i++){
+            float angle=i*2*Mathf.PI/28;
+            Vector2 point=center+new Vector2(Mathf.Cos(angle)*30,Mathf.Sin(angle)*15);
+            if(!area.Contains(point))continue;
+            Circle(point.x,point.y,3.3f,new Color(.02f,.04f,.07f,.8f));
+            Circle(point.x,point.y,1.8f,accent);
         }
     }
 

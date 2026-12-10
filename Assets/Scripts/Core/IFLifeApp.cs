@@ -9,6 +9,7 @@ public partial class IFLifeApp : MonoBehaviour {
     int me,sequence,selectedPlayer,previewAvatar,previewGoal; float sync,lastChat=-5,lastReaction=-5;
     string playerName="혜나",address="127.0.0.1",chatInput="",notice="",recordText="";
     const string ReduceMotionPreference="IFLife.Visual.ReduceMotion";
+    public const int LanProtocolVersion=2;
     bool reduceMotion;
     string[] hostLanAddresses=Array.Empty<string>();
     int hostLanAddressIndex;
@@ -33,7 +34,7 @@ public partial class IFLifeApp : MonoBehaviour {
         else if(openEnding)OpenDevelopmentEnding(sample:true);
     }
     void SetupLocal(){ResetDevelopmentPreview();ResetCharacterPresentation();net?.Dispose();net=null;network=false;client=false;me=0;game.s=new Session();for(int i=0;i<2;i++){game.Add(names[i],i,i);game.s.players[i].ready=true;}started=true;saved=false;notice="한 PC에서 현재 차례의 플레이어가 번갈아 선택합니다.";}
-    void StartGame(){if(!network){for(int i=0;i<game.s.players.Count;i++){var p=game.s.players[i];if(string.IsNullOrWhiteSpace(p.name))p.name="플레이어 "+(i+1);while(game.s.players.Take(i).Any(q=>q.name==p.name))p.name+="2";}}if(game.StartPositionGame()){saved=false;notice="";}}
+    void StartGame(){if(!network){for(int i=0;i<game.s.players.Count;i++){var p=game.s.players[i];if(string.IsNullOrWhiteSpace(p.name))p.name="플레이어 "+(i+1);while(game.s.players.Take(i).Any(q=>q.name==p.name))p.name+="2";}}if(game.StartPositionGame()){game.s.sequentialFinale=!network;saved=false;notice="";}}
     void Update(){
         if(HandleDevelopmentShortcuts())return;
         UpdatePhysicalDice();
@@ -57,7 +58,7 @@ public partial class IFLifeApp : MonoBehaviour {
             if(JoiningLanRoom){
                 lanJoinDeadline=Time.realtimeSinceStartup+4f;
                 notice="방장에게 입장을 요청하는 중입니다.";
-                net.Send(net.server,JsonUtility.ToJson(new Packet{type="join",text=playerName,value=previewAvatar,goal=previewGoal}));
+                net.Send(net.server,JsonUtility.ToJson(new Packet{type="join",text=playerName,value=previewAvatar,goal=previewGoal,protocolVersion=LanProtocolVersion}));
             }
             return;
         }
@@ -69,6 +70,10 @@ public partial class IFLifeApp : MonoBehaviour {
         try{var p=JsonUtility.FromJson<Packet>(incoming.text);if(p==null)return;
             if(client){
                 if(p.type=="welcome"&&p.player>=0&&p.player<4){
+                    if(p.protocolVersion!=LanProtocolVersion){
+                        LeavePendingLanRoom("방장과 같은 버전의 IF LIFE를 실행해주세요.");
+                        return;
+                    }
                     lanWelcomeReceived=true;
                     me=p.player;
                 }
@@ -96,6 +101,11 @@ public partial class IFLifeApp : MonoBehaviour {
     }
     void AcceptNetworkPlayer(NetworkSessionManager.Peer peer,Packet request){
         if(peer.closed||peer.player>=0)return;
+        if(request.protocolVersion!=LanProtocolVersion){
+            net.Send(peer,JsonUtility.ToJson(new Packet{type="error",text="방장과 같은 버전의 IF LIFE를 실행해주세요."}));
+            net.ClosePeer(peer);
+            return;
+        }
         if(game.s.phase!="lobby"||game.s.players.Count>=4){
             string reason=game.s.phase!="lobby"?"이미 시작한 방입니다. 방장이 다시 대기실을 열면 참가할 수 있습니다.":"방 정원 4명이 찼습니다. 빈 자리가 생기면 다시 참가할 수 있습니다.";
             net.Send(peer,JsonUtility.ToJson(new Packet{type="error",text=reason}));
@@ -108,7 +118,7 @@ public partial class IFLifeApp : MonoBehaviour {
         while(game.s.players.Any(p=>p.name==name))name+="2";
         game.Add(name,Mathf.Clamp(request.value,0,3),Mathf.Clamp(request.goal,0,2));
         peer.player=game.s.players.Count-1;
-        net.Send(peer,JsonUtility.ToJson(new Packet{type="welcome",player=peer.player}));
+        net.Send(peer,JsonUtility.ToJson(new Packet{type="welcome",player=peer.player,protocolVersion=LanProtocolVersion}));
         BroadcastNetworkState();
     }
     void HandleNetworkDisconnect(NetworkSessionManager.Peer peer){
@@ -139,15 +149,23 @@ public partial class IFLifeApp : MonoBehaviour {
         game.Log(players[index].name+" · 연결 끊김, 기본 선택으로 진행");
     }
     void BroadcastNetworkState(){
-        net?.SendToPlayers(index=>JsonUtility.ToJson(new Packet{type="state",player=index,hasPlayerIndex=true,state=game.s}));
+        if(net==null)return;
+        var state=game.s;
+        if(state.phase=="retirement"){
+            // Share readiness without revealing the host's pending ballots.
+            state=JsonUtility.FromJson<Session>(JsonUtility.ToJson(state));
+            state.retirementChoices=Array.Empty<int>();
+        }
+        net.SendToPlayers(index=>JsonUtility.ToJson(new Packet{type="state",player=index,hasPlayerIndex=true,state=state}));
     }
     void RemapNetworkPlayers(int[] newIndices){
         net.RemapPlayers(newIndices);
-        net.SendToPlayers(index=>JsonUtility.ToJson(new Packet{type="welcome",player=index}));
+        net.SendToPlayers(index=>JsonUtility.ToJson(new Packet{type="welcome",player=index,protocolVersion=LanProtocolVersion}));
         BroadcastNetworkState();
     }
     void RetryCurrentMatch(){
         if(game.s.phase!="ending")return;
+        game.CompletePendingEpilogues();
         SaveCompletedRecord();
         if(network)BroadcastNetworkState();
         int next=0;
@@ -168,6 +186,8 @@ public partial class IFLifeApp : MonoBehaviour {
         if(p.type=="retry"){if(!network||p.player==0)RetryCurrentMatch();return;}
         if(p.type=="jump-stage"){if(!network&&!DiceVisible&&!BoardMoving&&!CharacterGrowthVisible&&game.JumpToStage(p.value)){saved=false;ResetPhysicalDice();boardOnly=false;inventoryOpen=false;inspectedPlayer=-1;notice=(p.value+1)+"단계로 이동했습니다. 능력치·기록 유지 / 자유 진행으로 전환됩니다.";}return;}
         if(p.type=="vote"){game.Vote(p.player,p.value);return;}
+        if(p.type=="retire"){game.SubmitRetirement(p.player,p.value);return;}
+        if(p.type=="epilogue"){game.SubmitEpilogue(p.player,p.value);return;}
         if(p.player!=s.turn)return;
         if(p.type=="dismiss-item"){game.DismissItemCard();return;}
         if(s.itemPopupRemaining>0||BoardMoving||CharacterGrowthVisible)return;

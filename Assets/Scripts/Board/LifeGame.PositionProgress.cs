@@ -7,18 +7,21 @@ public partial class LifeGame {
 
     public bool StartPositionGame(){
         if(s.phase!="lobby"||s.players.Count<2||s.players.Any(p=>!p.ready||!p.connected))return false;
-        s.singleDie=true;s.positionProgress=true;
+        s.singleDie=true;s.positionProgress=true;s.coordinatedFinale=true;
         return Start();
     }
 
     public int StageOf(Player p){return s.positionProgress?(p.boardComplete||p.furthestBoardStage>=5?5:BoardLayout.StageAt(p.position)):s.stage;}
     public bool HasReachedBoardEnd(Player player)=>s.positionProgress&&player.position>=BoardLayout.Count-1;
+    public bool UsesCoordinatedFinale=>s.coordinatedFinale;
+    public float FinaleInputWindow(float seconds)=>s.sequentialFinale
+        ?seconds*Math.Max(1,s.players.Count(player=>player.connected)):seconds;
     public bool PositionChoiceLimitReached=>s.positionProgress&&s.positionChoices>=PositionChoicesPerTurn;
     static string LastBoardStory=>BoardLayout.CardId(BoardLayout.Count-1);
     bool HasRecord(string id){return Current.history.Any(h=>h.card==id);}
 
     void RecordPositionGoal(string card){
-        if(HasReachedBoardEnd(Current)&&card==LastBoardStory)LockGoalScore(Current);
+        if(!UsesCoordinatedFinale&&HasReachedBoardEnd(Current)&&card==LastBoardStory)LockGoalScore(Current);
     }
 
     void BeginPositionTurn(){
@@ -36,7 +39,7 @@ public partial class LifeGame {
         s.stage=BoardLayout.StageAt(Current.position);
         Current.furthestBoardStage=Math.Max(Current.furthestBoardStage,s.stage);
         s.positionLanding=true;
-        s.positionLandingCard=General(Current);
+        s.positionLandingCard=ProjectLandingStory(Current,General(Current));
         QueueLandingFollowup();
         ContinuePositionLanding();
     }
@@ -96,8 +99,9 @@ public partial class LifeGame {
         var stories=Current.pendingPositionStories;
         // An older session can have the former memory-theme card queued.
         stories.Remove("B12");
+        if(UsesCoordinatedFinale)stories.Remove(LastBoardStory);
         if(!string.IsNullOrEmpty(s.positionLandingCard)){
-            stories.Add(s.positionLandingCard);
+            if(!UsesCoordinatedFinale||s.positionLandingCard!=LastBoardStory)stories.Add(s.positionLandingCard);
             s.positionLandingCard="";
         }
         if(s.pendingLandingFollowupPlayer==s.turn&&!string.IsNullOrEmpty(s.pendingLandingFollowup)){
@@ -109,14 +113,21 @@ public partial class LifeGame {
             string id="J_"+Current.careerId+"_"+stage;
             if(!HasRecord(id)&&!stories.Contains(id))stories.Add(id);
         }
-        if(HasReachedBoardEnd(Current)&&!HasRecord(LastBoardStory)&&!stories.Contains(LastBoardStory))stories.Add(LastBoardStory);
+        if(!UsesCoordinatedFinale&&HasReachedBoardEnd(Current)&&!HasRecord(LastBoardStory)&&!stories.Contains(LastBoardStory))stories.Add(LastBoardStory);
     }
 
     void FinishPositionTurn(){
         QueuePositionStories();
         s.positionLanding=false;
-        if(HasReachedBoardEnd(Current)&&HasRecord(LastBoardStory)&&Current.pendingPositionStories.Count==0){
-            LockGoalScore(Current);
+        if(HasReachedBoardEnd(Current)&&Current.pendingPositionStories.Count==0&&(UsesCoordinatedFinale||HasRecord(LastBoardStory))){
+            if(UsesCoordinatedFinale&&s.boardMoveSerial==s.serial&&s.phase!="retirement-arrival"){
+                s.phase="retirement-arrival";
+                s.card=LastBoardStory;
+                s.remaining=0;
+                return;
+            }
+            if(UsesCoordinatedFinale)CompletePendingProject(Current);
+            else LockGoalScore(Current);
             Current.boardComplete=true;
         }
         EndPositionTurn();
@@ -133,15 +144,27 @@ public partial class LifeGame {
         for(int community=0;community<3;community++){
             int flag=1<<community;
             bool reached=community==0?s.players.All(p=>p.positionRolls>0):
+                community==2&&UsesCoordinatedFinale?s.players.All(p=>p.boardComplete):
                 s.players.All(p=>p.furthestBoardStage>=community*2+1);
             if((s.positionSocialMask&flag)==0&&reached){
-                s.positionSocialMask|=flag;s.phase="social";s.card="C0"+(community+1);s.votes=Enumerable.Repeat(-1,s.players.Count).ToArray();s.remaining=15;s.serial++;return;
+                s.positionSocialMask|=flag;
+                s.phase="social";
+                s.card="C0"+(community+1);
+                s.votes=Enumerable.Repeat(-1,s.players.Count).ToArray();
+                s.remaining=FestivalActive?FinaleInputWindow(FestivalChoiceSeconds):15;
+                s.serial++;
+                return;
             }
         }
         AdvancePositionTurn();
     }
     void AdvancePositionTurn(){
-        if(s.players.All(p=>p.boardComplete)){s.stage=5;s.turn=0;s.turningDone=true;OpenCompletion();return;}
+        if(s.players.All(p=>p.boardComplete)){
+            s.stage=5;s.turn=0;s.turningDone=true;
+            if(UsesCoordinatedFinale)OpenRetirement();
+            else OpenCompletion();
+            return;
+        }
         do{s.turn++;if(s.turn>=s.players.Count){s.turn=0;s.positionRound++;}}while(s.players[s.turn].boardComplete);
         BeginPositionTurn();
     }

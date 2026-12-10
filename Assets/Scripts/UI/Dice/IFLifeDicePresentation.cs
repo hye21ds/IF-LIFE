@@ -8,6 +8,7 @@ public partial class IFLifeApp {
     public static float DicePresentationProgress(float elapsed,bool settled){return settled?1:Mathf.Clamp(.94f*(1-Mathf.Exp(-Mathf.Max(0,elapsed)/1.75f)),0,.94f);}
     void DiceAnimationScreen(){
         bool rolling=game.s.phase=="rolling"||diceAwaitingResult;
+        if(quickDicePresentation){DrawQuickDice(rolling);return;}
         if(dicePopupSkin==null)dicePopupSkin=Resources.Load<Texture2D>("Dice/UI/dice-plaza-skin");
         Fill(new Rect(0,0,1600,900),new Color(.005f,.01f,.025f,.80f));
         if(dicePopupSkin!=null)Image(new Rect(0,0,1600,900),dicePopupSkin);else Frame(new Rect(300,135,1000,670));
@@ -35,6 +36,25 @@ public partial class IFLifeApp {
             OneLine(banner,game.s.dice+"칸",62,gold,true,TextAnchor.MiddleCenter);
             OneLine(new Rect(360,746,830,43),movement,21,cream,true,TextAnchor.MiddleCenter);
         }
+    }
+
+    void DrawQuickDice(bool rolling){
+        var panel=new Rect(367,367,408,112);
+        Frame(panel,false,!rolling);
+        if(rolling){
+            EventIcon(4,new Rect(panel.x+22,panel.y+24,40,36));
+            OneLine(new Rect(panel.x+80,panel.y+15,panel.width-104,45),"주사위 굴리는 중",29,cream,true);
+            DrawDiceProgress(new Rect(panel.x+26,panel.y+76,panel.width-52,12),DicePresentationProgress(diceTable==null?0:diceTable.Elapsed,false));
+            return;
+        }
+
+        var s=game.s;
+        Dice(new Rect(panel.x+22,panel.y+22,68,68),s.diceA);
+        int distance=Mathf.Max(0,VisibleMoveDestination-s.boardMoveFrom);
+        string label=distance<s.dice?distance+"칸만 이동":distance+"칸 이동";
+        OneLine(new Rect(panel.x+116,panel.y+12,panel.width-133,45),label,34,gold,true);
+        string destination=BoardLayout.Names[BoardLayout.Index(VisibleMoveDestination)];
+        OneLine(new Rect(panel.x+119,panel.y+65,panel.width-140,29),destination,20,cream);
     }
 
     void DrawDiceResultGlints(Rect banner){

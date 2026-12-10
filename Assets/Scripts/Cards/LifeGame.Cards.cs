@@ -47,6 +47,8 @@ public partial class LifeGame {
         var previous=PreviousCareerChoice(player,card);
         if(previous!=null)
             return "이전 선택 · "+previous.choice+"\n"+card.careerLeadIns[previous.index];
+        string project=ProjectStoryContext(player,card);
+        if(project.Length>0)return project;
         return card.cause=="B01"&&!string.IsNullOrEmpty(player.vacation)?"첫 여름방학의 선택 · "+player.vacation:"";
     }
 
@@ -60,7 +62,7 @@ public partial class LifeGame {
     }
 
     int[] PreviewChoiceDelta(Player player,Choice choice,bool discount) {
-        var card=s.phase=="choice"&&!string.IsNullOrEmpty(s.card)?content.Get(s.card):null;
+        var card=(s.phase=="choice"||s.phase=="retirement")&&!string.IsNullOrEmpty(s.card)?content.Get(s.card):null;
         int index=card==null?-1:Array.IndexOf(card.choices,choice);
         return ChoiceDelta(player,card,choice,index,discount);
     }
@@ -118,10 +120,12 @@ public partial class LifeGame {
         return StatNames[ItemStat(item)]+" +"+ItemGrowthGain(player);
     }
 
-    public int DefaultChoiceIndex(Card card) {
+    public int DefaultChoiceIndex(Card card)=>DefaultChoiceIndex(card,Current,s.discount);
+
+    public int DefaultChoiceIndex(Card card,Player player,bool discount=false) {
         int preferred=card.defaultChoice;
-        if(preferred>=0&&preferred<card.choices.Length&&Affordable(Current,card.choices[preferred],s.discount))return preferred;
-        return Array.FindIndex(card.choices,choice=>Affordable(Current,choice,s.discount));
+        if(preferred>=0&&preferred<card.choices.Length&&Affordable(player,card.choices[preferred],discount))return preferred;
+        return Array.FindIndex(card.choices,choice=>Affordable(player,choice,discount));
     }
 
     void ChooseAutomatically() {

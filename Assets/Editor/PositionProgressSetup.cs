@@ -15,7 +15,9 @@ public static class PositionProgressSetup {
    case "career":Check(g.SelectCareer(job%4),"career choice");break;
    case "navigation-route":g.SelectNavigationRoute(job/4);break;
    case "result":g.DismissItemCard();if(g.pendingItem>=0)g.ResolveReward(-1);g.Next();break;
-   case "social":for(int i=0;i<g.s.players.Count;i++)g.Vote(i,1);g.ResolveSocial();break;
+   case "social":for(int i=0;i<g.s.players.Count;i++)g.Vote(i,g.FestivalActive?LifeGame.FestivalRest:1);g.ResolveSocial();break;
+   case "retirement-arrival":g.Tick(0);break;
+   case "retirement":g.Tick(g.s.remaining);break;
    case "roulette":g.SpinTurning();break;
    case "roulette-result":g.NextTurning();break;
    case "growth":g.Grow(1);break;
@@ -76,6 +78,7 @@ public static class PositionProgressSetup {
   Check(expiry.Current.careerId=="JOB01"&&expiry.s.phase!="career","connected player receives a career when the deadline passes");
 
   var retired=New();
+  retired.s.coordinatedFinale=false;
   retired.Current.position=26;retired.Current.route="취업";retired.Current.careerId="JOB01";
   retired.Current.personalTurningDone=true;retired.s.phase="roll";
   var closingPlayer=retired.Current;
@@ -164,6 +167,7 @@ public static class PositionProgressSetup {
   int[] routes={0,2,1};
   for(int goal=0;goal<profiles.Length;goal++){
    var game=New();
+   game.s.coordinatedFinale=false;
    game.s.card="G131";
    var player=game.Current;
    player.goal=goal;

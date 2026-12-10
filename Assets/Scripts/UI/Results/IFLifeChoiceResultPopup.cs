@@ -29,6 +29,8 @@ public partial class IFLifeApp {
             OneLine(new Rect(111,491,567,36),game.UsesGoalRanking
                 ?GoalChangeLabel(player,state.choiceAfter,state.choiceBefore)
                 :PlayerGoalLabel(player),21,cream,true);
+        if(history.card=="B01"&&history.index>=0)
+            OneLine(new Rect(111,531,567,29),ChoicePathHint(game.content.Get("B01"),history.index),19,gold,true);
 
         int before=state.choiceBefore.Sum(),after=state.choiceAfter.Sum(),change=after-before;
         string growthChange=change==0?"":(change>0?"  ·  +":"  ·  ")+change;

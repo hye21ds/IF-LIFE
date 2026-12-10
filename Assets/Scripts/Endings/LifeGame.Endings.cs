@@ -26,7 +26,8 @@ public partial class LifeGame {
     public static int TagCount(Player player,string tag){return player.history.Count(record=>HasTag(record,tag));}
 
     static bool IsSharedEndingRecord(History record){
-        return record!=null&&record.index==0&&(record.card=="C01"||record.card=="C02"||record.card=="C03")&&
+        return record!=null&&(record.festivalEvent?record.festivalRole>=FestivalMarket&&record.festivalRole<FestivalRest:record.index==0)&&
+            (record.card=="C01"||record.card=="C02"||record.card=="C03")&&
             HasTag(record,"community");
     }
 
@@ -43,6 +44,11 @@ public partial class LifeGame {
     public int SharedEndingStage(Player player,History memory){
         var appearance=SharedAttendeeRecord(player,memory);
         return appearance!=null&&appearance.communityOccurrence>0?appearance.communityAvatarStage:content.Get(memory.card).stage;
+    }
+
+    public string SharedEndingRole(Player player,History memory){
+        var appearance=SharedAttendeeRecord(player,memory);
+        return appearance?.festivalEvent==true?FestivalRoleName(appearance.festivalRole):"";
     }
 
     static History SharedAttendeeRecord(Player player,History memory){

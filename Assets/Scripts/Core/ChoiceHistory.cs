@@ -9,6 +9,8 @@ namespace IFLife {
 [Serializable] public class History {
     public string card,title,choice,effect,cause="";
     public int index,communityOccurrence,communityAvatarStage;
+    public bool festivalEvent,festivalSucceeded;
+    public int festivalRole=-1;
     public string[] tags=new string[0];
 }
 }

@@ -54,11 +54,20 @@ dict(route='진학',a=True,title='연구를 이어간 삶',description='공부�
 dict(route='진학',a=False,title='배움을 현장으로 옮긴 삶',description='실무 과제와 실습으로 현장 경험을 쌓았습니다.')]
 from board_content import TILE_CARDS
 cards.extend(TILE_CARDS)
+card('PX01',3,'자립의 갈림길','새 프로젝트를 맡을 기회입니다. 익숙한 일을 꾸준히 이어갈까요, 새로운 사람들과 다른 일을 시작할까요?',[
+    choice('안정적인 프로젝트',[6,0,-4,0,0],record='안정적인 프로젝트'),
+    choice('새로운 프로젝트',[-3,3,0,0,4],record='새로운 프로젝트')],default=0)
+card('PX02',4,'관리해 온 계약','처음 약속한 일정을 지켜 온 덕에 다음 계약을 제안받았습니다. 수입을 늘리거나 일의 양을 조절할 수 있습니다.',[
+    choice('수입을 늘리고 일을 더 맡는다',[5,0,-3,0,0]),
+    choice('일의 양을 줄이고 휴식 시간을 둔다',[0,-3,3,2,0])],default=0,cause='PX01')
+card('PX03',4,'함께 만든 기회','새 프로젝트에서 만난 동료들이 다음 작업을 제안합니다. 일을 한 번 더 넓힐지, 이번 경험을 정리할지 결정합니다.',[
+    choice('동료와 다음 작업을 맡는다',[0,4,0,-3,3]),
+    choice('계획을 정리하고 여유를 되찾는다',[2,0,0,4,-3])],default=1,cause='PX01')
 from negative_content import NEGATIVE_CARDS
 cards.extend(NEGATIVE_CARDS)
 from career_content import JOB_CARDS, write_catalog
 cards.extend(JOB_CARDS)
 write_catalog(root)
 (root/'Assets/Resources/Cards/events.json').write_text(json.dumps(dict(cards=cards,endings=endings),ensure_ascii=False,indent=2),encoding='utf-8')
-assert len(cards)==104 and sum(len(c['choices']) for c in cards)==240
-print('104 cards / 12 careers / 36 new endings / 6 legacy endings generated')
+assert len(cards)==107 and sum(len(c['choices']) for c in cards)==246
+print('107 cards / 12 careers / 36 new endings / 6 legacy endings generated')
