@@ -12,7 +12,7 @@ public partial class IFLifeApp {
 
 
 
-    void Medallion(float x,float y,float size,int avatar){DrawCharacterPortrait(new Rect(x-size,y-size,size*2,size*2),avatar,CharacterStage);}
+    void Medallion(float x,float y,float size,int avatar,int stage=-1){DrawCharacterPortrait(new Rect(x-size,y-size,size*2,size*2),avatar,stage<0?CharacterStage:stage);}
 
     void Stats(Player p,Rect r,bool light=true){
         float step=r.width/5;

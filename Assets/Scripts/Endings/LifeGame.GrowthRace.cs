@@ -9,7 +9,7 @@ public partial class LifeGame {
     }
     public bool SelectNavigationRoute(int option){
         if(s.phase!="navigation-route"||option<0||option>2)return false;
-        Current.route=new[]{"취업","창업","진학"}[option];Current.careerId="";s.phase="career";s.remaining=20;s.serial++;return true;
+        Current.route=new[]{"취업","창업","진학"}[option];Current.careerId="";s.phase=s.positionProgress&&s.stage<2?"roll":"career";s.remaining=20;s.serial++;if(s.positionProgress&&s.positionLanding)ContinuePositionLanding();return true;
     }
 }
 }

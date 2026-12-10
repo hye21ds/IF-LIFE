@@ -10,6 +10,7 @@ public partial class IFLifeApp {
     }
     int BoardPositionStage {
         get {
+            if(game.s.positionProgress&&game.s.players.Count>0)return CharacterStageFor(game.Current);
             if(BoardMoving)return BoardWalkStage(game.s.boardMoveFrom,game.s.boardMoveTo,boardWalkStarted<0?0:Time.unscaledTime-boardWalkStarted);
             return game.s.players.Count>0?BoardLayout.StageAt(game.Current.position):game.s.stage;
         }

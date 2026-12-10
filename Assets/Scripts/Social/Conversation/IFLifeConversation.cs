@@ -54,7 +54,7 @@ public partial class IFLifeApp {
         foreach(string text in game.s.chat)list.Add(new ConversationEntry{avatar=-1,kind="chat",playerName="이전 대화",text=text});return list;
     }
     void DrawConversationRow(ConversationEntry entry,Rect r){
-        Frame(r);if(entry.avatar>=0)DrawCharacterPortrait(new Rect(r.x+5,r.y+6,35,35),entry.avatar,CharacterStage);else CharacterImage(new Rect(r.x+8,r.y+10,28,28),CharacterArtwork.Reaction("응원"));
+        Frame(r);if(entry.avatar>=0)DrawCharacterPortrait(new Rect(r.x+5,r.y+6,35,35),entry.avatar,game.s.positionProgress?game.s.players.Where(p=>p.name==entry.playerName).Select(CharacterStageFor).DefaultIfEmpty(0).First():CharacterStage);else CharacterImage(new Rect(r.x+8,r.y+10,28,28),CharacterArtwork.Reaction("응원"));
         Color tint=entry.kind=="chat"?new Color(.22f,.40f,.65f):entry.kind=="reaction"?new Color(.44f,.27f,.66f):new Color(.49f,.33f,.10f);
         Fill(new Rect(r.x+48,r.y+11,54,26),tint);OneLine(new Rect(r.x+50,r.y+11,50,26),entry.kind=="chat"?"[채팅]":entry.kind=="reaction"?"[감정]":"[선택]",13,cream,true,TextAnchor.MiddleCenter);
         string text=(entry.playerName??"도시 알림")+" · "+entry.text;int split=text.IndexOf("  /  ",StringComparison.Ordinal);
@@ -64,7 +64,7 @@ public partial class IFLifeApp {
     }
     void ChatPlayerStatus(){
         int count=game.s.players.Count;float step=1110f/count;
-        for(int i=0;i<count;i++){var p=game.s.players[i];float x=18+i*step;Frame(new Rect(x,815,step-12,65));DrawCharacterPortrait(new Rect(x+9,824,43,43),p.avatar,CharacterStage);OneLine(new Rect(x+62,819,step-82,22),p.name+" · "+(game.CareerOf(p)?.name??p.route)+" · "+LifeGame.Growth(p)+"/100"+(game.s.turn==i?" · 현재 차례":""),15,gold,true);float unit=(step-82)/5;for(int j=0;j<5;j++)OneLine(new Rect(x+62+j*unit,845,unit-3,24),(count<=2?LifeGame.StatNames[j]+" ":"")+p.stats[j],count<=2?13:14,cream,true,TextAnchor.MiddleCenter);}
+        for(int i=0;i<count;i++){var p=game.s.players[i];float x=18+i*step;Frame(new Rect(x,815,step-12,65));DrawCharacterPortrait(new Rect(x+9,824,43,43),p.avatar,CharacterStageFor(p));OneLine(new Rect(x+62,819,step-82,22),p.name+" · "+(game.CareerOf(p)?.name??p.route)+" · "+LifeGame.Growth(p)+"/100"+(game.s.turn==i?" · 현재 차례":""),15,gold,true);float unit=(step-82)/5;for(int j=0;j<5;j++)OneLine(new Rect(x+62+j*unit,845,unit-3,24),(count<=2?LifeGame.StatNames[j]+" ":"")+p.stats[j],count<=2?13:14,cream,true,TextAnchor.MiddleCenter);}
         Frame(new Rect(1134,738,455,41));OneLine(new Rect(1148,747,426,24),"다른 플레이어와 함께 활동으로 소통할 수 있어요!",14,cream,true,TextAnchor.MiddleCenter);
         if(EventAction(new Rect(1137,799,207,68),"대화 닫기",10)){chatOpen=false;GUI.FocusControl(null);}
         if(EventAction(new Rect(1356,799,231,68),"나의 가방  "+game.s.players[FocusPlayer].items.Count+" / 3",11))inventoryOpen=true;

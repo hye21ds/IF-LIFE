@@ -35,7 +35,7 @@ public partial class LifeGame {
         int num=c.id.StartsWith("B")?int.Parse(c.id.Substring(1)):0;if(num>=3&&num<=11){if(index==0)p.a++;else p.b++;}
         string effect=Effect(new Choice{delta=delta,item=ch.item,route=ch.route});p.history.Add(new History{card=c.id,title=c.title,choice=ch.text,effect=effect,index=index,tags=ch.tags,cause=string.IsNullOrEmpty(c.cause)?"":"첫 여름방학의 선택 · "+p.vacation});p.recent=ch.text;
         Log(p.name+" · "+ch.text+"  /  "+effect);s.result=ch.text+"\n"+effect;s.phase="result";s.remaining=8;s.discount=false;
-        if(ch.item>=0)Reward(p,ch.item);RecordGrowthRace(c.title);return true;
+        if(ch.item>=0)Reward(p,ch.item);if(s.positionProgress&&(c.id=="B02"||c.id.StartsWith("J_")&&c.id.EndsWith("_3")))Reward(p,rng.Next(4));RecordGrowthRace(c.title);return true;
     }
 
     public bool ConfirmChoiceResult(){if(s.phase!="result"||!s.choiceResultPending)return false;s.choiceResultPending=false;if(pendingItem>=0){s.remaining=20;return true;}Next();return true;}

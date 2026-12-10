@@ -8,18 +8,19 @@ using UnityEngine;
 namespace IFLife {
 // Board 기능의 게임 규칙
 public partial class LifeGame {
-    void BeginTurn() { s.pendingLandingFollowup="";s.pendingLandingFollowupPlayer=-1;s.serial++;s.itemUsed=false;s.discount=false;s.remaining=20;s.result="";if(s.round==0){s.phase=s.stage>=2&&string.IsNullOrEmpty(Current.route)?"navigation-route":s.stage>=2&&string.IsNullOrEmpty(Current.careerId)?"career":"roll";s.card="";} else {Current.position=Ends[s.stage];Open(Major(Current));} }
+    void BeginTurn() { if(s.positionProgress){BeginPositionTurn();return;} s.pendingLandingFollowup="";s.pendingLandingFollowupPlayer=-1;s.serial++;s.itemUsed=false;s.discount=false;s.remaining=20;s.result="";if(s.round==0){s.phase=s.stage>=2&&string.IsNullOrEmpty(Current.route)?"navigation-route":s.stage>=2&&string.IsNullOrEmpty(Current.careerId)?"career":"roll";s.card="";} else {Current.position=Ends[s.stage];Open(Major(Current));} }
 
     public void Roll(int first=0,int second=0) {
         if(s.phase!="roll"&&s.phase!="rolling")return;
         s.diceA=first==0?rng.Next(1,7):Math.Max(1,Math.Min(6,first));
         s.diceB=second==0?rng.Next(1,7):Math.Max(1,Math.Min(6,second));
-        s.dice=s.diceA+s.diceB;s.boardMoveFrom=Current.position;s.boardMoveTo=Current.position+s.dice;s.boardMovePlayer=s.turn;s.boardMoveSerial=s.serial;Current.position=BoardLayout.Wrap(s.boardMoveTo);QueueLandingFollowup();Open(General(Current));
+        s.dice=s.diceA+s.diceB;s.boardMoveFrom=Current.position;s.boardMoveTo=Current.position+s.dice;s.boardMovePlayer=s.turn;s.boardMoveSerial=s.serial;Current.position=BoardLayout.Wrap(s.boardMoveTo);if(s.positionProgress){OpenPositionArrival();return;}QueueLandingFollowup();Open(General(Current));
     }
 
     public void Next() {
         if(s.phase!="result"||pendingItem>=0)return;
         s.choiceResultPending=false;
+        if(s.positionProgress){NextPositionEvent();return;}
         if(OpenLandingFollowup())return;
         s.turn++;if(s.turn<s.players.Count){BeginTurn();return;}s.turn=0;
         if(s.round==0){s.round=1;BeginTurn();return;}
@@ -28,6 +29,7 @@ public partial class LifeGame {
     }
 
     void AdvanceStage(){
+        if(s.positionProgress){EndPositionTurn();return;}
         if(s.stage==2&&!s.turningDone){s.turn=0;s.phase="roulette";s.remaining=20;s.serial++;return;}
         if(s.stage==1||s.stage==3){s.rewardPlayers=Enumerable.Range(0,s.players.Count).ToList();NextStageReward();return;}FinishStage();
     }

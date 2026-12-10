@@ -15,7 +15,7 @@ public partial class IFLifeApp {
         if(choiceRecordReference==null)choiceRecordReference=Resources.Load<Texture2D>("Results/choice-record-reference");
         var s=game.s;var p=game.Current;var card=game.content.Get(s.card);var history=p.history.Last();
         if(choiceRecordReference!=null)Image(new Rect(125,0,1350,900),choiceRecordReference);else Frame(new Rect(125,80,1350,760));
-        ChoiceRecordBlank(574,175,70,69,new Rect(1100,184,6,53));DrawCharacterPortrait(ChoiceRecordRect(578,179,62,62),p.avatar,CharacterStage);
+        ChoiceRecordBlank(574,175,70,69,new Rect(1100,184,6,53));DrawCharacterPortrait(ChoiceRecordRect(578,179,62,62),p.avatar,CharacterStageFor(p));
         ChoiceRecordBlank(649,183,570,56,new Rect(1100,184,6,53));OneLine(ChoiceRecordRect(653,185,560,53),p.name+" · "+card.title,27,cream,true,TextAnchor.MiddleLeft);
         ChoiceRecordBlank(398,278,291,71,new Rect(1165,268,5,82));ChoiceRecordText(401,279,286,69,history.choice,33,navy);
         ChoiceRecordBlank(752,270,430,77,new Rect(1165,268,5,82));Txt(ChoiceRecordRect(760,275,414,70),card.description,21,navy,false,TextAnchor.MiddleCenter);

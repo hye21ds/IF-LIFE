@@ -4,11 +4,11 @@ using System.IO;
 using UnityEngine;
 using IFLife;
 public static class CareerReachabilitySetup {
- public static void Tests(){
+ public static void Tests(bool positionProgress=false){
   var content=JsonUtility.FromJson<Content>(Resources.Load<TextAsset>("Cards/events").text);var reference=new LifeGame(content);var proof=new System.Collections.Generic.List<string>();
   foreach(var job in reference.careers.careers){var found=new System.Collections.Generic.HashSet<string>();
    for(int roll=0;roll<36&&found.Count<3;roll++)for(int opening=0;opening<3&&found.Count<3;opening++)for(int seed=0;seed<16&&found.Count<3;seed++)for(int pattern=0;pattern<27&&found.Count<3;pattern++)foreach(var target in reference.AllEndings.Where(e=>e.careerId==job.id)){
-    if(found.Contains(target.id))continue;var g=new LifeGame(content);g.rng=new System.Random(seed);g.Add("A",0,0);g.Add("B",1,1);foreach(var p in g.s.players)p.ready=true;g.Start();int safety=0;
+    if(found.Contains(target.id))continue;var g=new LifeGame(content);g.rng=new System.Random(seed);g.Add("A",0,0);g.Add("B",1,1);foreach(var p in g.s.players)p.ready=true;if(positionProgress)g.StartPositionGame();else g.Start();int safety=0;
     while(g.s.phase!="ending"&&safety++<1500){switch(g.s.phase){
      case "roll":g.Roll(roll==0?6:roll==1?2:(roll/6+1),roll==0?6:roll==1?3:(roll%6+1));break;
      case "career":g.SelectCareer(Array.FindIndex(g.CareerOptions(),c=>c.id==job.id));break;
@@ -26,6 +26,6 @@ public static class CareerReachabilitySetup {
    }
    Debug.Log("CAREER REACHABILITY "+job.id+": "+found.Count+"/3");if(found.Count!=3)throw new Exception("Unreachable career endings "+job.id+" found "+string.Join(",",found));
   }
-  Directory.CreateDirectory("Logs");File.WriteAllLines("Logs/career-ending-replays.txt",proof);Debug.Log("IF LIFE ALL 36 ENDINGS REACHED THROUGH REAL GAMES");
+  Directory.CreateDirectory("Logs");File.WriteAllLines(positionProgress?"Logs/position-ending-replays.txt":"Logs/career-ending-replays.txt",proof);Debug.Log("IF LIFE ALL 36 ENDINGS REACHED THROUGH REAL GAMES");
  }
 }

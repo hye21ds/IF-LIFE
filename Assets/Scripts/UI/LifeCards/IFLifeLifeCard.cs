@@ -19,7 +19,7 @@ public partial class IFLifeApp {
         LifeCardCrop(new Rect(507,207,3,48),508,207,315,48);LifeCardText(510,207,312,48,game.CareerOf(p)?.name??(string.IsNullOrEmpty(p.route)?"아직 정하지 않은 길":p.route),29,navy);
         LifeCardCrop(new Rect(1027,207,3,48),1027,207,236,48);LifeCardText(1028,207,233,48,LifeGame.Goals[Mathf.Clamp(p.goal,0,LifeGame.Goals.Length-1)],29,navy);
         LifeCardBlank(550,285,860,50);LifeCardText(550,285,860,50,"인생 성장도 "+LifeGame.Growth(p)+" / 100",26,navy);if(game.CareerOf(p)!=null)EventIcon(game.CareerOf(p).icon,LifeCardRect(415,205,55,55));
-        Rect face=LifeCardRect(130,64,188,188);DrawCharacterPortrait(face,p.avatar,CharacterStage);
+        Rect face=LifeCardRect(130,64,188,188);DrawCharacterPortrait(face,p.avatar,CharacterStageFor(p));
 
         for(int i=0;i<5;i++){
             float x=97+i*281.5f;LifeCardBlank(x,421,224,62);LifeCardText(x,420,224,62,p.stats[i].ToString(),46,navy);

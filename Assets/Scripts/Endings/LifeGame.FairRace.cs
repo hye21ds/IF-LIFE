@@ -4,6 +4,7 @@ namespace IFLife {
 public partial class LifeGame {
     // All players share a rank bucket for one decision round; never use input order.
     public int CompetitiveRound(Player p){
+        if(s.positionProgress&&s.phase!="growth")return s.positionRound+1;
         if(s.phase=="growth")return 25+Math.Max(1,p.reflectionCount);
         int slot=s.phase=="social"?2:s.phase=="roulette"||s.phase=="roulette-result"?3:s.round;
         return s.stage*4+slot+1;
@@ -26,6 +27,7 @@ public partial class LifeGame {
         s.choiceResultPending=false;s.negativeCard="";s.itemPopupRemaining=0;s.itemPopupCard=-1;s.boardMoveSerial=0;s.diceA=s.diceB=s.dice=0;
         s.turningDone=stage>2;s.turningIndex=-1;
         foreach(var p in s.players){p.position=Starts[stage];p.finalReview=false;p.finalEndingId="";p.reflectionCount=0;}
+        if(s.positionProgress){s.positionLanding=false;s.positionLandingCard="";s.positionPrelude=false;foreach(var p in s.players){p.boardComplete=false;p.furthestBoardStage=stage;p.personalTurningDone=stage>2;}}
         BeginTurn();return true;
     }
 
