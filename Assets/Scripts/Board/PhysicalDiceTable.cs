@@ -6,6 +6,8 @@ namespace IFLife {
 // A separate physics world keeps the dice tray independent of the 2D board UI.
 public sealed class PhysicalDiceTable : IDisposable {
     public Action<float> Impact;
+    readonly int[] faceFlips=new int[2];
+    readonly GameObject[,,] facePips=new GameObject[2,6,2];
     readonly Scene scene;
     readonly PhysicsScene physics;
     readonly GameObject root;
@@ -24,8 +26,8 @@ public sealed class PhysicalDiceTable : IDisposable {
     public RenderTexture Texture {get;private set;}
     static readonly Vector3[] Normals={Vector3.up,Vector3.down,Vector3.right,Vector3.left,Vector3.forward,Vector3.back};
     static readonly int[] Values={1,6,3,4,2,5};
-    public int First {get{return UpperFace(bodies[0].rotation);}}
-    public int Second {get{return UpperFace(bodies[1].rotation);}}
+    public int First {get{return BinaryFace(UpperFace(bodies[0].rotation),faceFlips[0]);}}
+    public int Second {get{return BinaryFace(UpperFace(bodies[1].rotation),faceFlips[1]);}}
     public PhysicalDiceTable(bool graphics=true){
         this.graphics=graphics;
 #if UNITY_EDITOR
@@ -45,7 +47,7 @@ public sealed class PhysicalDiceTable : IDisposable {
         Mesh rounded=graphics?RoundedCube():null;
         for(int i=0;i<2;i++){
             var die=Box("Physical die "+(i+1),new Vector3(i==0?-1.4f:1.4f,3,0),Vector3.one,surface,ivory);
-            if(graphics){die.GetComponent<MeshFilter>().sharedMesh=rounded;AddPips(die.transform,gold);}
+            if(graphics){die.GetComponent<MeshFilter>().sharedMesh=rounded;AddPips(die.transform,gold,i);}
             if(graphics){var sound=die.AddComponent<DiceContactSound>();sound.contact=speed=>Impact?.Invoke(speed);}
             var body=die.AddComponent<Rigidbody>();body.mass=1;body.linearDamping=.18f;body.angularDamping=.32f;body.maxAngularVelocity=35;body.collisionDetectionMode=CollisionDetectionMode.ContinuousDynamic;body.solverIterations=12;body.solverVelocityIterations=6;bodies[i]=body;
         }
@@ -72,15 +74,22 @@ public sealed class PhysicalDiceTable : IDisposable {
         }
         var mesh=new Mesh{name="Rounded ivory die"};mesh.SetVertices(vertices);mesh.SetNormals(normals);mesh.SetTriangles(triangles,0);mesh.RecalculateBounds();owned.Add(mesh);return mesh;
     }
-    void AddPips(Transform die,Material material){
-        for(int face=0;face<6;face++){
-            int value=Values[face];var points=new List<Vector2>();if(value%2==1)points.Add(Vector2.zero);if(value>=2){points.Add(new Vector2(-.22f,-.22f));points.Add(new Vector2(.22f,.22f));}if(value>=4){points.Add(new Vector2(-.22f,.22f));points.Add(new Vector2(.22f,-.22f));}if(value==6){points.Add(new Vector2(-.22f,0));points.Add(new Vector2(.22f,0));}
+    // Three 1-faces and three 2-faces. An independent fair label flip per die
+    // makes either result equiprobable for every possible physical orientation.
+    public static int BinaryFace(int physicalFace,int flip){return 1+(((physicalFace-1)&1)^(flip&1));}
+    void AddPips(Transform die,Material material,int index){
+        for(int face=0;face<6;face++)for(int value=1;value<=2;value++){
+            var group=new GameObject("Face "+Values[face]+" · "+value+" pip(s)");group.layer=30;group.transform.SetParent(die,false);facePips[index,face,value-1]=group;
             Vector3 n=Normals[face],u=Mathf.Abs(n.y)>.5f?Vector3.right:Vector3.up,v=Vector3.Cross(n,u);
-            foreach(var point in points){var pip=GameObject.CreatePrimitive(PrimitiveType.Sphere);pip.name="Gold pip "+value;pip.layer=30;pip.transform.SetParent(die,false);pip.transform.localPosition=n*.499f+u*point.x+v*point.y;pip.transform.localRotation=Quaternion.FromToRotation(Vector3.up,n);pip.transform.localScale=new Vector3(.155f,.024f,.155f);pip.GetComponent<Collider>().enabled=false;pip.GetComponent<Renderer>().sharedMaterial=material;}
+            Vector2[] points=value==1?new[]{Vector2.zero}:new[]{new Vector2(-.22f,-.22f),new Vector2(.22f,.22f)};
+            foreach(var point in points){var pip=GameObject.CreatePrimitive(PrimitiveType.Sphere);pip.name="Gold pip";pip.layer=30;pip.transform.SetParent(group.transform,false);pip.transform.localPosition=n*.499f+u*point.x+v*point.y;pip.transform.localRotation=Quaternion.FromToRotation(Vector3.up,n);pip.transform.localScale=new Vector3(.155f,.024f,.155f);pip.GetComponent<Collider>().enabled=false;pip.GetComponent<Renderer>().sharedMaterial=material;}
+            group.SetActive(value==BinaryFace(Values[face],faceFlips[index]));
         }
     }
     float Range(float min,float max){return min+(float)random.NextDouble()*(max-min);}
-    public void Throw(int seed){
+    public void Throw(int seed,int firstFlip=0,int secondFlip=0){
+        faceFlips[0]=firstFlip&1;faceFlips[1]=secondFlip&1;
+        if(graphics)for(int i=0;i<2;i++)for(int face=0;face<6;face++)for(int value=1;value<=2;value++)facePips[i,face,value-1].SetActive(value==BinaryFace(Values[face],faceFlips[i]));
         random=new System.Random(seed);Elapsed=0;quiet=0;accumulator=0;nudges=0;Settled=false;
         for(int i=0;i<2;i++){var b=bodies[i];b.isKinematic=false;b.position=origin+new Vector3(i==0?-1.7f:1.7f,2.8f+i*.6f,Range(-.8f,.8f));b.rotation=Quaternion.Euler(Range(0,360),Range(0,360),Range(0,360));b.linearVelocity=new Vector3(i==0?Range(1,3):Range(-3,-1),Range(1,3),Range(-1.2f,1.2f));b.angularVelocity=new Vector3(Range(8,20),Range(-18,18),Range(-20,20));b.WakeUp();}
     }

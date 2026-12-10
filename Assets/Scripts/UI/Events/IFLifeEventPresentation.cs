@@ -30,7 +30,7 @@ public partial class IFLifeApp {
             Txt(new Rect(x+13,301,w-26,75),"두 개의 주사위를 굴려 도시를 걸어보세요.\n도착한 칸에서 새로운 선택을 만납니다.",18,ink,false,TextAnchor.MiddleCenter);
             GoldDice(new Rect(x+102,383,198,151));
             if(EventAction(new Rect(x,551,w,58),MyTurn?"주사위 두 개 굴리기":"친구의 차례를 기다리는 중",4,true,MyTurn&&s.phase=="roll"))Send("roll");
-            OneLine(new Rect(x,644,w,29),"두 주사위의 합계만큼 이동합니다 · 2~12칸",16,muted,false,TextAnchor.MiddleCenter);return;
+            OneLine(new Rect(x,644,w,29),"각 주사위 1·2 · 합계 2~4칸 (25%·50%·25%)",16,muted,false,TextAnchor.MiddleCenter);return;
         }
 
         var card=game.content.Get(s.card);bool followup=card.id=="G04"||card.id=="G05"||card.id=="G06";OneLine(new Rect(x+9,194,w-18,19),followup?"도착 사건 완료 · 첫 방학에서 이어지는 후속 이야기":s.round==1?"단계 주요 사건":"도착 칸 · "+BoardLayout.Names[BoardLayout.Index(game.Current.position)],12,muted,false,TextAnchor.MiddleCenter);OneLine(new Rect(x,211,w,43),card.title,28,navy,true,TextAnchor.MiddleCenter);Rule(x+51,261,w-102);

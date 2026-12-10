@@ -17,7 +17,7 @@ namespace IFLife {
     public List<Player> players=new List<Player>(); public List<string> feed=new List<string>(),chat=new List<string>();
     public int communitySerial,communityStage;public int[] communityParticipants=new int[0];
     public int boardMoveSerial,boardMovePlayer,boardMoveFrom,boardMoveTo;
-    public int diceA,diceB,diceSeed; public Vector3 dicePositionA,dicePositionB; public Quaternion diceRotationA,diceRotationB;
+    public int diceFlipA,diceFlipB;public int diceA,diceB,diceSeed; public Vector3 dicePositionA,dicePositionB; public Quaternion diceRotationA,diceRotationB;
     public int stage,round,turn,serial,dice; public string phase="lobby",card="",result="",pendingPlayer="";
     public bool itemUsed,discount; public float remaining=20; public int[] votes; public bool running; public int rewardItem=-1; public List<int> rewardPlayers=new List<int>();
 }
