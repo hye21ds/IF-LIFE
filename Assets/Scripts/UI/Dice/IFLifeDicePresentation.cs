@@ -21,16 +21,18 @@ public partial class IFLifeApp {
             // 투명도를 유지하며 실제 주사위만 배경 위에 합성합니다.
             GUI.DrawTexture(DiceView,diceTable.Texture,ScaleMode.StretchToFill,true);
         }
-        DrawDiceProgress(new Rect(371,683,807,31),DicePresentationProgress(diceTable==null?0:diceTable.Elapsed,!rolling));
-        if(rolling)OneLine(new Rect(360,746,830,43),"바닥에 닿아 완전히 멈추면 결과가 결정됩니다",21,cream,true,TextAnchor.MiddleCenter);
+        if(rolling){
+            DrawDiceProgress(new Rect(371,683,807,31),DicePresentationProgress(diceTable==null?0:diceTable.Elapsed,false));
+            OneLine(new Rect(360,746,830,43),"바닥에 닿아 완전히 멈추면 결과가 결정됩니다",21,cream,true,TextAnchor.MiddleCenter);
+        }
         else{
-            var banner=new Rect(350,385,900,130);
+            var banner=new Rect(480,628,640,101);
             Frame(banner,false,true);
-            Frame(new Rect(355,390,890,120));
+            Frame(new Rect(banner.x+5,banner.y+5,banner.width-10,banner.height-10));
             DrawDiceResultGlints(banner);
             int distance=Mathf.Max(0,VisibleMoveDestination-game.s.boardMoveFrom);
             string movement=distance<game.s.dice?"마지막 칸까지 "+distance+"칸 이동합니다":"도시의 칸을 따라 이동합니다";
-            OneLine(new Rect(375,394,850,112),game.s.dice+"칸",68,gold,true,TextAnchor.MiddleCenter);
+            OneLine(banner,game.s.dice+"칸",62,gold,true,TextAnchor.MiddleCenter);
             OneLine(new Rect(360,746,830,43),movement,21,cream,true,TextAnchor.MiddleCenter);
         }
     }
@@ -46,7 +48,7 @@ public partial class IFLifeApp {
         Fill(new Rect(banner.center.x-streak*.5f,banner.yMax-6,streak,2),highlight);
         for(int i=0;i<12;i++){
             float angle=(i+.3f)*2*Mathf.PI/12;
-            var point=banner.center+new Vector2(Mathf.Cos(angle)*(318+147*expansion),Mathf.Sin(angle)*(37+43*expansion));
+            var point=banner.center+new Vector2(Mathf.Cos(angle)*(banner.width*.36f+120*expansion),Mathf.Sin(angle)*(banner.height*.30f+34*expansion));
             DrawMotionGlint(point,(i%3==0?8:5)*(1-progress*.45f),highlight,opacity*.88f);
         }
     }

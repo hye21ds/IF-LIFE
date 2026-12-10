@@ -143,7 +143,7 @@ public partial class IFLifeApp {
         if(started&&!string.IsNullOrEmpty(notice)&&!MenuOverlayOpen){Frame(new Rect(350,873,900,26));Txt(new Rect(362,875,876,22),notice,13,faint,false,TextAnchor.MiddleCenter);}
         if(Time.unscaledTime<hintUntil&&!string.IsNullOrEmpty(boardHint)){Frame(new Rect(495,755,610,54));Txt(new Rect(513,766,575,35),boardHint,16,cream,false,TextAnchor.MiddleCenter);}
         if(boardVisible&&game.s.phase!="ending"&&!CareerScreenVisible&&!blockingTransition&&!MenuOverlayOpen)CharacterSceneOverlay();
-        if(DiceVisible&&!DevelopmentMenuVisible){DiceAnimationScreen();GUI.enabled=true;TransitionReactions();}
+        if(DiceVisible&&!DevelopmentMenuVisible){GUI.enabled=true;DiceAnimationScreen();TransitionReactions();}
         GUI.enabled=true;
         if(ItemPopupVisible&&!DevelopmentMenuVisible)ItemCardPopup();
         if(DevelopmentMenuVisible)DrawDevelopmentMenu();
