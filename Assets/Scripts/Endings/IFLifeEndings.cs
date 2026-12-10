@@ -307,7 +307,7 @@ public partial class IFLifeApp {
             return;
         }
         var evidence=new HashSet<History>(game.EndingEvidence(person,ending));
-        float width=viewport.width-33;
+        float width=viewport.width-45;
         var titles=records.Select(h=>{
             string caption=string.IsNullOrEmpty(h.title)?h.choice:string.IsNullOrEmpty(h.choice)?h.title:h.title+"  /  "+h.choice;
             return evidence.Contains(h)?"엔딩에 반영 · "+caption:caption;
@@ -317,7 +317,7 @@ public partial class IFLifeApp {
         var titleHeights=titles.Select(title=>TextBlockHeight(title,width,19,true)).ToArray();
         var noteHeights=notes.Select(note=>TextBlockHeight(note,width-18,17,false)).ToArray();
         float total=titleHeights.Sum()+noteHeights.Sum()+records.Length*16;
-        historyScroll=GUI.BeginScrollView(viewport,historyScroll,new Rect(0,0,viewport.width-14,Mathf.Max(total,viewport.height)));
+        historyScroll=GUI.BeginScrollView(viewport,historyScroll,new Rect(0,0,viewport.width-30,Mathf.Max(total,viewport.height)));
         float rowY=0;
         for(int i=0;i<records.Length;i++){
             Color titleColor=evidence.Contains(records[i])?new Color(.49f,.29f,.13f):ink;

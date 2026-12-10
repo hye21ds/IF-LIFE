@@ -135,6 +135,7 @@ public partial class IFLifeApp {
         foreach(string name in screens){
             CloseMatchOverlay();
             chatOpen=boardOnly=previewGuestEntry=false;
+            endingSelectionInitialized=false;
             SetupLocal();
             if(gameplayScreens.Contains(name))PrepareGameplayRevisionPreview(name);
             else if(journeyScreens.Contains(name))PrepareJourneyReview(name);
@@ -240,6 +241,7 @@ public partial class IFLifeApp {
             client=screen.StartsWith("69-");
             me=client?1:0;
             InitializeEndingPresentation(game.s.players.Count);
+            if(selectedPlayer!=me)throw new InvalidOperationException("The ending did not open on this seat's player.");
             showSharedEndingScene=screen.StartsWith("70-");
             return;
         }
