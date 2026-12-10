@@ -15,11 +15,10 @@ public partial class LifeGame {
     }
 
     public string General(Player p) {
-        if(s.stage==1&&s.round==0&&!string.IsNullOrEmpty(p.vacation)&&!p.history.Any(h=>h.card=="G04"||h.card=="G05"||h.card=="G06"))return p.vacation=="근무"?"G05":p.vacation=="여행"?"G06":"G04";
         return BoardLayout.IsWarning(p.position)?"G"+(200+rng.Next(6)):BoardLayout.CardId(p.position);
     }
 
-    void Open(string id) {s.card=id;s.phase="choice";s.remaining=20;if(content.Get(id).kind=="negative")ApplyNegativeEvent();}
+    void Open(string id) {s.choiceResultPending=false;s.negativeCard="";s.card=id;s.phase="choice";s.remaining=20;if(content.Get(id).kind=="negative")ApplyNegativeEvent();}
 
     public static string Effect(Choice c,bool discount=false) {
         var l=new List<string>();for(int i=0;i<5;i++){int v=c.delta[i];if(i==0&&v<0&&discount)v=Math.Min(0,v+5);if(v!=0)l.Add(StatNames[i]+" "+(v>0?"+":"")+v);}

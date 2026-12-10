@@ -7,6 +7,7 @@ using UnityEngine;
 
 namespace IFLife {
 [Serializable] public class Session {
+    public string pendingLandingFollowup="";public int pendingLandingFollowupPlayer=-1;
     public bool freeStageNavigation;public int sharedTurningIndex=-1;public int growthRaceStep;
     public bool choiceResultPending;public int[] choiceBefore=new int[0],choiceAfter=new int[0];
     public int systemVersion=2,turningIndex=-1;public bool turningDone;

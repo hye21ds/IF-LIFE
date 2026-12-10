@@ -8,18 +8,19 @@ using UnityEngine;
 namespace IFLife {
 // Board 기능의 게임 규칙
 public partial class LifeGame {
-    void BeginTurn() { s.serial++;s.itemUsed=false;s.discount=false;s.remaining=20;s.result="";if(s.round==0){s.phase=s.stage>=2&&string.IsNullOrEmpty(Current.route)?"navigation-route":s.stage>=2&&string.IsNullOrEmpty(Current.careerId)?"career":"roll";s.card="";} else {Current.position=Ends[s.stage];Open(Major(Current));} }
+    void BeginTurn() { s.pendingLandingFollowup="";s.pendingLandingFollowupPlayer=-1;s.serial++;s.itemUsed=false;s.discount=false;s.remaining=20;s.result="";if(s.round==0){s.phase=s.stage>=2&&string.IsNullOrEmpty(Current.route)?"navigation-route":s.stage>=2&&string.IsNullOrEmpty(Current.careerId)?"career":"roll";s.card="";} else {Current.position=Ends[s.stage];Open(Major(Current));} }
 
     public void Roll(int first=0,int second=0) {
         if(s.phase!="roll"&&s.phase!="rolling")return;
         s.diceA=first==0?rng.Next(1,7):Math.Max(1,Math.Min(6,first));
         s.diceB=second==0?rng.Next(1,7):Math.Max(1,Math.Min(6,second));
-        s.dice=s.diceA+s.diceB;s.boardMoveFrom=Current.position;s.boardMoveTo=Math.Min(Ends[s.stage],Current.position+s.dice);s.boardMovePlayer=s.turn;s.boardMoveSerial=s.serial;Current.position=s.boardMoveTo;Open(General(Current));
+        s.dice=s.diceA+s.diceB;s.boardMoveFrom=Current.position;s.boardMoveTo=Math.Min(Ends[s.stage],Current.position+s.dice);s.boardMovePlayer=s.turn;s.boardMoveSerial=s.serial;Current.position=s.boardMoveTo;QueueLandingFollowup();Open(General(Current));
     }
 
     public void Next() {
         if(s.phase!="result"||pendingItem>=0)return;
         s.choiceResultPending=false;
+        if(OpenLandingFollowup())return;
         s.turn++;if(s.turn<s.players.Count){BeginTurn();return;}s.turn=0;
         if(s.round==0){s.round=1;BeginTurn();return;}
         if(s.stage==0||s.stage==2||s.stage==4){s.phase="social";s.card="C0"+(s.stage/2+1);s.votes=Enumerable.Repeat(-1,s.players.Count).ToArray();s.remaining=15;s.serial++;return;}

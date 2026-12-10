@@ -11,7 +11,7 @@ public static class GrowthRaceSetup {
   }
   foreach(string memory in new[]{"학습","근무","여행"}){
    var g=New();g.s.stage=1;g.s.round=0;g.s.phase="roll";g.Current.position=5;g.Current.vacation=memory;
-   string expected=memory=="학습"?"G04":memory=="근무"?"G05":"G06";g.Roll(6,6);Check(g.s.card==expected,"follow-up overrides even warning landing");g.Choose(g.content.Get(g.s.card).defaultChoice);
+   string expected=memory=="학습"?"G04":memory=="근무"?"G05":"G06";g.Roll(6,6);Check(g.content.Get(g.s.card).kind=="negative"&&g.s.pendingLandingFollowup==expected,"warning landing first, follow-up queued");g.Next();Check(g.s.card==expected&&g.s.phase=="choice","follow-up opens after landing confirmation");g.Choose(g.content.Get(g.s.card).defaultChoice);
    Check(g.Current.history.Count(h=>h.card==expected)==1,"one recorded follow-up");Check(g.General(g.Current)!=expected,"follow-up not repeated");
    var snapshot=JsonUtility.FromJson<Session>(JsonUtility.ToJson(g.s));Check(snapshot.players[0].vacation==memory&&snapshot.players[0].history.Any(h=>h.card==expected),"follow-up snapshot");
   }

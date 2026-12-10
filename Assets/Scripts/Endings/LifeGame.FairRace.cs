@@ -22,7 +22,7 @@ public partial class LifeGame {
     // Keep the stage shortcut, while distinguishing it from a normally completed race.
     public bool JumpToStage(int stage){
         if(stage<0||stage>5||stage==s.stage||s.phase=="lobby"||s.phase=="ending")return false;
-        s.freeStageNavigation=true;s.stage=stage;s.turn=0;s.round=0;s.running=true;s.card="";s.result="";s.rewardItem=-1;s.pendingPlayer="";s.rewardPlayers.Clear();s.votes=null;
+        s.pendingLandingFollowup="";s.pendingLandingFollowupPlayer=-1;s.freeStageNavigation=true;s.stage=stage;s.turn=0;s.round=0;s.running=true;s.card="";s.result="";s.rewardItem=-1;s.pendingPlayer="";s.rewardPlayers.Clear();s.votes=null;
         s.choiceResultPending=false;s.negativeCard="";s.itemPopupRemaining=0;s.itemPopupCard=-1;s.boardMoveSerial=0;s.diceA=s.diceB=s.dice=0;
         s.turningDone=stage>2;s.turningIndex=-1;
         foreach(var p in s.players){p.position=Starts[stage];p.finalReview=false;p.finalEndingId="";p.reflectionCount=0;}

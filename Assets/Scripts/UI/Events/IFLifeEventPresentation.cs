@@ -33,7 +33,7 @@ public partial class IFLifeApp {
             OneLine(new Rect(x,644,w,29),"두 주사위의 합계만큼 이동합니다 · 2~12칸",16,muted,false,TextAnchor.MiddleCenter);return;
         }
 
-        var card=game.content.Get(s.card);OneLine(new Rect(x,211,w,43),card.title,28,navy,true,TextAnchor.MiddleCenter);Rule(x+51,261,w-102);
+        var card=game.content.Get(s.card);bool followup=card.id=="G04"||card.id=="G05"||card.id=="G06";OneLine(new Rect(x+9,194,w-18,19),followup?"도착 사건 완료 · 첫 방학에서 이어지는 후속 이야기":s.round==1?"단계 주요 사건":"도착 칸 · "+BoardLayout.Names[BoardLayout.Index(game.Current.position)],12,muted,false,TextAnchor.MiddleCenter);OneLine(new Rect(x,211,w,43),card.title,28,navy,true,TextAnchor.MiddleCenter);Rule(x+51,261,w-102);
         string description=card.description;if(!string.IsNullOrEmpty(card.cause))description="첫 방학의 기억 · "+game.Current.vacation+"\n"+description;
         Txt(new Rect(x+9,280,w-18,91),description,18,ink);
         int count=card.choices.Length;float gap=count>2?77:108;float y=379;
@@ -60,7 +60,7 @@ public partial class IFLifeApp {
         if(EventAction(new Rect(1356,799,231,68),"나의 가방  "+game.s.players[FocusPlayer].items.Count+" / 3",11))inventoryOpen=true;
     }
     void EventSocial(float x,float w){
-        var s=game.s;var card=game.content.Get(s.card);OneLine(new Rect(x,215,w,43),card.title,26,ink,true,TextAnchor.MiddleCenter);Txt(new Rect(x+7,274,w-14,72),card.description,17,ink);
+        var s=game.s;var card=game.content.Get(s.card);bool followup=card.id=="G04"||card.id=="G05"||card.id=="G06";OneLine(new Rect(x+9,194,w-18,19),followup?"도착 사건 완료 · 첫 방학에서 이어지는 후속 이야기":s.round==1?"단계 주요 사건":"도착 칸 · "+BoardLayout.Names[BoardLayout.Index(game.Current.position)],12,muted,false,TextAnchor.MiddleCenter);OneLine(new Rect(x,215,w,43),card.title,26,ink,true,TextAnchor.MiddleCenter);Txt(new Rect(x+7,274,w-14,72),card.description,17,ink);
         for(int i=0;i<s.players.Count;i++){var p=s.players[i];float y=354+i*69;OneLine(new Rect(x+4,y,w-8,25),p.name+" · "+(s.votes[i]<0?"생각하는 중":s.votes[i]==0?"함께할게요":"이번에는 쉬어요"),16,ink,true);bool editable=!network||i==me;if(Button(new Rect(x,y+26,w/2-5,35),"참여하기",s.votes[i]==0,editable&&game.Affordable(p,card.choices[0])))Send("vote",0,player:i);if(Button(new Rect(x+w/2+5,y+26,w/2-5,35),"쉬어가기",s.votes[i]==1,editable))Send("vote",1,player:i);}
         Txt(new Rect(x+4,640,w-8,62),"참여  "+LifeGame.Effect(card.choices[0])+"\n휴식  "+LifeGame.Effect(card.choices[1])+" · "+Mathf.CeilToInt(s.remaining)+"초",14,ink);
     }

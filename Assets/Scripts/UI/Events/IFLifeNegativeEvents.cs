@@ -10,7 +10,7 @@ public partial class IFLifeApp {
         var s=game.s;var card=game.content.Get(s.card);int index=Mathf.Clamp(int.Parse(card.id.Substring(1))-200,0,5);
         Fill(new Rect(0,0,1600,900),new Color(0,0,0,.76f));Frame(new Rect(258,122,1084,662));
         OneLine(new Rect(310,145,980,51),"주의 이벤트 발생 · "+card.title,32,new Color(1,.64f,.45f),true,TextAnchor.MiddleCenter);
-        Rule(300,208,1000);if(negativeCardsArt!=null)Crop(new Rect(292,235,310,414),negativeCardsArt,negativeCardCrops[index]);
+        Rule(300,208,1000);OneLine(new Rect(642,209,650,23),string.IsNullOrEmpty(s.pendingLandingFollowup)?"도착 칸 · 이벤트 / 부정 카드 자동 적용":"도착 칸 · 이벤트 / 확인 후 방학 후속 이야기로 이어집니다",13,faint);if(negativeCardsArt!=null)Crop(new Rect(292,235,310,414),negativeCardsArt,negativeCardCrops[index]);
         Txt(new Rect(642,234,650,70),card.description,22,cream);
         OneLine(new Rect(648,304,635,31),"능력치에 즉시 반영되었습니다",19,gold,true);
         float t=Mathf.SmoothStep(0,1,(Time.unscaledTime-negativeShownAt)/.85f);
@@ -28,3 +28,4 @@ public partial class IFLifeApp {
     }
 }
 }
+
