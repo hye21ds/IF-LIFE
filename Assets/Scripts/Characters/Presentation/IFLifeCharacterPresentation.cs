@@ -3,7 +3,7 @@ using System.Linq;
 using UnityEngine;
 namespace IFLife {
 public partial class IFLifeApp {
-    public const float CharacterGrowthDuration=5.5f;
+    public const float CharacterGrowthDuration=2.4f;
     int growthFromStage=-1,growthToStage=-1;
     public static bool IsCharacterStageAdvance(int previous,int current){return previous>=0&&previous<6&&current>previous&&current<6;}
     int[] observedPlayerStages={-1,-1,-1,-1};
@@ -17,11 +17,11 @@ public partial class IFLifeApp {
         if(!game.s.positionProgress)return Mathf.Clamp(game.s.stage,0,5);
         if(BoardMoving&&game.s.players[game.s.boardMovePlayer]==p){
             int steps=Mathf.FloorToInt(Mathf.Clamp((boardWalkStarted<0?0:Time.unscaledTime-boardWalkStarted)/BoardStepSeconds,0,game.s.boardMoveTo-game.s.boardMoveFrom));
-            return BoardLayout.StageAt(Mathf.Min(31,game.s.boardMoveFrom+steps));
+            return BoardLayout.StageAt(Mathf.Min(VisibleMoveDestination,game.s.boardMoveFrom+steps));
         }
         return game.StageOf(p);
     }
-    void ResetCharacterPresentation(){observedBoardMove=-1;boardWalkActive=false;boardWalkStarted=-1;observedCharacterStage=-1;for(int i=0;i<observedPlayerStages.Length;i++)observedPlayerStages[i]=-1;growthFromStage=growthToStage=-1;observedCommunitySerial=-1;growthStarted=communityUntil=-100;wasCommunity=false;communityPlayers=new int[0];for(int i=0;i<displayedPositions.Length;i++)displayedPositions[i]=Vector2.zero;}
+    void ResetCharacterPresentation(){observedBoardMove=-1;boardWalkActive=false;boardWalkStarted=-1;observedCharacterStage=-1;for(int i=0;i<observedPlayerStages.Length;i++)observedPlayerStages[i]=-1;growthFromStage=growthToStage=-1;observedCommunitySerial=-1;growthStarted=communityUntil=-100;wasCommunity=false;communityPlayers=new int[0];inspectedBoardTile=-1;careerCatalogSerial=-1;}
     void UpdateCharacterPresentation(){
         if(game==null||!started||game.s.phase=="lobby"){ResetCharacterPresentation();return;}
         if(BoardMoving||DiceVisible)return;
@@ -41,19 +41,31 @@ public partial class IFLifeApp {
         float radius=Math.Min(r.width,r.height)/2;Circle(r.center.x+1,r.center.y+2,radius,new Color(0,0,0,.3f));Circle(r.center.x,r.center.y,radius,gold);Circle(r.center.x,r.center.y,radius-2,navy);Circle(r.center.x,r.center.y,radius-5,itemTints[Mathf.Clamp(avatar,0,3)]);
         CharacterImage(new Rect(r.x+5,r.y+5,r.width-10,r.height-10),CharacterArtwork.Portrait(avatar,stage));
     }
-    void DrawBoardCharacter(Player p,int index,Vector2 foot,bool crowded){
-        float w=crowded?78:96,h=w*1.5f;
-        CharacterImage(new Rect(foot.x-w*.48f,foot.y-5,w*.96f,w*.48f),CharacterArtwork.Load("Effects/character_shadow"));
+    void DrawBoardCharacter(Player p,int index,Vector2 foot,Rect area){
         bool active=game.s.turn==index&&game.s.phase!="social";
-        if(active)Circle(foot.x,foot.y,32+Mathf.Sin(Time.unscaledTime*3)*2,new Color(1,.78f,.30f,.25f));
-        Rect body=new Rect(foot.x-w/2,foot.y-h*352/384f,w,h);CharacterImage(body,CharacterArtwork.Body(p.avatar,CharacterStageFor(p)));
-        Circle(foot.x+w*.39f,foot.y-8,10,gold);Circle(foot.x+w*.39f,foot.y-8,8,navy);Txt(new Rect(foot.x+w*.39f-9,foot.y-18,18,20),(index+1).ToString(),12,cream,true,TextAnchor.MiddleCenter);
-        if(CharacterStageFor(p)>=2)CharacterImage(new Rect(body.xMax-6,body.y+30,26,26),CharacterArtwork.Career(p.route));
-        if(p.reactionUntil>0){float bubbleY=Mathf.Max(195,body.y-43);Frame(new Rect(foot.x-22,bubbleY,44,40),true);CharacterImage(new Rect(foot.x-18,bubbleY+3,36,34),CharacterArtwork.Reaction(p.reaction));}
-        float nameY=body.y<180?foot.y+13:body.y-24,nameWidth=crowded?94:122;Frame(new Rect(foot.x-nameWidth/2,nameY,nameWidth,25));OneLine(new Rect(foot.x-nameWidth/2+3,nameY+3,nameWidth-6,19),p.name,16,cream,true,TextAnchor.MiddleCenter);
-        // 같은 칸에서는 몸 그림보다 발 근처를 눌러 각각 구분할 수 있게 합니다.
-        Rect hit=crowded?new Rect(foot.x-18,foot.y-16,36,32):new Rect(body.x-3,body.y,w+6,h+10);
-        if(GUI.Button(hit,new GUIContent("",p.name+"의 인생 카드"),GUIStyle.none))inspectedPlayer=index;
+        float w=active?77:61;
+        float h=Mathf.Min(w*1.5f,Mathf.Max(28,(foot.y-area.yMin-5)*384/352f));
+        Rect body=new Rect(Mathf.Clamp(foot.x-w/2,area.xMin+3,area.xMax-w-3),foot.y-h*352/384f,w,h);
+        bool identify=active||body.Contains(Event.current.mousePosition);
+        CharacterImage(new Rect(foot.x-24,foot.y-5,48,22),CharacterArtwork.Load("Effects/character_shadow"));
+        if(active)Circle(foot.x,foot.y,23+Mathf.Sin(Time.unscaledTime*3)*2,new Color(1,.78f,.30f,.34f));
+        CharacterImage(body,CharacterArtwork.Body(p.avatar,CharacterStageFor(p)));
+        Circle(foot.x,foot.y+5,11,gold);
+        Circle(foot.x,foot.y+5,9,navy);
+        OneLine(new Rect(foot.x-8,foot.y-4,16,18),(index+1).ToString(),14,cream,true,TextAnchor.MiddleCenter);
+        if(identify){
+            float x=Mathf.Clamp(foot.x-52,area.xMin+3,area.xMax-107);
+            float y=body.y>area.yMin+32?body.y-27:Mathf.Min(foot.y+18,area.yMax-27);
+            Frame(new Rect(x,y,104,25));
+            OneLine(new Rect(x+4,y+2,96,21),p.name,17,cream,true,TextAnchor.MiddleCenter);
+        }
+        if(p.reactionUntil>0){
+            float x=Mathf.Clamp(body.xMax-9,area.xMin+2,area.xMax-35);
+            float y=Mathf.Max(area.yMin+3,body.y);
+            Frame(new Rect(x,y,33,33),true);
+            CharacterImage(new Rect(x+3,y+3,27,27),CharacterArtwork.Reaction(p.reaction));
+        }
+        if(GUI.Button(body,new GUIContent("",p.name+"의 인생 카드"),GUIStyle.none))inspectedPlayer=index;
     }
     void DrawGrowthEffect(Rect r){
         float elapsed=Time.unscaledTime-growthStarted;

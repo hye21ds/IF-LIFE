@@ -17,42 +17,93 @@ public partial class IFLifeApp {
         return new Vector2(target.x+(p.x*BoardLayout.SourceWidth-BoardCrop.x)/BoardCrop.width*target.width,target.y+(p.y*BoardLayout.SourceHeight-BoardCrop.y)/BoardCrop.height*target.height);
     }
     void BoardArtCrop(Rect target){if(boardArt!=null)GUI.DrawTextureWithTexCoords(target,boardArt,new Rect(BoardCrop.x/BoardLayout.SourceWidth,1-(BoardCrop.y+BoardCrop.height)/BoardLayout.SourceHeight,BoardCrop.width/BoardLayout.SourceWidth,BoardCrop.height/BoardLayout.SourceHeight));}
-    Vector2 BoardPoint(int position){return BoardScreenPoint(position,new Rect(19,145,1104,562));}
-    public static Vector2 BoardPawnSlot(Vector2 center,Rect area,int count,int slot){
-        if(count<=1)return center;
-        const float xStep=86,yStep=48;
-        int row=slot/2,columns=Math.Min(2,count-row*2);
-        const float margin=52;
-        float halfHeight=count>2?yStep*.5f:0;
-        center.x=Mathf.Clamp(center.x,area.x+margin+xStep*.5f,area.xMax-margin-xStep*.5f);
-        center.y=Mathf.Clamp(center.y,area.y+32+halfHeight,area.yMax-38-halfHeight);
-        return center+new Vector2((slot%2-(columns-1)*.5f)*xStep,row*yStep-halfHeight);
+    public static Rect BoardStackMarker(Vector2 center,Rect area){
+        const float width=52,height=34;
+        float x=Mathf.Clamp(center.x-width/2,area.xMin+3,area.xMax-width-3);
+        float y=Mathf.Clamp(center.y-height-6,area.yMin+3,area.yMax-height-3);
+        return new Rect(x,y,width,height);
     }
-    void ExpandedBoard(){
-        Fill(new Rect(0,0,1600,900),navy);
-        var area=new Rect(12,16,1576,868);BoardArtCrop(area);DrawCrispBoardLabels(area);
-        for(int i=0;i<game.s.players.Count;i++){
-            var p=game.s.players[i];int count=game.s.players.Count(q=>q.position==p.position),slot=game.s.players.Take(i).Count(q=>q.position==p.position);
-            DrawBoardCharacter(p,i,BoardPawnSlot(BoardPawnPoint(p,i,area),area,count,slot),count>1);
+
+    int inspectedBoardTile=-1;
+    Rect BoardArea {get{return boardOnly?new Rect(19,145,1104,724):new Rect(19,145,1104,562);}}
+
+    void DrawBoardPawns(Rect area){
+        var players=game.s.players;
+        int moving=BoardMoving?game.s.boardMovePlayer:-1;
+        var stacks=Enumerable.Range(0,players.Count)
+            .Where(i=>!players[i].boardComplete&&i!=moving)
+            .GroupBy(i=>players[i].position);
+        foreach(var stack in stacks){
+            int[] members=stack.ToArray();
+            if(members.Length==1){
+                int index=members[0];
+                DrawBoardCharacter(players[index],index,BoardScreenPoint(stack.Key,area),area);
+                continue;
+            }
+            Vector2 center=BoardScreenPoint(stack.Key,area);
+            Rect marker=BoardStackMarker(center,area);
+            bool active=members.Contains(game.s.turn);
+            Circle(center.x,center.y,8,active?gold:cream);
+            if(Button(marker,members.Length+"명",active))inspectedBoardTile=stack.Key;
+            var reacting=members.Select(i=>players[i]).FirstOrDefault(p=>p.reactionUntil>0);
+            if(reacting!=null)CharacterImage(new Rect(marker.x+9,marker.y-27,34,26),CharacterArtwork.Reaction(reacting.reaction));
         }
-        Frame(new Rect(26,28,420,44));OneLine(new Rect(38,34,395,32),"확대 보드 · 32칸 · "+game.Current.name+"의 차례",19,cream,true);
-        if(Button(new Rect(468,28,250,44),crispBoardLabels?"선명한 칸 안내 켜짐":"원본 칸 보기"))crispBoardLabels=!crispBoardLabels;
-        if(Button(new Rect(1330,28,240,48),"게임으로 돌아가기"))boardOnly=false;
+        if(moving>=0&&moving<players.Count){
+            var p=players[moving];
+            DrawBoardCharacter(p,moving,BoardPawnPoint(p,moving,area),area);
+        }
+
+        var retired=Enumerable.Range(0,players.Count).Where(i=>players[i].boardComplete).ToArray();
+        if(retired.Length==0)return;
+        var finish=new Rect(area.x+14,area.yMax-49,149+retired.Length*47,41);
+        Frame(finish,false,true);
+        OneLine(new Rect(finish.x+9,finish.y+5,133,31),"은퇴 · "+retired.Length+"명 완주",17,cream,true);
+        for(int index=0;index<retired.Length;index++){
+            int player=retired[index];
+            var p=players[player];
+            Rect portrait=new Rect(finish.x+144+index*47,finish.y+3,34,34);
+            DrawCharacterPortrait(portrait,p.avatar,5);
+            if(p.reactionUntil>0)CharacterImage(new Rect(portrait.x+24,portrait.y-5,22,22),CharacterArtwork.Reaction(p.reaction));
+            if(GUI.Button(portrait,new GUIContent("",p.name+" · 은퇴"),GUIStyle.none))inspectedPlayer=player;
+        }
+    }
+
+    void BoardStackScreen(){
+        var players=game.s.players;
+        Fill(new Rect(0,0,1600,900),new Color(0,0,0,.68f));
+        Frame(new Rect(425,196,750,500),true);
+        OneLine(new Rect(475,220,650,55),BoardLayout.Names[BoardLayout.Index(inspectedBoardTile)]+"에 있는 플레이어",28,ink,true,TextAnchor.MiddleCenter);
+        int row=0;
+        for(int i=0;i<players.Count;i++){
+            var p=players[i];
+            if(p.boardComplete||p.position!=inspectedBoardTile)continue;
+            Rect choice=new Rect(504,297+row++*69,592,55);
+            DrawCharacterPortrait(new Rect(choice.x+2,choice.y+5,44,44),p.avatar,CharacterStageFor(p));
+            if(Button(new Rect(choice.x+57,choice.y,choice.width-57,choice.height),p.name+" · 인생 카드 보기",i==game.s.turn)){
+                inspectedPlayer=i;
+                inspectedBoardTile=-1;
+            }
+        }
+        if(row==0)OneLine(new Rect(500,311,600,52),"이 칸에 남아 있는 말이 없습니다.",20,ink,false,TextAnchor.MiddleCenter);
+        if(Button(new Rect(920,622,172,45),"닫기"))inspectedBoardTile=-1;
     }
 
     void CityBoard(){
-        var area=new Rect(19,145,1104,562);
-        Frame(new Rect(12,138,1118,576));BoardArtCrop(area);
-        for(int i=0;i<game.s.players.Count;i++){
-            var p=game.s.players[i];int count=game.s.players.Count(q=>q.position==p.position),slot=game.s.players.Take(i).Count(q=>q.position==p.position);
-            Vector2 target=BoardPawnSlot(BoardPawnPoint(p,i,area),area,count,slot);
-            displayedPositions[i]=target;
-            DrawBoardCharacter(p,i,displayedPositions[i],count>1);
-        }
+        var area=BoardArea;
+        Frame(new Rect(12,138,1118,area.height+14));
+        BoardArtCrop(area);
+        if(boardOnly&&crispBoardLabels)DrawCrispBoardLabels(area);
+        DrawBoardPawns(area);
         var s=game.s;
         string round=s.positionProgress?"전체 "+(s.positionRound+1)+"라운드":(s.round+1)+" / 2 라운드";
-        Frame(new Rect(31,151,296,42));OneLine(new Rect(43,157,272,30),"32칸 도시 보드 · "+round,14,cream,true,TextAnchor.MiddleCenter);
-        if(EventAction(new Rect(914,657,198,42),"보드 크게 보기",19))boardOnly=true;
+        Frame(new Rect(31,151,296,42));OneLine(new Rect(43,157,272,30),"32칸 도시 보드 · "+round,17,cream,true,TextAnchor.MiddleCenter);
+        string move=BoardMoveLabel();
+        if(!string.IsNullOrEmpty(move)){
+            Frame(new Rect(338,151,481,42));
+            OneLine(new Rect(349,156,459,32),move,17,cream,true,TextAnchor.MiddleCenter);
+        }
+        if(boardOnly&&Button(new Rect(825,151,285,42),crispBoardLabels?"칸 표시 끄기":"선명한 칸 표시"))crispBoardLabels=!crispBoardLabels;
+        if(EventAction(new Rect(889,area.yMax-48,224,42),boardOnly?"일반 보드":"보드 크게 보기",19))boardOnly=!boardOnly;
     }
 
     void Dice(Rect r,int value){

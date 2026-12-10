@@ -42,21 +42,32 @@ public partial class IFLifeApp {
             if(previewGoal==i)Outline(MenuRect(x+2,498,150,41),2,new Color(.72f,.46f,.14f));
             if(MenuHit(x,496,155,47,LifeGame.Goals[i]))previewGoal=i;
         }
-        if(MenuHit(111,652,107,94,"게임 시작 준비"))GUI.FocusControl("menu.playerName");
+        Fill(MenuRect(968,545,468,26),paper);
+        OneLine(MenuRect(978,545,448,26),LifeGame.GoalCriteria(previewGoal),17,ink,true,TextAnchor.MiddleCenter);
+        Fill(MenuRect(116,711,94,26),navy);
+        OneLine(MenuRect(114,709,99,28),"이름 설정",15,cream,true,TextAnchor.MiddleCenter);
+        if(MenuHit(111,652,107,94,"플레이어 이름 설정"))GUI.FocusControl("menu.playerName");
         if(MenuHit(224,652,115,94,"규칙 안내")){rulesPage=0;helpOpen=true;}
         if(MenuHit(341,652,113,94,"엔딩 업적")){ReadAchievements();showAchievements=true;}
         if(MenuHit(456,652,100,94,"설정"))settings=true;
         if(MenuHit(111,778,442,54,"지난 인생 기록 보기")){showRecords=true;ReadRecords();}
-        if(MenuHit(976,602,461,44,"한 PC에서 시작하기")){
+        if(Button(MenuRect(976,602,461,44),"한 PC에서 시작하기  →",true,!JoiningLanRoom)){
             SetupLocal();game.s.players[0].name=string.IsNullOrWhiteSpace(playerName)?"플레이어 1":playerName.Trim();game.s.players[0].avatar=previewAvatar;game.s.players[0].goal=previewGoal;
         }
-        if(MenuHit(976,657,461,44,"같은 Wi-Fi / LAN 방 만들기")){Host();if(network&&!client)notice="같은 Wi-Fi/LAN 방을 만들었습니다. 방 코드: "+RoomCodeForAddress(LocalIP());}
+        if(Button(MenuRect(976,657,461,44),"같은 Wi-Fi/LAN 방 만들기  →",true,!JoiningLanRoom))Host();
         MenuCrop(MenuRect(986,766,312,25),new Rect(1180,259,5,17));
+        bool joinInputEnabled=GUI.enabled;
+        GUI.enabled=joinInputEnabled&&!JoiningLanRoom;
         GUI.SetNextControlName("menu.roomCode");roomCode=GUI.TextField(MenuRect(976,761,333,36),roomCode,64,menuInput);
+        GUI.enabled=joinInputEnabled;
         if(string.IsNullOrEmpty(roomCode)&&GUI.GetNameOfFocusedControl()!="menu.roomCode")OneLine(MenuRect(991,765,307,28),"방 코드를 입력하세요",20,muted,true,TextAnchor.MiddleLeft);
-        if(MenuHit(1321,760,120,39,"같은 Wi-Fi / LAN 방 참가")){
-            string target;if(TryRoomAddress(roomCode,out target)){address=target;Join();}else notice="방 코드(IF-XXXXXXXX) 또는 방장의 IPv4 주소를 확인해주세요.";
+        if(Button(MenuRect(1321,760,120,39),JoiningLanRoom?"취소":"방 참가",true)){
+            if(JoiningLanRoom)LeavePendingLanRoom("방 참가를 취소했습니다.");
+            else if(TryRoomAddress(roomCode,out string target)){address=target;Join();}
+            else notice="방 코드(IF-XXXXXXXX) 또는 방장의 IPv4 주소를 확인해주세요.";
         }
+        Fill(MenuRect(962,809,491,38),paper);
+        OneLine(MenuRect(970,812,475,30),JoiningLanRoom?notice:"2~4명 · 같은 Wi-Fi/LAN · 공동 활동 3회",16,ink,true,TextAnchor.MiddleCenter);
         bool previous=GUI.enabled;GUI.enabled=previous&&!authBusy;
         if(MenuHit(1286,886,188,37,"로그아웃"))StartCoroutine(LogoutAccount());GUI.enabled=previous;
     }
@@ -72,7 +83,14 @@ public partial class IFLifeApp {
     }
     void ReadAchievements(){
         unlockedEndings.Clear();if(!Directory.Exists(RecordsPath))return;
-        foreach(var path in Directory.GetFiles(RecordsPath,"*.json"))try{var record=JsonUtility.FromJson<Session>(File.ReadAllText(path));foreach(var p in record.players)if(p.systemVersion>=2&&LifeGame.EndingUnlocked(p))unlockedEndings.Add(game.GetEnding(p).title);}catch{ /* Skip an incomplete or unreadable local record. */ }
+        foreach(var path in Directory.GetFiles(RecordsPath,"*.json"))try{
+            var record=JsonUtility.FromJson<Session>(File.ReadAllText(path));
+            foreach(var p in record.players){
+                if(p.systemVersion<2||!LifeGame.EndingUnlocked(p))continue;
+                var ending=game.GetEnding(p);
+                if(game.AllEndings.Any(authored=>authored.id==ending.id))unlockedEndings.Add(ending.title);
+            }
+        }catch{ /* Skip an incomplete or unreadable local record. */ }
     }
     void AchievementsScreen(){
         Fill(new Rect(0,0,1600,900),new Color(0,0,0,.75f));Frame(new Rect(310,95,980,710),true);

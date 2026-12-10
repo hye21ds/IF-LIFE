@@ -12,9 +12,13 @@ public partial class IFLifeApp {
     void ResultText(float x,float y,float w,float h,string text,int size,Color color,bool bold=false,TextAnchor align=TextAnchor.MiddleLeft){OneLine(ResultRect(x,y,w,h),text,size,color,bold,align);}
     void ResultScreen(){
         if(NegativeEventVisible)return;
-        if(game.pendingItem>=0){Frame(new Rect(1140,138,448,576),true);Frame(new Rect(1152,149,423,49));OneLine(new Rect(1164,158,399,34),"새로운 보상 · 가방 정리",22,cream,true,TextAnchor.MiddleCenter);EventReward(1161,402);return;}
+        bool confirm=game.s.choiceResultPending;
+        if(game.pendingItem>=0&&!confirm){Frame(new Rect(1140,138,448,576),true);Frame(new Rect(1152,149,423,49));OneLine(new Rect(1164,158,399,34),"새로운 보상 · 가방 정리",22,cream,true,TextAnchor.MiddleCenter);EventReward(1161,402);return;}
+        string next=confirm?"confirm-choice":"next";
+        string actionLabel=game.pendingItem>=0?"확인 · 가방 정리하기":"확인 · 다음 이야기로";
+        string buttonText=(MyTurn?actionLabel:"친구가 확인하는 중")+" · "+TurnSeconds+"초";
         if(resultReference==null)resultReference=Resources.Load<Texture2D>("Results/result-reference");
-        if(resultReference==null){Frame(new Rect(1140,138,448,576),true);Txt(new Rect(1160,240,406,250),game.s.result,22,ink);if(Button(new Rect(1161,629,402,57),"확인 · 다음 이야기로 →",true,MyTurn))Send("next");return;}
+        if(resultReference==null){Frame(new Rect(1140,138,448,576),true);Txt(new Rect(1160,240,406,250),game.s.result,22,ink);if(Button(new Rect(1161,629,402,57),buttonText,true,MyTurn))Send(next);return;}
         Crop(new Rect(1140,138,448,576),resultReference,new Rect(1124,150,524,586));
         ResultBlank(1232,165,389,39,true);ResultText(1238,166,376,36,"IF LIFE · "+game.Current.name+"의 이야기",22,cream,true,TextAnchor.MiddleCenter);
         var p=game.Current;var history=p.history.Count>0?p.history[p.history.Count-1]:null;
@@ -30,8 +34,7 @@ public partial class IFLifeApp {
             ResultText(x+7,596,85,34,p.stats[i].ToString(),25,ink,true,TextAnchor.MiddleCenter);
             Rect bar=ResultRect(x+10,633,77,12);Fill(bar,new Color(.75f,.69f,.56f));Fill(new Rect(bar.x,bar.y,bar.width*Mathf.Clamp01(p.stats[i]/100f),bar.height),itemTints[i==0?4:i==1?0:i==2?1:i==3?2:3]);
         }
-        Rect next=ResultRect(1150,668,468,55);if(next.Contains(Event.current.mousePosition))Fill(next,new Color(1,.86f,.42f,.08f));
-        bool previous=GUI.enabled;GUI.enabled=previous&&MyTurn;bool advance=GUI.Button(next,new GUIContent("","확인 · 다음 이야기로"),GUIStyle.none);GUI.enabled=previous;if(advance)Send("next");
+        if(Button(ResultRect(1150,668,468,55),buttonText,true,MyTurn))Send(next);
     }
     int ResultFeaturedStat(string effect){if(string.IsNullOrEmpty(effect))return 1;for(int i=0;i<5;i++)if(effect.Contains(LifeGame.StatNames[i]))return i;return 1;}
     void DrawResultEffects(string effect){

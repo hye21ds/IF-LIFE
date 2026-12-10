@@ -2,6 +2,7 @@ using UnityEngine;
 namespace IFLife {
 public partial class IFLifeApp {
     Texture2D goldDiceArt,singleDiePreview;
+    const float DiceResultDuration=1.25f;
     PhysicalDiceTable diceTable;
     int diceVisualSerial=-1;
     float diceResultUntil=-100;
@@ -15,16 +16,16 @@ public partial class IFLifeApp {
     void EnsurePhysicalDice(){if(diceTable==null){diceTable=new PhysicalDiceTable(true,game.s.singleDie?1:2);diceTable.Impact=DiceImpactSound;}}
     void UpdatePhysicalDice(){
         if(game==null||!started)return;var s=game.s;
-        if(!client&&s.phase=="roll"&&!qaMode&&(s.remaining<=Time.unscaledDeltaTime||!game.Current.connected))BeginPhysicalRoll();
+        if(!client&&s.phase=="roll"&&!qaMode&&!LocalDecisionPaused&&(s.remaining<=Time.unscaledDeltaTime||!game.Current.connected))BeginPhysicalRoll();
         if(s.phase=="rolling"){
             EnsurePhysicalDice();if(diceVisualSerial!=s.serial){diceVisualSerial=s.serial;diceTable.Throw(s.diceSeed);}diceAwaitingResult=true;
             diceTable.Advance(Time.unscaledDeltaTime);
             if(!client&&diceTable.Settled){
                 s.dicePositionA=diceTable.Position(0);s.dicePositionB=diceTable.Count>1?diceTable.Position(1):Vector3.zero;s.diceRotationA=diceTable.Rotation(0);s.diceRotationB=diceTable.Count>1?diceTable.Rotation(1):Quaternion.identity;
-                game.Roll(diceTable.First,diceTable.Second);diceAwaitingResult=false;diceResultUntil=Time.unscaledTime+2.4f;
+                game.Roll(diceTable.First,diceTable.Second);diceAwaitingResult=false;diceResultUntil=Time.unscaledTime+DiceResultDuration;
             }
         }else if(client&&(s.phase=="choice"||s.phase=="result"||s.phase=="career"||s.phase=="navigation-route"||s.phase=="roulette")&&s.diceA>0&&diceAwaitingResult){
-            EnsurePhysicalDice();diceTable.ApplyResult(s.dicePositionA,s.diceRotationA,s.dicePositionB,s.diceRotationB);diceAwaitingResult=false;diceResultUntil=Time.unscaledTime+2.4f;
+            EnsurePhysicalDice();diceTable.ApplyResult(s.dicePositionA,s.diceRotationA,s.dicePositionB,s.diceRotationB);diceAwaitingResult=false;diceResultUntil=Time.unscaledTime+DiceResultDuration;
         }
         if(DiceVisible&&diceTable!=null)diceTable.Render();
     }

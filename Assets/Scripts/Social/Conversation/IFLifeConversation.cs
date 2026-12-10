@@ -11,7 +11,12 @@ public partial class IFLifeApp {
     bool conversationPinned=true;
     Rect ChatRect(float x,float y,float w,float h){return new Rect(30+(x-31)*930/973f,390+(y-407)*405/424f,w*930/973f,h*405/424f);}
     void ChatReference(Rect r,Rect source){if(conversationReference!=null)Crop(r,conversationReference,source);}
-    bool ChatInputCapturesEvent(){var e=Event.current;return chatOpen&&((e.isMouse&&ConversationPanel.Contains(e.mousePosition))||(e.isKey&&(GUI.GetNameOfFocusedControl()=="conversation.message"||ConversationPanel.Contains(e.mousePosition))));}
+    bool ChatInputCapturesEvent(bool visible){
+        if(!visible)return false;
+        var e=Event.current;
+        return ((e.isMouse||e.type==EventType.ScrollWheel)&&ConversationPanel.Contains(e.mousePosition))||
+            (e.isKey&&GUI.GetNameOfFocusedControl()=="conversation.message");
+    }
     void ChatScreen(){
         bool enterRequested=GUI.enabled&&GUI.GetNameOfFocusedControl()=="conversation.message"&&Event.current.type==EventType.KeyDown&&Event.current.keyCode==KeyCode.Return&&string.IsNullOrEmpty(Input.compositionString);if(enterRequested)Event.current.Use();
         if(conversationReference==null)conversationReference=Resources.Load<Texture2D>("Conversation/conversation-reference");
@@ -41,8 +46,8 @@ public partial class IFLifeApp {
         if(enter)submit|=canSend;
         if(submit){lastChat=Time.unscaledTime;Send("chat",text:chatInput.Trim(),player:FocusPlayer);chatInput="";conversationTab=1;conversationPinned=true;chatScroll.y=100000;GUI.FocusControl("conversation.message");}
         for(int i=0;i<6;i++){
-            Rect r=ChatRect(729+(i%3)*86,547+(i/3)*83,76,72);bool enabled=Time.unscaledTime-lastReaction>=2;
-            if(Button(r,"",false,enabled)){lastReaction=Time.unscaledTime;Send("reaction",i,player:FocusPlayer);conversationPinned=true;chatScroll.y=100000;}
+            Rect r=ChatRect(729+(i%3)*86,547+(i/3)*83,76,72);
+            if(Button(r,"",false,ReactionAvailable))SendMatchReaction(i);
             CharacterImage(new Rect(r.x+19,r.y+5,r.width-38,33),CharacterArtwork.Reaction(reactions[i]));OneLine(new Rect(r.x+3,r.y+39,r.width-6,25),reactions[i],15,cream,true,TextAnchor.MiddleCenter);
         }
         // 예시 그림의 메시지·입력 안내는 가리고 실제 값만 표시합니다.
@@ -61,13 +66,6 @@ public partial class IFLifeApp {
         if(split>=0){OneLine(new Rect(r.x+111,r.y+3,r.width-121,24),text.Substring(0,split),15,cream,true);OneLine(new Rect(r.x+111,r.y+25,r.width-121,20),text.Substring(split+5),12,gold);}
         else if(entry.kind=="reaction"){OneLine(new Rect(r.x+111,r.y+9,r.width-165,30),text,15,cream,true);CharacterImage(new Rect(r.xMax-40,r.y+7,33,33),CharacterArtwork.Reaction(entry.text));}
         else Txt(new Rect(r.x+111,r.y+6,r.width-121,39),text,14,cream);
-    }
-    void ChatPlayerStatus(){
-        int count=game.s.players.Count;float step=1110f/count;
-        for(int i=0;i<count;i++){var p=game.s.players[i];float x=18+i*step;Frame(new Rect(x,815,step-12,65));DrawCharacterPortrait(new Rect(x+9,824,43,43),p.avatar,CharacterStageFor(p));OneLine(new Rect(x+62,819,step-82,22),p.name+" · "+(game.CareerOf(p)?.name??p.route)+" · "+LifeGame.Growth(p)+"/100"+(game.s.turn==i?" · 현재 차례":""),15,gold,true);float unit=(step-82)/5;for(int j=0;j<5;j++)OneLine(new Rect(x+62+j*unit,845,unit-3,24),(count<=2?LifeGame.StatNames[j]+" ":"")+p.stats[j],count<=2?13:14,cream,true,TextAnchor.MiddleCenter);}
-        Frame(new Rect(1134,738,455,41));OneLine(new Rect(1148,747,426,24),"다른 플레이어와 함께 활동으로 소통할 수 있어요!",14,cream,true,TextAnchor.MiddleCenter);
-        if(EventAction(new Rect(1137,799,207,68),"대화 닫기",10)){chatOpen=false;GUI.FocusControl(null);}
-        if(EventAction(new Rect(1356,799,231,68),"나의 가방  "+game.s.players[FocusPlayer].items.Count+" / 3",11))inventoryOpen=true;
     }
 }
 }

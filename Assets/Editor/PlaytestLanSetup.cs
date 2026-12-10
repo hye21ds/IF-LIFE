@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using System.Net.NetworkInformation;
 using System.Reflection;
 using System.Threading;
 using IFLife;
@@ -16,6 +17,11 @@ public static class PlaytestLanSetup {
         var hostApp=hostObject.AddComponent<IFLifeApp>();
         var guestApp=clientObject.AddComponent<IFLifeApp>();
         try{
+            TestJoinHandshake(hostApp,guestApp);
+            Require(NetworkSessionManager.IsLanAdapter(NetworkInterfaceType.Wireless80211,"Wi-Fi","Intel Wireless")&&
+                NetworkSessionManager.IsLanAdapter(NetworkInterfaceType.Ethernet,"이더넷","Realtek PCIe Ethernet")&&
+                !NetworkSessionManager.IsLanAdapter(NetworkInterfaceType.Ethernet,"VirtualBox Host-Only Network","VirtualBox")&&
+                !NetworkSessionManager.IsLanAdapter(NetworkInterfaceType.Tunnel,"VPN","WireGuard"),"physical LAN adapter selection");
             using(var host=new NetworkSessionManager())
             using(var first=new NetworkSessionManager())
             using(var second=new NetworkSessionManager())
@@ -81,11 +87,51 @@ public static class PlaytestLanSetup {
                     !(bool)typeof(IFLifeApp).GetProperty("DiceVisible",InstanceMembers).GetValue(guestApp)&&
                     ((string)Get(guestApp,"notice")).Contains("끊겼습니다"),"host loss did not return the guest to the menu");
             }
-            Debug.Log("IF LIFE LAN PLAYTEST PASSED: queued departures, replacement join, identity remap, rematch, and host loss during dice.");
+            Debug.Log("IF LIFE LAN PLAYTEST PASSED: async join/cancel/reject, LAN adapter filtering, queued departures, replacement join, identity remap, rematch, and host loss during dice.");
         }finally{
             UnityEngine.Object.DestroyImmediate(clientObject);
             UnityEngine.Object.DestroyImmediate(hostObject);
         }
+    }
+
+    static void TestJoinHandshake(IFLifeApp hostApp,IFLifeApp guestApp){
+        using(var host=new NetworkSessionManager()){
+            host.Host(0);
+            var game=TestGame();
+            game.Add("방장",0,0);
+            LoadNetworkView(hostApp,host,game,false);
+            Set(guestApp,"game",TestGame());
+            Set(guestApp,"playerName","자동 입장 검사");
+            Set(guestApp,"previewAvatar",3);
+            Set(guestApp,"previewGoal",2);
+            var pending=StartJoin(guestApp,host.Port);
+            WaitFor(()=>(bool)Get(guestApp,"started"),()=>{Pump(hostApp,host);Pump(guestApp,pending);},"async lobby approval");
+            var player=guestApp.Game.s.players[1];
+            Require(player.name=="자동 입장 검사"&&player.avatar==3&&player.goal==2&&
+                (string)Get(guestApp,"notice")=="","async approval retains choices and clears connecting notice");
+            Invoke(guestApp,"ReturnHome");
+            WaitFor(()=>game.s.players.Count==1,()=>Pump(hostApp,host),"async participant leaves");
+
+            pending=StartJoin(guestApp,host.Port);
+            WaitFor(()=>((string)Get(guestApp,"notice")).Contains("입장을 요청"),()=>Pump(guestApp,pending),"transport connected before approval");
+            Invoke(guestApp,"LeavePendingLanRoom","방 참가를 취소했습니다.");
+            WaitFor(()=>host.inbox.Count(message=>message.text=="DISCONNECTED")>0,()=>{},"cancelled handshake socket closure");
+            Pump(hostApp,host);
+            Require(game.s.players.Count==1&&Get(guestApp,"net")==null&&!(bool)Get(guestApp,"started"),
+                "cancelled handshake must not occupy a place or enter the lobby");
+
+            game.s.phase="choice";
+            pending=StartJoin(guestApp,host.Port);
+            WaitFor(()=>Get(guestApp,"net")==null,()=>{Pump(hostApp,host);Pump(guestApp,pending);},"room rejection");
+            Require(!(bool)Get(guestApp,"started")&& ((string)Get(guestApp,"notice")).Contains("이미 시작한 방"),
+                "rejected guest must return to the menu with the rejection reason");
+        }
+    }
+
+    static NetworkSessionManager StartJoin(IFLifeApp app,int port){
+        Invoke(app,"BeginLanJoin","127.0.0.1",port);
+        Require(!(bool)Get(app,"started")&&((string)Get(app,"notice")).Contains("연결하는 중"),"join should begin without blocking or entering the lobby");
+        return (NetworkSessionManager)Get(app,"net");
     }
 
     static LifeGame TestGame(){

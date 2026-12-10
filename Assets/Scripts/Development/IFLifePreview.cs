@@ -40,9 +40,9 @@ public partial class IFLifeApp {
 
     IEnumerator ReviewScreens(){
         string root=Path.GetFullPath(Path.Combine(Application.dataPath,"../../../Logs/ui-review"));Directory.CreateDirectory(root);
-        foreach(string name in new[]{"01-main","02-lobby","03-board","04-event","05-followup","06-social","07-inventory","08-ending","09-records","10-settings","11-chat","12-four-player-social","13-help","14-player","15-reward","16-result","17-four-ending","18-four-lobby","19-board-full","20-characters-four","21-characters-growth","22-characters-community","23-character-aged","24-characters-reactions","25-conversation-all","26-conversation-chat","27-conversation-reaction","28-conversation-empty","29-conversation-history","30-item-book","31-item-health","32-item-hobby","33-item-social","34-item-money","35-item-discount-ready","36-item-discount-used","37-dice-popup-rolling","38-dice-popup-result","39-negative-warning","40-board-walk","41-career-choice","42-final-growth","43-final-review","44-career-ending","45-turning-wheel","46-negative-bag"}){
+        foreach(string name in new[]{"01-main","02-lobby","03-board","04-event","05-followup","06-social","07-inventory","08-ending","09-records","10-settings","11-chat","12-four-player-social","13-help","14-player","15-reward","16-result","17-four-ending","18-four-lobby","19-board-full","20-characters-four","21-characters-growth","22-characters-community","23-character-aged","24-characters-reactions","25-conversation-all","26-conversation-chat","27-conversation-reaction","28-conversation-empty","29-conversation-history","30-item-book","31-item-health","32-item-hobby","33-item-social","34-item-money","35-item-discount-ready","36-item-discount-used","37-dice-popup-rolling","38-dice-popup-result","39-negative-warning","40-board-walk","41-career-choice","42-final-growth","43-final-review","44-career-ending","45-turning-wheel","46-negative-bag","47-four-pawn-stack"}){
             settings=false;showRecords=false;chatOpen=false;inventoryOpen=false;helpOpen=false;inspectedPlayer=-1;boardOnly=false;
-            SetupLocal();if(name=="17-four-ending"||name=="18-four-lobby"||name=="20-characters-four"||name=="22-characters-community"||name=="24-characters-reactions"){game.Add("하늘",2,2);game.Add("나래",3,0);game.s.players[2].ready=true;game.s.players[3].ready=true;}if(name=="01-main")started=false;else if(name=="02-lobby"||name=="18-four-lobby"){}else{
+            SetupLocal();if(name=="17-four-ending"||name=="18-four-lobby"||name=="20-characters-four"||name=="22-characters-community"||name=="24-characters-reactions"||name=="47-four-pawn-stack"){game.Add("하늘",2,2);game.Add("나래",3,0);game.s.players[2].ready=true;game.s.players[3].ready=true;}if(name=="01-main")started=false;else if(name=="02-lobby"||name=="18-four-lobby"){}else{
                 StartGame();if(name=="04-event"){game.s.round=1;game.s.phase="choice";game.s.card="B01";}
                 if(name.StartsWith("41-")||name.StartsWith("42-")||name.StartsWith("43-")||name.StartsWith("44-")||name.StartsWith("45-")){
                     game.s.stage=2;foreach(var p in game.s.players){p.route="취업";p.careerId=name.StartsWith("41-")?"":"JOB01";}
@@ -67,6 +67,10 @@ public partial class IFLifeApp {
                     if(name.StartsWith("29"))for(int i=0;i<35;i++)game.RecordConversation("chat",game.s.players[i%2],"지난 대화 "+i+" · 스크롤을 올려 이전 메시지를 확인합니다.");
                 }
                 if(name=="13-help")helpOpen=true;if(name=="14-player")inspectedPlayer=0;if(name=="19-board-full")boardOnly=true;
+                if(name=="47-four-pawn-stack"){
+                    foreach(Player player in game.s.players){player.position=8;player.furthestBoardStage=1;}
+                    game.s.stage=1;game.s.positionPrelude=false;game.s.phase="roll";boardOnly=true;
+                }
                 if(name=="15-reward"){game.Current.items=new List<int>{0,1,4};game.s.phase="reward";game.s.pendingPlayer=game.Current.name;game.pendingItem=2;game.s.remaining=20;}
                 if(name=="16-result"){game.Roll(3);game.Choose(game.content.Get(game.s.card).defaultChoice);}
                 if(name=="20-characters-four"||name=="24-characters-reactions"){
@@ -81,7 +85,7 @@ public partial class IFLifeApp {
                 if(name=="23-character-aged"){var p=game.s.players[1];p.position=31;p.furthestBoardStage=5;p.avatar=3;p.route="진학";inspectedPlayer=1;}
 
             }
-            notice="";for(int i=0;i<displayedPositions.Length;i++)displayedPositions[i]=Vector2.zero;yield return new WaitForSecondsRealtime(.6f);yield return new WaitForEndOfFrame();var t=new Texture2D(Screen.width,Screen.height,TextureFormat.RGB24,false);t.ReadPixels(new Rect(0,0,Screen.width,Screen.height),0,0);t.Apply();File.WriteAllBytes(Path.Combine(root,name+".png"),t.EncodeToPNG());Destroy(t);Debug.Log("UI REVIEW SAVED: "+name);if(name=="25-conversation-all"&&System.Environment.GetCommandLineArgs().Contains("-qa-conversation-input"))yield return new WaitForSecondsRealtime(120);
+            notice="";yield return new WaitForSecondsRealtime(.6f);yield return new WaitForEndOfFrame();var t=new Texture2D(Screen.width,Screen.height,TextureFormat.RGB24,false);t.ReadPixels(new Rect(0,0,Screen.width,Screen.height),0,0);t.Apply();File.WriteAllBytes(Path.Combine(root,name+".png"),t.EncodeToPNG());Destroy(t);Debug.Log("UI REVIEW SAVED: "+name);if(name=="25-conversation-all"&&System.Environment.GetCommandLineArgs().Contains("-qa-conversation-input"))yield return new WaitForSecondsRealtime(120);
         }
         SetupLocal();StartGame();qaMode=false;notice="새로운 디자인으로 IF LIFE를 시작합니다.";
     }

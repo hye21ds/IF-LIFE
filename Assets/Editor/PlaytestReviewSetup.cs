@@ -52,27 +52,21 @@ public static class PlaytestReviewSetup
                 "Ending preview did not reach final results.");
         }
         CheckRecords(content);
-        Debug.Log("PLAYTEST PRESENTATION/RECORDS PASSED: 32 tiles with four pawn slots, two/four-player ending previews, two saves, chat privacy, damaged record isolation.");
+        Debug.Log("PLAYTEST PRESENTATION/RECORDS PASSED: stack markers on 32 tiles, two/four-player ending previews, two saves, chat privacy, damaged record isolation.");
     }
 
     static void CheckPawnSlots()
     {
-        var views = new[] { new Rect(19, 145, 1104, 562), new Rect(12, 16, 1576, 868) };
+        var views = new[] { new Rect(19, 145, 1104, 562), new Rect(19, 145, 1104, 724) };
         foreach (Rect area in views)
         for (int tile = 0; tile < BoardLayout.Count; tile++)
-        for (int count = 2; count <= 4; count++)
         {
             var center = IFLifeApp.BoardScreenPoint(tile, area);
-            var hits = new Rect[count];
-            for (int slot = 0; slot < count; slot++)
-            {
-                var foot = IFLifeApp.BoardPawnSlot(center, area, count, slot);
-                Require(foot.x - 47 >= area.xMin && foot.x + 47 <= area.xMax &&
-                    foot.y - 16 >= area.yMin && foot.y + 16 <= area.yMax, "Pawn left board at tile " + tile);
-                hits[slot] = new Rect(foot.x - 18, foot.y - 16, 36, 32);
-                for (int previous = 0; previous < slot; previous++)
-                    Require(!hits[slot].Overlaps(hits[previous]), "Two pawns share one click target at tile " + tile);
-            }
+            var marker = IFLifeApp.BoardStackMarker(center, area);
+            Require(marker.xMin >= area.xMin && marker.xMax <= area.xMax &&
+                marker.yMin >= area.yMin && marker.yMax <= area.yMax, "Stack marker left board at tile " + tile);
+            Require(Mathf.Abs(marker.center.x - center.x) < marker.width,
+                "Stack marker appeared over a different tile " + tile);
         }
     }
 

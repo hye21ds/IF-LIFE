@@ -94,7 +94,7 @@ public sealed class PhysicalDiceTable : IDisposable {
         if(Elapsed>1&&quiet>.45f&&flat){Settled=true;return;}
         // A die balanced on an edge is physically nudged rather than assigned a result.
         if(quiet>.5f&&!flat&&nudges<4){nudges++;quiet=0;foreach(var b in bodies){b.AddForce(Vector3.up*.9f,ForceMode.Impulse);b.AddTorque(new Vector3(.35f,.15f,.29f),ForceMode.Impulse);}}
-        if(Elapsed>=14){
+        if(Elapsed>=6f){
             // Recover an edge/rail balance using its current upper face, never rerolling its value.
             foreach(var b in bodies){Vector3 normal=Normals[0];float best=-2;foreach(var n in Normals){float dot=Vector3.Dot(b.rotation*n,Vector3.up);if(dot>best){best=dot;normal=n;}}
                 b.rotation=Quaternion.FromToRotation(b.rotation*normal,Vector3.up)*b.rotation;

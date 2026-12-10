@@ -2,7 +2,7 @@ using System.Linq;
 using UnityEngine;
 namespace IFLife {
 public partial class IFLifeApp {
-    void ResetMatchViews(){saved=false;ResetPhysicalDice();ResetCharacterPresentation();inventoryOpen=helpOpen=settings=showRecords=showAchievements=boardOnly=chatOpen=false;inspectedPlayer=-1;negativeBagTab=false;notice="새로운 인생에 다시 도전합니다. 준비 후 시작하세요.";}
+    void ResetMatchViews(){saved=false;ResetPhysicalDice();ResetCharacterPresentation();CloseMatchOverlay();boardOnly=chatOpen=false;negativeBagTab=false;notice="새로운 인생에 다시 도전합니다. 준비 후 시작하세요.";}
     void NavigationRouteScreen(){
         Fill(new Rect(0,130,1600,770),new Color(.02f,.035f,.07f,.97f));Frame(new Rect(180,190,1240,555));
         OneLine(new Rect(230,225,1140,65),game.Current.name+" · "+(game.s.stage+1)+"단계 진로 준비",33,gold,true,TextAnchor.MiddleCenter);
