@@ -168,7 +168,12 @@ public partial class LifeGame {
         if(ch.item>=0)Reward(p,ch.item);if(s.positionProgress&&(c.id=="B02"||c.id.StartsWith("J_")&&c.id.EndsWith("_3")))Reward(p,rng.Next(4));RecordGrowthRace(c.title);return true;
     }
 
-    static float ChoiceResultSeconds(Card card)=>card.id=="B01"?12f:8f;
+    float ChoiceResultSeconds(Card card){
+        if(card.id=="B01")return 12f;
+        if(UsesQuickBoardPacing(s,s.turn)&&card.kind=="general"&&card.id.StartsWith("G1",StringComparison.Ordinal)&&
+            card.id!=LastBoardStory)return 3f;
+        return 8f;
+    }
     public bool ConfirmChoiceResult(){if(s.phase!="result"||!s.choiceResultPending)return false;s.choiceResultPending=false;if(pendingItem>=0){s.remaining=20;return true;}Next();return true;}
     void Reward(Player p,int item){if(p.items.Count<3)p.items.Add(item);else{s.pendingPlayer=p.name;s.result+="\n가방이 가득 찼습니다. 새 보상을 받으려면 하나를 교체하세요.";pendingItem=item;}}
 

@@ -16,6 +16,7 @@ public partial class LifeGame {
     public const float FestivalChoiceSeconds=18f;
     public const float FestivalRevisionSeconds=12f;
     static readonly int[][] FestivalEffects={new[]{3,0,-3,0,0},new[]{1,0,-3,1,1},new[]{0,0,3,0,0}};
+    static readonly int[] FestivalMarketSupplies={-3,1,0,0,2};
     static readonly int[] FestivalStageKnowledge={1,-3,0,1,1};
     static readonly int[] FestivalStageCash={-3,0,0,2,1};
     static readonly string[] FestivalRoles={"장터 운영","무대·안내","쉬기"};
@@ -27,7 +28,7 @@ public partial class LifeGame {
         if(role==FestivalRest)return FestivalEffects[role];
         if(role!=FestivalMarket&&role!=FestivalStage)return null;
         if(player.stats[2]>=3)return FestivalEffects[role];
-        if(role!=FestivalStage)return null;
+        if(role==FestivalMarket)return player.stats[0]>=3?FestivalMarketSupplies:null;
         if(player.stats[1]>=3)return FestivalStageKnowledge;
         return player.stats[0]>=3?FestivalStageCash:null;
     }
@@ -41,7 +42,7 @@ public partial class LifeGame {
 
     public string PreviewFestivalEffect(Player player,int role){
         if(!CanTakeFestivalRole(player,role))
-            return role==FestivalMarket?"건강 3 필요":role==FestivalStage?"건강·지식·돈 중 하나가 3 필요":"";
+            return role==FestivalMarket?"건강 또는 돈 3 필요":role==FestivalStage?"건강·지식·돈 중 하나가 3 필요":"";
         return FormatEffect(FestivalDelta(player,role,true));
     }
 

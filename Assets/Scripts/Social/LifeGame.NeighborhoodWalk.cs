@@ -23,6 +23,14 @@ public partial class LifeGame {
         return IsWalkRole(role)?FormatEffect(WalkDelta(player,role,paired)):"";
     }
 
+    public int[] PreviewWalkStats(Player player,int role,bool paired){
+        var projected=(int[])player.stats.Clone();
+        if(!IsWalkRole(role))return projected;
+        var changes=WalkDelta(player,role,paired);
+        for(int i=0;i<projected.Length;i++)projected[i]+=changes[i];
+        return projected;
+    }
+
     static int[] WalkDelta(Player player,int role,bool paired){
         return ActualDelta(player,WalkEffects[role],paired&&role!=WalkRest?WalkBonuses[role]:null);
     }

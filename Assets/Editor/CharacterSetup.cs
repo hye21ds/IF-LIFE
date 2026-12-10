@@ -96,6 +96,8 @@ public static class CharacterSetup {
             "a later festival without complementary roles does not replace a shared scene");
         Require(model.SharedEndingCompanions(players[0],latest).SequenceEqual(new[]{players[2]}),
             "companions match the displayed scene and do not split a comma in a name");
+        Require(model.SharedEndingMemories(players[0]).Select(record=>record.card).SequenceEqual(new[]{"C02","C01"}),
+            "the closing viewer keeps two real shared activities from this player's life");
         Require(LifeGame.SharedEndingMemory(players[1])?.card=="C01"&&
             LifeGame.SharedEndingMemory(players[3])==null&&model.SharedEndingCompanions(players[1],latest).Length==0,
             "rest is not a shared scene and one seat cannot use another seat's history item");
@@ -119,6 +121,29 @@ public static class CharacterSetup {
             model.SharedEndingCompanions(players[0],replay).SequenceEqual(new[]{players[1]})&&
             model.SharedEndingStage(players[1],replay)==2,
             "a repeat of the same activity uses its own companions and their recorded appearance");
+
+        SettleCommunity(model,"C03",LifeGame.FestivalMarket,LifeGame.FestivalStage,LifeGame.FestivalRest,LifeGame.FestivalRest);
+        var successful=LifeGame.SharedEndingMemory(players[0]);
+        Require(successful.festivalSucceeded&&model.SharedEndingMemories(players[0]).SequenceEqual(new[]{successful,replay}),
+            "a completed festival leads the viewer and the recent walk remains the second scene");
+        SettleCommunity(model,"C03",LifeGame.FestivalMarket,LifeGame.FestivalMarket,LifeGame.FestivalRest,LifeGame.FestivalRest);
+        var smallGathering=LifeGame.SharedEndingMemory(players[0]);
+        Require(!smallGathering.festivalSucceeded&&smallGathering.title=="작은 동네 모임"&&
+            model.SharedEndingCompanions(players[0],smallGathering).SequenceEqual(new[]{players[1]})&&
+            model.SharedEndingMemories(players[0]).SequenceEqual(new[]{successful,replay}),
+            "a real small gathering keeps its truthful title and does not replace a successful scene of the same type");
+
+        players[3].history.Add(new History{card="C02",title="산책",choice="길 안내",index=0,communityOccurrence=999,tags=new[]{"community"}});
+        Require(model.SharedEndingMemories(players[3]).Length==0,"a record without a matching attendee cannot create a shared scene");
+
+        model.s.phase="ending";
+        model.s.epiloguePendingMask=1;
+        Require(model.SubmitEpilogue(0,1),"store the chosen shared ending");
+        var savedEnding=JsonUtility.FromJson<Session>(JsonUtility.ToJson(model.s));
+        var savedPlayer=savedEnding.players[0];
+        var selected=model.ChosenPersonalEndingScene(savedPlayer);
+        Require(selected.Evidence?.communityOccurrence==successful.communityOccurrence&&selected.Evidence?.festivalSucceeded==true,
+            "the archived shared ending points to the chosen occurrence, not a newer event with the same role");
     }
 
     static void SettleCommunity(LifeGame model,string card,params int[] votes){

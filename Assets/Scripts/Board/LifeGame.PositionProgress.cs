@@ -3,7 +3,9 @@ using System.Linq;
 namespace IFLife {
 public partial class LifeGame {
     const int PositionChoicesPerTurn=2;
+    const int FestivalPositionFlag=1<<2;
     public const float CareerChoiceSeconds=35;
+    public const int FestivalUndecided=-1;
 
     public bool StartPositionGame(){
         if(s.phase!="lobby"||s.players.Count<2||s.players.Any(p=>!p.ready||!p.connected))return false;
@@ -17,6 +19,29 @@ public partial class LifeGame {
     public float FinaleInputWindow(float seconds)=>s.sequentialFinale
         ?seconds*Math.Max(1,s.players.Count(player=>player.connected)):seconds;
     public bool PositionChoiceLimitReached=>s.positionProgress&&s.positionChoices>=PositionChoicesPerTurn;
+    public static bool UsesQuickBoardPacing(Session state,int seat)=>state.positionProgress&&state.coordinatedFinale&&
+        state.players.Count==4&&seat>=0&&seat<state.players.Count&&state.players[seat].positionRolls>1;
+
+    public bool CanShareFestivalIntent(int seat)=>seat>=0&&seat<s.players.Count&&s.players[seat].connected&&s.running&&
+        s.positionProgress&&UsesCoordinatedFinale&&(s.positionSocialMask&FestivalPositionFlag)==0&&
+        s.players.Any(player=>player.boardComplete)&&s.players.Any(player=>!player.boardComplete);
+
+    public int FestivalIntentFor(int seat){
+        var intents=s.festivalIntents;
+        if(intents==null||seat<0||seat>=intents.Length)return FestivalUndecided;
+        int intent=intents[seat];
+        return intent==FestivalMarket||intent==FestivalStage?intent:FestivalUndecided;
+    }
+
+    public bool ShareFestivalIntent(int seat,int role){
+        if(!CanShareFestivalIntent(seat)||(role!=FestivalUndecided&&role!=FestivalMarket&&role!=FestivalStage)||
+            FestivalIntentFor(seat)==role)return false;
+        if(s.festivalIntents?.Length!=s.players.Count)
+            s.festivalIntents=Enumerable.Repeat(FestivalUndecided,s.players.Count).ToArray();
+        s.festivalIntents[seat]=role;
+        return true;
+    }
+
     static string LastBoardStory=>BoardLayout.CardId(BoardLayout.Count-1);
     bool HasRecord(string id){return Current.history.Any(h=>h.card==id);}
 

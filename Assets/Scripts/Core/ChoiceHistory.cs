@@ -12,5 +12,7 @@ namespace IFLife {
     public bool festivalEvent,festivalSucceeded;
     public int festivalRole=-1;
     public string[] tags=new string[0];
+    public string endingTheme,endingEvidenceCard,endingEvidenceChoice;
+    public int endingEvidenceOccurrence;
 }
 }

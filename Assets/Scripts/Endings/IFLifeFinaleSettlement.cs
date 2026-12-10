@@ -106,7 +106,9 @@ public partial class IFLifeApp {
         if(!game.s.players[seat].connected)return "기본 선택";
         if(retirement)return game.RetirementReady(seat)?"선택 완료":"고르는 중";
         int choice=result&&seat<game.s.communityOutcomes.Length?game.s.communityOutcomes[seat].role:FestivalVote(seat);
-        return choice<0?"역할 고르는 중":LifeGame.FestivalRoleName(choice);
+        if(choice>=0)return LifeGame.FestivalRoleName(choice);
+        int intent=game.FestivalIntentFor(seat);
+        return intent==LifeGame.FestivalUndecided?"역할 고르는 중":"희망 · "+LifeGame.FestivalRoleName(intent);
     }
 
     void DrawFestivalChoices(Rect sheet,int seat){

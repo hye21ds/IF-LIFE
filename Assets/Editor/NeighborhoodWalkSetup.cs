@@ -36,6 +36,10 @@ public static class NeighborhoodWalkSetup {
             paired.PreviewWalkEffect(s.players[1],LifeGame.WalkPhoto,false)};
         string[] together={paired.PreviewWalkEffect(s.players[0],LifeGame.WalkGuide,true),
             paired.PreviewWalkEffect(s.players[1],LifeGame.WalkPhoto,true)};
+        int[][] projected={paired.PreviewWalkStats(s.players[0],LifeGame.WalkGuide,true),
+            paired.PreviewWalkStats(s.players[1],LifeGame.WalkPhoto,true),
+            paired.PreviewWalkStats(s.players[2],LifeGame.WalkGuide,true),
+            paired.PreviewWalkStats(s.players[3],LifeGame.WalkRest,false)};
         string capped=paired.PreviewWalkEffect(s.players[2],LifeGame.WalkGuide,true);
         Check(solo.SequenceEqual(new[]{"지식 -3 · 건강 +2","건강 -3 · 행복 +2"})&&
             together.SequenceEqual(new[]{"지식 -3 · 건강 +2 · 행복 +1","건강 -3 · 행복 +2 · 인간관계 +1"}),
@@ -51,6 +55,8 @@ public static class NeighborhoodWalkSetup {
         Check(s.communityOutcomes.Select(result=>result.effect).SequenceEqual(new[]{together[0],together[1],capped,"건강 +3"})&&
             s.players.Take(2).All(player=>LifeGame.Growth(player)==100),
             "a repeated role earns one paired effect per person and previews respect the growth cap");
+        Check(s.players.Select((player,seat)=>player.stats.SequenceEqual(projected[seat])).All(matches=>matches),
+            "the goal preview uses the same per-stat changes as settlement, including rest");
         Check(s.players[0].history.Last().cause.Contains("P1")&&s.players[1].history.Last().cause.Contains("P0")&&
             s.players[1].history.Last().communityAvatarStage==4&&s.players[0].history.Last().communityAvatarStage==3&&
             s.players[3].history.Last().communityOccurrence==0,"histories preserve participants and their real stages");

@@ -153,7 +153,7 @@ public partial class IFLifeApp {
         GUI.enabled=true;
         if(ItemPopupVisible&&!DevelopmentMenuVisible)ItemCardPopup();
         if(boardVisible&&game.s.running&&!FinaleSettlementVisible&&!BoardMoving&&!blockingTransition&&!MenuOverlayOpen){
-            float milestoneY=CareerScreenVisible?840:game.s.players.Any(player=>player.boardComplete)?BoardArea.yMax-121:659;
+            float milestoneY=CareerScreenVisible?840:game.s.players.Any(player=>player.boardComplete)?BoardArea.yMax-143:659;
             DrawGrowthMilestone(new Rect(32,milestoneY,530,46));
         }
         if(DevelopmentMenuVisible)DrawDevelopmentMenu();

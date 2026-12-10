@@ -4,87 +4,116 @@ using UnityEngine;
 
 namespace IFLife {
 public partial class IFLifeApp {
+    int observedWalkSerial=-1,localWalkSeat;
+    bool showWalkEffects;
+
     void NeighborhoodWalk(float x,float width){
         var s=game.s;
-        OneLine(new Rect(x,208,width,43),LifeGame.WalkTitle,29,ink,true,TextAnchor.MiddleCenter);
-        OneLine(new Rect(x,252,width,25),"안내와 기록이 모이면 함께 산책해요.",19,ink,false,TextAnchor.MiddleCenter);
-        OneLine(new Rect(x,286,width,25),WalkInvitation(),18,muted,true,TextAnchor.MiddleCenter);
-
-        if(network){
-            float cellWidth=(width-8)/2;
-            for(int i=0;i<s.players.Count;i++){
-                var bounds=new Rect(x+(i%2)*(cellWidth+8),320+(i/2)*39,cellWidth,33);
-                Fill(bounds,new Color(.44f,.32f,.14f,.11f));
-                OneLine(new Rect(bounds.x+8,bounds.y,bounds.width-16,bounds.height),WalkSeatLabel(i),17,ink,i==me);
-            }
-            if(me>=0&&me<s.players.Count){
-                OneLine(new Rect(x,414,width,28),"내 역할 고르기",20,ink,true);
-                WalkRoleButtons(me,x,441,width,46,showBothEffects:true);
-            }
-        }else{
-            for(int i=0;i<s.players.Count;i++){
-                float y=310+i*83;
-                OneLine(new Rect(x+4,y,width-8,20),WalkSeatLabel(i),17,ink,true);
-                WalkRoleButtons(i,x,y+20,width,27,showBothEffects:false);
-            }
+        if(observedWalkSerial!=s.serial){
+            observedWalkSerial=s.serial;
+            localWalkSeat=NextWalkSeat(0);
+            showWalkEffects=false;
         }
+        int seat=network?me:localWalkSeat;
+        if(seat<0||seat>=s.players.Count)return;
 
-        OneLine(new Rect(x,644,width,22),"결과가 나오기 전에는 역할을 바꿀 수 있어요.",17,ink,true,TextAnchor.MiddleCenter);
-        OneLine(new Rect(x,667,width,20),"시간이 끝나면 고르지 않은 사람은 쉽니다.",16,muted,false,TextAnchor.MiddleCenter);
+        OneLine(new Rect(x,208,width,43),LifeGame.WalkTitle,29,ink,true,TextAnchor.MiddleCenter);
+        OneLine(new Rect(x,258,width,27),WalkInvitation(),21,ink,true,TextAnchor.MiddleCenter);
+        float cellWidth=(width-8)/2;
+        for(int i=0;i<s.players.Count;i++){
+            var bounds=new Rect(x+(i%2)*(cellWidth+8),294+(i/2)*40,cellWidth,35);
+            DrawWalkSeat(bounds,i,seat);
+        }
+        string heading=network?"내 역할 고르기":s.players[seat].name+"의 역할 고르기";
+        OneLine(new Rect(x+4,377,width-137,32),heading,23,ink,true);
+        if(Button(new Rect(x+width-128,377,128,32),showWalkEffects?"목표 보기":"효과 보기",showWalkEffects))
+            showWalkEffects=!showWalkEffects;
+        for(int role=LifeGame.WalkGuide;role<=LifeGame.WalkRest;role++)
+            DrawWalkChoice(new Rect(x,416+role*69,width,62),seat,role);
+
+        OneLine(new Rect(x,635,width,26),"결과가 나오기 전에는 역할을 바꿀 수 있어요.",19,ink,true,TextAnchor.MiddleCenter);
+        OneLine(new Rect(x,661,width,21),"시간이 끝나면 미선택은 쉬기로 진행합니다.",17,muted,false,TextAnchor.MiddleCenter);
         DecisionProgress(x,688,width,game.FinaleInputWindow(LifeGame.WalkChoiceSeconds));
+    }
+
+    int NextWalkSeat(int start){
+        var s=game.s;
+        for(int offset=0;offset<s.players.Count;offset++){
+            int seat=(start+offset)%s.players.Count;
+            if(s.players[seat].connected&&s.votes[seat]<0)return seat;
+        }
+        return start%s.players.Count;
+    }
+
+    void DrawWalkSeat(Rect bounds,int seat,int selected){
+        var player=game.s.players[seat];
+        Fill(bounds,seat==selected?new Color(.91f,.77f,.49f):new Color(.44f,.32f,.14f,.11f));
+        if(seat==selected)Outline(bounds,1,muted);
+        if(!network&&player.connected&&GUI.Button(bounds,new GUIContent("",player.name+"의 역할 고르기"),GUIStyle.none))
+            localWalkSeat=seat;
+        string name=player.name+(network&&seat==me?" · 나":"");
+        OneLine(new Rect(bounds.x+8,bounds.y,bounds.width-102,bounds.height),name,18,ink,seat==selected);
+        OneLine(new Rect(bounds.xMax-88,bounds.y,80,bounds.height),WalkSeatStatus(seat),18,muted,true,TextAnchor.MiddleRight);
     }
 
     string WalkInvitation(){
         var s=game.s;
         int guide=Array.IndexOf(s.votes,LifeGame.WalkGuide);
         int photo=Array.IndexOf(s.votes,LifeGame.WalkPhoto);
-        if(guide>=0&&photo>=0)return "두 역할이 모였어요 · 함께 산책 준비 완료";
-        if(guide>=0)return s.players[guide].name+" · 길 안내  /  사진 기록 1명 필요";
-        if(photo>=0)return s.players[photo].name+" · 사진 기록  /  길 안내 1명 필요";
-        return "혼자 산책해도 역할별 기본 효과를 받아요.";
+        if(guide>=0&&photo>=0)return "두 역할이 모였어요 · 함께 산책";
+        if(guide>=0)return "길 안내 선택됨 · 사진 기록 1명 필요";
+        if(photo>=0)return "사진 기록 선택됨 · 길 안내 1명 필요";
+        return "길 안내와 사진 기록이 모이면 함께 산책해요.";
     }
 
-    string WalkSeatLabel(int seat){
+    string WalkSeatStatus(int seat){
         var player=game.s.players[seat];
         int vote=game.s.votes[seat];
-        string state=vote>=0?LifeGame.WalkRoleName(vote):player.connected?"미선택":"자동 휴식";
-        return player.name+(network&&seat==me?" · 나":"")+" · "+state;
+        return vote>=0?LifeGame.WalkRoleName(vote):player.connected?"미선택":"자동 휴식";
     }
 
-    void WalkRoleButtons(int seat,float x,float y,float width,float height,bool showBothEffects){
+    void DrawWalkChoice(Rect card,int seat,int role){
         var s=game.s;
         var player=s.players[seat];
-        float cardWidth=(width-12)/3;
         bool editable=player.connected&&s.remaining>0;
-        for(int i=LifeGame.WalkGuide;i<=LifeGame.WalkRest;i++){
-            float left=x+i*(cardWidth+6);
-            bool paired=i!=LifeGame.WalkRest&&s.votes.Where((_,index)=>index!=seat).Contains(1-i);
-            bool needed=paired&&!s.votes.Contains(i);
-            string label=LifeGame.WalkRoleName(i)+(needed?" · 필요":"");
-            if(Button(new Rect(left,y,cardWidth,height),label,s.votes[seat]==i||needed,editable))Send("vote",i,player:seat);
-            float effectY=y+height+2;
-            if(showBothEffects){
-                DrawWalkRoleProjection(left,effectY+5,cardWidth,i==LifeGame.WalkRest?"휴식 효과":"혼자",
-                    game.PreviewWalkEffect(player,i,false));
-                if(i!=LifeGame.WalkRest)
-                    DrawWalkRoleProjection(left,effectY+65,cardWidth,"함께",game.PreviewWalkEffect(player,i,true));
-            }else{
-                string[] effects=WalkEffectLines(game.PreviewWalkEffect(player,i,paired));
-                if(effects.Length==3)
-                    Txt(new Rect(left+2,effectY,cardWidth-4,34),effects[0]+"\n"+effects[1]+"   "+effects[2],
-                        15,ink,false,TextAnchor.MiddleCenter);
-                else OneLine(new Rect(left+2,effectY,cardWidth-4,25),string.Join("   ",effects),15,ink,false,TextAnchor.MiddleCenter);
-            }
+        bool selected=s.votes[seat]==role;
+        bool paired=role!=LifeGame.WalkRest&&s.votes.Where((_,index)=>index!=seat).Contains(1-role);
+        bool needed=paired&&!s.votes.Contains(role);
+        var projected=game.PreviewWalkStats(player,role,paired);
+        string effect=ShortCommunityEffect(game.PreviewWalkEffect(player,role,paired));
+        string badge=selected?"선택됨":needed?"필요한 역할":paired?"함께할 수 있음":"";
+        if(badge.Length==0&&role!=LifeGame.WalkRest){
+            var together=game.PreviewWalkStats(player,role,true);
+            var gains=together.Zip(projected,(after,before)=>after-before).ToArray();
+            int extra=Array.FindIndex(gains,value=>value>0);
+            if(extra>=0&&gains.Count(value=>value!=0)==1){
+                string stat=extra==4?"관계":LifeGame.StatNames[extra];
+                badge="협력 시 "+stat+" +"+gains[extra];
+            }else badge=extra>=0?"협력 시 효과 변경":"짝이 맞으면 함께 산책";
         }
-    }
+        string projection=showWalkEffects?effect:GoalChangeLabel(player,projected,includeGoalName:false);
+        if(!showWalkEffects&&LifeGame.GoalPercentText(player)==LifeGame.GoalPercentText(player,projected)&&
+            (!LifeGame.GoalMet(player)||!game.UsesStretchGoalRanking||
+             LifeGame.StretchGoalPercentText(player)==LifeGame.StretchGoalPercentText(player,projected)))
+            projection=effect=="변화 없음"?"목표 유지 · 변화 없음":"목표 유지 · "+effect;
 
-    static string[] WalkEffectLines(string effect)=>ShortCommunityEffect(effect).Split(new[]{" · "},StringSplitOptions.None);
+        Frame(card,true);
+        var body=new Rect(card.x+8,card.y+5,card.width-16,card.height-10);
+        if(selected||needed)Fill(body,selected?new Color(.86f,.72f,.44f,.65f):new Color(.79f,.83f,.69f,.71f));
+        if(editable&&card.Contains(Event.current.mousePosition))Outline(body,1,muted);
+        OneLine(new Rect(card.x+19,card.y+4,card.width-176,29),LifeGame.WalkRoleName(role),25,ink,true);
+        OneLine(new Rect(card.xMax-165,card.y+6,145,25),badge,19,muted,true,TextAnchor.MiddleRight);
+        OneLine(new Rect(card.x+19,card.y+32,card.width-38,24),projection,21,ink);
 
-    void DrawWalkRoleProjection(float x,float y,float width,string title,string effect){
-        OneLine(new Rect(x+2,y,width-4,20),title,16,muted,true,TextAnchor.MiddleCenter);
-        string[] lines=WalkEffectLines(effect);
-        for(int i=0;i<lines.Length;i++)
-            OneLine(new Rect(x+2,y+21+i*17,width-4,18),lines[i],17,ink,false,TextAnchor.MiddleCenter);
+        bool enabled=GUI.enabled;
+        GUI.enabled=enabled&&editable;
+        GUI.SetNextControlName("walk.role."+role);
+        bool picked=GUI.Button(card,new GUIContent("",LifeGame.WalkRoleName(role)+" · "+effect),GUIStyle.none);
+        GUI.enabled=enabled;
+        if(!picked)return;
+        bool wasUnselected=s.votes[seat]<0;
+        Send("vote",role,player:seat);
+        if(!network&&wasUnselected&&s.votes[seat]>=0)localWalkSeat=NextWalkSeat((seat+1)%s.players.Count);
     }
 
     void NeighborhoodWalkResult(float x,float width){

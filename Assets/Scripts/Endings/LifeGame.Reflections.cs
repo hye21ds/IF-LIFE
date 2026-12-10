@@ -86,18 +86,31 @@ public partial class LifeGame {
 
     public EndingStory PreviewPersonalEndingScene(Player player,int option){
         if(option==0){
-            var work=player.history?.LastOrDefault(h=>h?.card?.StartsWith("J_",StringComparison.Ordinal)==true&&
-                !string.IsNullOrWhiteSpace(h.title));
-            return new EndingStory("후배에게 경험을 전한다","일하며 배운 것들을 정리해 다음 사람에게 건넸습니다.","career",work);
+            var work=LatestCareerDecision(player);
+            var authored=AuthoredCareerEpilogue(work);
+            if(!string.IsNullOrWhiteSpace(authored?.line)){
+                int sentenceEnd=authored.line.IndexOf(". ",StringComparison.Ordinal);
+                string line=sentenceEnd<0?authored.line:authored.line.Substring(0,sentenceEnd+1);
+                return new EndingStory(authored.title,line,"career",work);
+            }
+            return new EndingStory("일의 기록을 남긴 저녁","오래 이어 온 일에서 배운 것들을 한 권의 노트에 정리했습니다.","career",work);
         }
         if(option==1){
-            var shared=SharedEndingMemory(player);
+            var shared=SharedEndingMemories(player).FirstOrDefault();
             return shared!=null
-                ?new EndingStory("함께한 시간을 간직한다",shared.title+"에서 함께한 시간을 오래 간직했습니다.","relationships",shared)
+                ?new EndingStory(shared.title+"의 기억","서로 맡았던 일과 함께 웃었던 순간을 오래 간직했습니다.","relationships",shared)
                 :new EndingStory("가까운 사람에게 안부를 전한다","여유가 생긴 저녁, 미뤄 두었던 안부를 전했습니다.","relationships",null);
         }
         if(option==2){
             var retirement=player.history?.LastOrDefault(h=>h?.card==LastBoardStory);
+            if(retirement?.index==2)
+                return new EndingStory("작은 모임을 기다리는 저녁","아껴 둔 저축으로 마련한 자리에 이웃을 초대했습니다.","neighbors",retirement);
+            if(TryGetRecovery(player,out _,out var retry))
+                return new EndingStory("다시 걸음을 맞춘 저녁","힘든 일을 지나 새로 찾은 걸음으로 도시를 천천히 걸었습니다.","restart",retry);
+            if(retirement?.index==0)
+                return new EndingStory("생활의 여유를 남긴 저녁","남겨 둔 생활비 덕분에 서두를 일 없는 저녁을 보냈습니다.","restart",retirement);
+            if(retirement?.index==1)
+                return new EndingStory("내 몸을 돌보는 저녁","시간을 조금 비워, 산책이 일상으로 돌아왔습니다.","restart",retirement);
             return new EndingStory("내 속도로 저녁을 보낸다","하루 일을 일찍 마치고, 저녁에는 천천히 도시를 걸었습니다.","restart",retirement);
         }
         return default;
@@ -108,6 +121,12 @@ public partial class LifeGame {
     public EndingStory ChosenPersonalEndingScene(Player player){
         var record=PersonalEndingRecord(player);
         if(record==null||record.index<0||record.index>=PersonalEndingSceneCount)return default;
+        if(!string.IsNullOrEmpty(record.endingTheme)){
+            var evidence=string.IsNullOrEmpty(record.endingEvidenceCard)?null:player.history.LastOrDefault(entry=>
+                entry!=null&&entry.card==record.endingEvidenceCard&&entry.choice==record.endingEvidenceChoice&&
+                entry.communityOccurrence==record.endingEvidenceOccurrence);
+            return new EndingStory(record.choice,record.effect,record.endingTheme,evidence);
+        }
         var story=PreviewPersonalEndingScene(player,record.index);
         return new EndingStory(record.choice,record.effect,story.Theme,story.Evidence);
     }
@@ -181,7 +200,9 @@ public partial class LifeGame {
                 option==EpilogueSkipped?"기존 결말을 그대로 봤다":story.Title;
             player.history.Add(new History{
                 card=PersonalEndingCard,title="마지막 한 장면",choice=choice,index=option,
-                effect=story.Line,tags=new[]{"epilogue"}
+                effect=story.Line,tags=new[]{"epilogue"},endingTheme=story.Theme,
+                endingEvidenceCard=story.Evidence?.card,endingEvidenceChoice=story.Evidence?.choice,
+                endingEvidenceOccurrence=story.Evidence?.communityOccurrence??0
             });
             ClearEpiloguePending(seat);
             return;

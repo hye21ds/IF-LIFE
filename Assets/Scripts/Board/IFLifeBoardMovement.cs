@@ -2,19 +2,23 @@ using UnityEngine;
 namespace IFLife {
 public partial class IFLifeApp {
     const float BoardStepSeconds=.30f;
+    const float QuickBoardStepSeconds=.17f;
     const float BoardLandingEffectSeconds=1.15f;
     int observedBoardMove=-1;bool boardWalkActive;float boardWalkStarted=-1;
     bool BoardMoving {get{return started&&game.s.boardMoveSerial>0&&game.s.boardMoveSerial==game.s.serial&&(observedBoardMove!=game.s.boardMoveSerial||boardWalkActive);}}
     int VisibleMoveDestination {get{return game.s.positionProgress?Mathf.Min(game.s.boardMoveTo,BoardLayout.Count-1):game.s.boardMoveTo;}}
     float BoardWalkElapsed=>boardWalkStarted<0?0:Time.unscaledTime-boardWalkStarted;
+    float BoardWalkStepSeconds=>BoardWalkStepDuration(game.s);
     bool ShowsUpcomingBoardRoute=>game.s.phase=="roll"&&game.s.positionProgress&&(!network||me==game.s.turn);
-    public static int BoardWalkStage(int from,int to,float elapsed){
-        int steps=Mathf.FloorToInt(Mathf.Clamp(elapsed/BoardStepSeconds,0,Mathf.Max(0,to-from)));
+    public static float BoardWalkStepDuration(Session state)=>LifeGame.UsesQuickBoardPacing(state,state.boardMovePlayer)
+        ?QuickBoardStepSeconds:BoardStepSeconds;
+    public static int BoardWalkStage(int from,int to,float elapsed,float stepSeconds=BoardStepSeconds){
+        int steps=Mathf.FloorToInt(Mathf.Clamp(elapsed/stepSeconds,0,Mathf.Max(0,to-from)));
         return BoardLayout.StageAt(from+steps);
     }
     int BoardPositionStage {
         get {
-            if(BoardMoving)return BoardWalkStage(game.s.boardMoveFrom,VisibleMoveDestination,boardWalkStarted<0?0:Time.unscaledTime-boardWalkStarted);
+            if(BoardMoving)return BoardWalkStage(game.s.boardMoveFrom,VisibleMoveDestination,BoardWalkElapsed,BoardWalkStepSeconds);
             if(game.s.positionProgress&&game.s.players.Count>0)return game.StageOf(game.Current);
             return game.s.players.Count>0?BoardLayout.StageAt(game.Current.position):game.s.stage;
         }
@@ -26,16 +30,16 @@ public partial class IFLifeApp {
         if(observedBoardMove!=s.boardMoveSerial){observedBoardMove=s.boardMoveSerial;boardWalkActive=true;boardWalkStarted=-1;}
         if(!boardWalkActive||DiceVisible)return;
         if(boardWalkStarted<0)boardWalkStarted=Time.unscaledTime;
-        if(Time.unscaledTime-boardWalkStarted>=Mathf.Max(0,VisibleMoveDestination-s.boardMoveFrom)*BoardStepSeconds+.15f)boardWalkActive=false;
+        if(BoardWalkElapsed>=Mathf.Max(0,VisibleMoveDestination-s.boardMoveFrom)*BoardWalkStepSeconds+.15f)boardWalkActive=false;
     }
-    public static Vector2 BoardWalkPoint(int from,int to,float elapsed,Rect area){
+    public static Vector2 BoardWalkPoint(int from,int to,float elapsed,Rect area,float stepSeconds=BoardStepSeconds){
         to=Mathf.Max(from,to);
-        float step=Mathf.Clamp(elapsed/BoardStepSeconds,0,to-from);int tile=from+Mathf.FloorToInt(step);
+        float step=Mathf.Clamp(elapsed/stepSeconds,0,to-from);int tile=from+Mathf.FloorToInt(step);
         float fraction=step-Mathf.Floor(step);Vector2 a=BoardScreenPoint(BoardLayout.Wrap(tile),area),b=BoardScreenPoint(BoardLayout.Wrap(Mathf.Min(tile+1,to)),area);
         Vector2 point=Vector2.Lerp(a,b,Mathf.SmoothStep(0,1,fraction));point.y-=Mathf.Sin(fraction*Mathf.PI)*10;return point;
     }
     Vector2 BoardPawnPoint(Player p,int index,Rect area){
-        if(BoardMoving&&index==game.s.boardMovePlayer)return BoardWalkPoint(game.s.boardMoveFrom,VisibleMoveDestination,BoardWalkElapsed,area);
+        if(BoardMoving&&index==game.s.boardMovePlayer)return BoardWalkPoint(game.s.boardMoveFrom,VisibleMoveDestination,BoardWalkElapsed,area,BoardWalkStepSeconds);
         return BoardScreenPoint(p.position,area);
     }
 
@@ -43,7 +47,7 @@ public partial class IFLifeApp {
         var s=game.s;
         if(s.phase=="social"||s.phase=="social-result"||s.phase=="retirement"||game.Current.boardComplete)return -1;
         if(!BoardMoving)return BoardLayout.Index(game.Current.position);
-        int steps=Mathf.FloorToInt(Mathf.Clamp(BoardWalkElapsed/BoardStepSeconds,0,Mathf.Max(0,VisibleMoveDestination-s.boardMoveFrom)));
+        int steps=Mathf.FloorToInt(Mathf.Clamp(BoardWalkElapsed/BoardWalkStepSeconds,0,Mathf.Max(0,VisibleMoveDestination-s.boardMoveFrom)));
         return BoardLayout.Wrap(s.boardMoveFrom+steps);
     }
 
@@ -57,7 +61,7 @@ public partial class IFLifeApp {
         if(end<=start)return;
 
         var guideColor=moving?gold:new Color(.59f,.94f,.91f);
-        float travelled=moving?BoardWalkElapsed/BoardStepSeconds:0;
+        float travelled=moving?BoardWalkElapsed/BoardWalkStepSeconds:0;
         Vector2 previous=BoardGuidePoint(area,start);
         for(int tile=start+1;tile<=end;tile++){
             Vector2 point=BoardGuidePoint(area,tile);
@@ -100,7 +104,7 @@ public partial class IFLifeApp {
             progress=0;
             return false;
         }
-        float elapsed=BoardWalkElapsed-distance*BoardStepSeconds;
+        float elapsed=BoardWalkElapsed-distance*BoardWalkStepSeconds;
         progress=elapsed/BoardLandingEffectSeconds;
         return progress>=0&&progress<1;
     }
@@ -142,7 +146,7 @@ public partial class IFLifeApp {
     }
     void BoardMovementPanel(){
         var s=game.s;int distance=VisibleMoveDestination-s.boardMoveFrom;
-        int done=Mathf.Clamp(Mathf.FloorToInt(BoardWalkElapsed/BoardStepSeconds),0,distance);
+        int done=Mathf.Clamp(Mathf.FloorToInt(BoardWalkElapsed/BoardWalkStepSeconds),0,distance);
         Frame(new Rect(1140,138,448,576),true);
         OneLine(new Rect(1160,215,408,57),"목적지 · "+BoardLayout.Names[BoardLayout.Index(VisibleMoveDestination)],29,ink,true,TextAnchor.MiddleCenter);
         OneLine(new Rect(1160,320,408,70),done+" / "+distance+"칸",38,ink,true,TextAnchor.MiddleCenter);

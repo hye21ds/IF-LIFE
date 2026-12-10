@@ -44,6 +44,16 @@ public partial class LifeGame {
         return person?.history?.LastOrDefault(IsSharedEndingRecord);
     }
 
+    public History[] SharedEndingMemories(Player person){
+        if(person?.history==null)return Array.Empty<History>();
+        return person.history.AsEnumerable().Reverse()
+            .Where(memory=>IsSharedEndingRecord(memory)&&SharedEndingCompanions(person,memory).Length>0)
+            .OrderByDescending(memory=>!memory.festivalEvent?1:memory.festivalSucceeded?2:0)
+            .GroupBy(memory=>memory.card)
+            .Select(activity=>activity.First())
+            .Take(2).ToArray();
+    }
+
     public Player[] SharedEndingCompanions(Player person,History memory){
         if(s?.players==null||person?.history==null||!IsSharedEndingRecord(memory)||!person.history.Contains(memory))
             return Array.Empty<Player>();
@@ -123,22 +133,30 @@ public partial class LifeGame {
         return new EndingStory(ending.title,line,theme,featured);
     }
 
-    EndingStory DescribeGeneralEnding(Player player,Ending ending) {
+    static History LatestCareerDecision(Player player){
         string careerPrefix="J_"+player.careerId+"_";
-        var decision=player.history?.LastOrDefault(record=>record?.card!=null&&
+        return player.history?.LastOrDefault(record=>record?.card!=null&&
             record.card.StartsWith(careerPrefix,StringComparison.Ordinal)&&record.index>=0&&!string.IsNullOrEmpty(record.choice));
+    }
+
+    CareerEpilogueLine AuthoredCareerEpilogue(History decision){
+        if(decision==null||decision.index<0)return null;
+        var entry=generalEpilogues.FirstOrDefault(epilogue=>epilogue.card==decision.card);
+        var source=content.cards.FirstOrDefault(card=>card.id==decision.card);
+        // An archived record can outlive a change to the option order or wording.
+        if(entry?.choices==null||decision.index>=entry.choices.Length||source?.choices==null||
+            decision.index>=source.choices.Length||source.choices[decision.index].text!=decision.choice)return null;
+        return entry.choices[decision.index];
+    }
+
+    EndingStory DescribeGeneralEnding(Player player,Ending ending) {
+        var decision=LatestCareerDecision(player);
         if(decision==null)
             return new EndingStory(ending.title,"지금까지의 선택을 돌아보며, 도시에 남은 인생의 다음 장을 펼칩니다.","restart",null);
 
         string theme=HasTag(decision,"relations")?"relationships":HasTag(decision,"expansion")?"career":"restart";
-        var entry=generalEpilogues.FirstOrDefault(epilogue=>epilogue.card==decision.card);
-        var source=content.cards.FirstOrDefault(card=>card.id==decision.card);
-        // An archived record can outlive a change to the card's option order or wording.
-        if(entry?.choices!=null&&decision.index<entry.choices.Length&&source?.choices!=null&&
-            decision.index<source.choices.Length&&source.choices[decision.index].text==decision.choice){
-            var authored=entry.choices[decision.index];
-            if(authored!=null)return new EndingStory(authored.title,authored.line,theme,decision);
-        }
+        var authored=AuthoredCareerEpilogue(decision);
+        if(authored!=null)return new EndingStory(authored.title,authored.line,theme,decision);
 
         if(theme=="relationships")
             return new EndingStory("함께 일하는 법을 배운 인생","사람과의 관계를 챙긴 선택이 함께 일하는 방식에 남았습니다.",theme,decision);

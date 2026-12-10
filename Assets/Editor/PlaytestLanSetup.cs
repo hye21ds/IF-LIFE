@@ -126,11 +126,25 @@ public static class PlaytestLanSetup {
                 }
 
                 bool guestChoseOpening=false,guestChoseRetirement=false;
-                bool sharedWalk=false,sharedFestival=false;
+                bool sharedWalk=false,sharedFestival=false,sharedFestivalPreparation=false;
                 int remainingSteps=1200;
                 SyncGuest();
                 while(game.s.phase!="ending"&&remainingSteps-->0){
                     Require(game.s.phase!="review"&&game.s.card!="B12","an obsolete review prompt blocked the match");
+                    if(!sharedFestivalPreparation&&game.CanShareFestivalIntent(1)){
+                        SyncGuest();
+                        int serial=game.s.serial;
+                        var beforeFestivalPreparation=(int[])game.s.players[1].stats.Clone();
+                        Invoke(guestApp,"Send","festival-intent",LifeGame.FestivalStage,"",-1);
+                        WaitFor(()=>game.FestivalIntentFor(1)==LifeGame.FestivalStage,()=>Pump(hostApp,host),
+                            "guest sends a tentative festival role during the regular turns");
+                        Invoke(hostApp,"BroadcastNetworkState");
+                        WaitFor(()=>guestApp.Game.FestivalIntentFor(1)==LifeGame.FestivalStage,()=>Pump(guestApp,guest),
+                            "the advisory role is published to the guest");
+                        Require(game.s.serial==serial&&game.s.players[1].stats.SequenceEqual(beforeFestivalPreparation),
+                            "festival preparation must not advance the turn or apply costs");
+                        sharedFestivalPreparation=true;
+                    }
                     if(game.s.phase=="choice"&&game.s.turn==1&&game.s.card=="B01"&&!guestChoseOpening){
                         SyncGuest();
                         int opening=guestApp.Game.DefaultChoiceIndex(guestApp.Game.content.Get("B01"));
@@ -154,9 +168,13 @@ public static class PlaytestLanSetup {
                     }
                     if(game.s.phase=="social"&&game.FestivalActive){
                         SyncGuest();
+                        Require(sharedFestivalPreparation&&game.s.votes.All(vote=>vote==-1)&&
+                            game.FestivalIntentFor(1)==LifeGame.FestivalStage,
+                            "the earlier preference carries over as advice while all real votes are still open");
                         int hostRole=game.CanVoteFestival(0,LifeGame.FestivalMarket)&&game.CanVoteFestival(1,LifeGame.FestivalStage)
                             ?LifeGame.FestivalMarket:LifeGame.FestivalStage;
                         int guestRole=1-hostRole;
+                        Require(game.CanVoteFestival(1,guestRole),"guest can afford a complementary festival role");
                         Require(game.Vote(0,hostRole),"host can take a festival role");
                         Invoke(guestApp,"Send","vote",guestRole,"",-1);
                         WaitFor(()=>game.s.votes[1]==guestRole,()=>Pump(hostApp,host),"guest takes a complementary festival role");
@@ -251,7 +269,7 @@ public static class PlaytestLanSetup {
                     lobby.state.players.All(player=>player.connected&&!player.ready)&&
                     game.s.phase=="lobby"&&game.s.players.Count==2,
                     "the host rematch keeps both sockets and clears readiness");
-                Debug.Log("IF LIFE TWO-PLAYER ENDING PASSED: localhost, coordinated walk/festival, sealed retirement, synchronized story choices, immutable ranks and guarded rematch.");
+                Debug.Log("IF LIFE TWO-PLAYER ENDING PASSED: localhost, coordinated walk, festival preparation/votes, sealed retirement, synchronized story choices, immutable ranks and guarded rematch.");
             }finally{
                 Invoke(guestApp,"ReturnHome");
                 Invoke(hostApp,"ReturnHome");

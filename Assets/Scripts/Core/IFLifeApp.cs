@@ -9,7 +9,7 @@ public partial class IFLifeApp : MonoBehaviour {
     int me,sequence,selectedPlayer,previewAvatar,previewGoal; float sync,lastChat=-5,lastReaction=-5;
     string playerName="혜나",address="127.0.0.1",chatInput="",notice="",recordText="";
     const string ReduceMotionPreference="IFLife.Visual.ReduceMotion";
-    public const int LanProtocolVersion=4;
+    public const int LanProtocolVersion=5;
     bool reduceMotion;
     string[] hostLanAddresses=Array.Empty<string>();
     int hostLanAddressIndex;
@@ -183,6 +183,7 @@ public partial class IFLifeApp : MonoBehaviour {
         if(p.type=="chat"){if(string.IsNullOrWhiteSpace(p.text))return;s.chat.Add(who.name+"  "+p.text.Substring(0,Math.Min(60,p.text.Length)));if(s.chat.Count>30)s.chat.RemoveAt(0);game.RecordConversation("chat",who,p.text.Substring(0,Math.Min(60,p.text.Length)));return;}
         if(p.type=="reaction"){who.reaction=reactions[Mathf.Clamp(p.value,0,5)];who.reactionUntil=3;game.RecordConversation("reaction",who,who.reaction);return;}
         if(p.serial!=s.serial)return;
+        if(p.type=="festival-intent"){game.ShareFestivalIntent(p.player,p.value);return;}
         if(p.type=="retry"){if(!network||p.player==0)RetryCurrentMatch();return;}
         if(p.type=="jump-stage"){if(!network&&!DiceVisible&&!BoardMoving&&!CharacterGrowthVisible&&game.JumpToStage(p.value)){saved=false;ResetPhysicalDice();boardOnly=false;inventoryOpen=false;inspectedPlayer=-1;notice=(p.value+1)+"단계로 이동했습니다. 능력치·기록 유지 / 자유 진행으로 전환됩니다.";}return;}
         if(p.type=="vote"){game.Vote(p.player,p.value);return;}

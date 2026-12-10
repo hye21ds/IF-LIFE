@@ -25,7 +25,49 @@ public static class FinalReviewSetup {
   CheckSharedEndingReveal();
   CheckEndingArtwork();
   CheckCareerEpilogues();
+  CheckSelectedStoryReplay();
   Debug.Log("IF LIFE FINAL REVIEW CHECKS PASSED: real memories, deterministic snapshot, and shared reveal with distinct goal ranks");
+ }
+
+ static void CheckSelectedStoryReplay(){
+  var game=new LifeGame(JsonUtility.FromJson<Content>(Resources.Load<TextAsset>("Cards/events").text));
+  game.Add("혜나",0,0);
+  game.Add("종서",1,1);
+  foreach(var player in game.s.players)player.ready=true;
+  if(!game.StartPositionGame())throw new Exception("Cannot start the personal story fixture");
+  game.s.phase="ending";
+  game.s.epiloguePendingMask=3;
+  var players=game.s.players;
+  var endingsCard=game.content.Get("J_JOB01_4");
+  var choices=endingsCard.choices;
+  for(int seat=0;seat<players.Count;seat++){
+   var player=players[seat];
+   player.careerId="JOB01";
+   player.finalReview=true;
+   player.goalFinishStats=new[]{20,20,20,20,20};
+   player.stats=(int[])player.goalFinishStats.Clone();
+   player.history.Add(new History{card=endingsCard.id,title=endingsCard.title,choice=choices[seat].text,index=seat,tags=choices[seat].tags});
+  }
+  var first=game.PreviewPersonalEndingScene(players[0],0);
+  var second=game.PreviewPersonalEndingScene(players[1],0);
+  if(first.Title==second.Title||first.Line==second.Line||first.Evidence!=players[0].history[0]||second.Evidence!=players[1].history[0])
+   throw new Exception("Different career decisions must earn different personal stories and show their own evidence");
+  if(!game.SubmitEpilogue(0,0)||!game.SubmitEpilogue(1,0)||!game.CanRetryCurrentMatch||
+     players.Any(player=>!player.stats.SequenceEqual(player.goalFinishStats)))
+   throw new Exception("Selecting personal scenes must preserve frozen scores and settle rematch readiness");
+
+  var archive=JsonUtility.FromJson<Session>(JsonUtility.ToJson(game.s));
+  var reloaded=archive.players[0];
+  choices[0].text="새 버전의 직업 선택";
+  reloaded.history.Add(new History{card=endingsCard.id,choice=choices[1].text,index=1});
+  var archived=game.ChosenPersonalEndingScene(reloaded);
+  if(archived.Title!=first.Title||archived.Line!=first.Line||archived.Theme!=first.Theme||archived.Evidence!=reloaded.history[0])
+   throw new Exception("An archived scene must keep its chosen caption and evidence after a catalog or history change");
+
+  var legacy=JsonUtility.FromJson<Player>("{\"careerId\":\"JOB01\",\"history\":[{\"card\":\"EPI_STORY\",\"index\":0,\"choice\":\"지난 제목\",\"effect\":\"지난 이야기\"}]}");
+  var legacyStory=game.ChosenPersonalEndingScene(legacy);
+  if(legacyStory.Title!="지난 제목"||legacyStory.Line!="지난 이야기"||legacyStory.Theme!="career")
+   throw new Exception("Older chosen stories must retain their saved text");
  }
 
  static void CheckCareerEpilogues(){

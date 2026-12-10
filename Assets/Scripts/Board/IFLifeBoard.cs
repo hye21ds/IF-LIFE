@@ -26,6 +26,7 @@ public partial class IFLifeApp {
 
     int inspectedBoardTile=-1;
     int pinnedMapTile=-1;
+    int festivalIntentSeat=-1;
     Rect BoardArea{
         get{
             float height=boardOnly?724:BoardChatDockVisible?PlayConversationPanel.yMin-160:562;
@@ -60,7 +61,7 @@ public partial class IFLifeApp {
         }
 
         var retired=Enumerable.Range(0,players.Count).Where(i=>players[i].boardComplete).ToArray();
-        if(retired.Length==0)return;
+        if(retired.Length==0){festivalIntentSeat=-1;return;}
         if(!boardOnly&&game.UsesCoordinatedFinale){
             DrawFinishProgress(area,retired.Length);
             return;
@@ -81,21 +82,56 @@ public partial class IFLifeApp {
     void DrawFinishProgress(Rect area,int finished){
         var state=game.s;
         var players=state.players;
-        var dock=new Rect(area.x+14,area.yMax-71,844,64);
+        var dock=new Rect(area.x+14,area.yMax-93,844,86);
         Frame(dock);
-        OneLine(new Rect(dock.x+11,dock.y+2,223,25),"문화제 준비 · "+finished+" / "+players.Count+"명 완주",17,gold,true);
+        OneLine(new Rect(dock.x+11,dock.y+4,229,32),"문화제 준비 · "+finished+" / "+players.Count+"명 완주",20,gold,true);
+        DrawFestivalIntentControls(dock);
         float width=(dock.width-16)/players.Count;
         for(int seat=0;seat<players.Count;seat++){
             var player=players[seat];
             float x=dock.x+8+seat*width;
-            var row=new Rect(x,dock.y+27,width-5,33);
+            var row=new Rect(x,dock.y+38,width-5,43);
             string status=!player.connected?"연결 종료":player.boardComplete?"완주":
-                game.HasReachedBoardEnd(player)?"마지막 이야기":player.position+" / "+(BoardLayout.Count-1)+"칸";
+                game.HasReachedBoardEnd(player)?"이야기 중":player.position+"/"+(BoardLayout.Count-1)+"칸";
+            int intent=game.FestivalIntentFor(seat);
+            if(player.connected&&intent!=LifeGame.FestivalUndecided)
+                status+=intent==LifeGame.FestivalMarket?" · 장터 희망":" · 무대 희망";
             if(Button(row,"",state.turn==seat&&!player.boardComplete))inspectedPlayer=seat;
-            DrawCharacterPortrait(new Rect(x+5,row.y+3,27,27),player.avatar,CharacterStageFor(player));
-            OneLine(new Rect(x+37,row.y+2,row.width-42,29),player.name+" · "+status,17,cream,player.boardComplete);
+            DrawCharacterPortrait(new Rect(x+5,row.y+5,32,32),player.avatar,CharacterStageFor(player));
+            OneLine(new Rect(x+43,row.y+2,row.width-48,20),player.name,20,cream,true);
+            OneLine(new Rect(x+43,row.y+21,row.width-48,19),status,17,faint);
             if(player.reactionUntil>0)CharacterImage(new Rect(x+19,row.y-7,20,20),CharacterArtwork.Reaction(player.reaction));
         }
+    }
+
+    void DrawFestivalIntentControls(Rect dock){
+        var players=game.s.players;
+        int seat=network?me:festivalIntentSeat;
+        if(!network&&!game.CanShareFestivalIntent(seat)){
+            seat=players.FindIndex(player=>player.connected&&player.boardComplete);
+            if(seat<0)seat=players.FindIndex(player=>player.connected);
+            festivalIntentSeat=seat;
+        }
+        if(!game.CanShareFestivalIntent(seat))return;
+
+        float y=dock.y+4;
+        if(!network&&Button(new Rect(dock.x+246,y,141,32),players[seat].name+"  ›")){
+            int next=(seat+1)%players.Count;
+            while(!players[next].connected)next=(next+1)%players.Count;
+            festivalIntentSeat=next;
+            seat=next;
+        }
+        OneLine(new Rect(dock.x+397,y,116,32),"희망 역할",18,cream,true,TextAnchor.MiddleRight);
+        int intent=game.FestivalIntentFor(seat);
+        DrawFestivalIntentButton(new Rect(dock.x+522,y,110,32),LifeGame.FestivalMarket,"장터 운영",intent,seat);
+        DrawFestivalIntentButton(new Rect(dock.x+637,y,110,32),LifeGame.FestivalStage,"무대·안내",intent,seat);
+        DrawFestivalIntentButton(new Rect(dock.x+752,y,80,32),LifeGame.FestivalUndecided,"미정",intent,seat);
+    }
+
+    void DrawFestivalIntentButton(Rect rect,int role,string label,int intent,int seat){
+        bool selected=intent==role;
+        if(Button(rect,"",selected)&&!selected)Send("festival-intent",role,player:seat);
+        OneLine(rect,label,18,cream,selected,TextAnchor.MiddleCenter);
     }
 
     void BoardStackScreen(){

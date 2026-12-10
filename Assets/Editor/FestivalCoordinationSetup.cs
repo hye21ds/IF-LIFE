@@ -100,10 +100,24 @@ public static class FestivalCoordinationSetup {
         Check(game.s.festivalSucceeded&&stage.stats.SequenceEqual(funded),"the cost shown is the cost settled");
     }
 
+    static void CheckMarketSupplies(){
+        var game=OpenFestival(2);
+        var market=game.s.players[0];
+        market.stats=new[]{18,10,1,35,36};
+        var forecast=game.PreviewFestivalStats(market,LifeGame.FestivalMarket);
+        Check(forecast.SequenceEqual(new[]{15,11,1,35,38})&&
+            game.PreviewFestivalEffect(market,LifeGame.FestivalMarket)=="돈 -3 · 지식 +1 · 인간관계 +2",
+            "a player short on health can supply the market with a clearly priced budget");
+        Check(game.Vote(0,LifeGame.FestivalMarket)&&game.Vote(1,LifeGame.FestivalStage),"budget supplies and stage together");
+        game.Tick(0);
+        Check(game.s.festivalSucceeded&&market.stats.SequenceEqual(forecast),"market spending matches the forecast");
+    }
+
     public static void Run(){
         CheckRoleRepair();
         CheckExpiryAndRest();
         CheckStageFunding();
+        CheckMarketSupplies();
         Debug.Log("IF LIFE FESTIVAL COORDINATION PASSED: actual forecasts, complementary rewards, bounded conflict revision, snapshot and timeout.");
     }
 }

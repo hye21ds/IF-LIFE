@@ -4,7 +4,7 @@ using UnityEngine;
 using IFLife;
 public static class CareerSystemSetup {
  static void Check(bool ok,string label){if(!ok)throw new Exception("CAREER TEST: "+label);}
- static LifeGame New(){var g=new LifeGame(JsonUtility.FromJson<Content>(Resources.Load<TextAsset>("Cards/events").text));g.Add("A",0,0);g.Add("B",1,1);return g;}
+ static LifeGame New(Content content=null){var g=new LifeGame(content??JsonUtility.FromJson<Content>(Resources.Load<TextAsset>("Cards/events").text));g.Add("A",0,0);g.Add("B",1,1);return g;}
  static void VerifyCareerThreads(LifeGame catalog){
   var episodes=catalog.content.cards.Where(card=>card.id.StartsWith("J_",StringComparison.Ordinal)).ToArray();
   Check(episodes.Length==36&&episodes.SelectMany(card=>card.choices).Select(choice=>choice.text).Distinct().Count()==108,"36 episodes with distinct decisions");
@@ -31,9 +31,53 @@ public static class CareerSystemSetup {
    Check(game.ChoiceStoryContext(player,next).Contains(related.text),"third episode refers to the second choice "+job.id);
   }
  }
+ static void VerifyLateCareerTrades(LifeGame catalog){
+  int[][] profiles={
+   new[]{14,14,14,14,14},new[]{18,18,18,18,18},new[]{20,20,20,20,20},
+   new[]{54,16,7,11,12},new[]{0,24,29,21,26},new[]{40,20,0,20,20}
+  };
+  foreach(var job in catalog.careers.careers){
+   var game=New(catalog.content);
+   var player=game.Current;
+   player.route=job.route;player.careerId=job.id;
+   for(int stage=3;stage<=4;stage++){
+    string id="J_"+job.id+"_"+stage;
+    var card=game.content.Get(id);
+    var previous=game.content.Get("J_"+job.id+"_"+(stage-1));
+    Check(card.choices.All(choice=>choice.delta.Any(value=>value>0)&&choice.delta.Any(value=>value<0)),
+     "all late career choices trade between attributes "+id);
+    foreach(var profile in profiles){
+     player.stats=(int[])profile.Clone();
+     Check(game.DefaultChoiceIndex(card,player)==card.defaultChoice,"an affordable default even at zero money "+id);
+     var meaningful=new System.Collections.Generic.HashSet<string>();
+     for(int index=0;index<card.choices.Length;index++){
+      game.s.card=id;game.s.phase="choice";
+      player.stats=(int[])profile.Clone();player.history.Clear();
+      player.history.Add(new History{card=previous.id,index=index,choice=previous.choices[index].text});
+      var choice=card.choices[index];
+      var preview=game.PreviewChoiceStats(player,choice);
+      Check(player.stats.SequenceEqual(profile),"career preview leaves the source attributes unchanged "+id);
+      if(!game.Affordable(player,choice)){
+       Check(!game.Choose(index)&&preview.SequenceEqual(profile),"unaffordable career trade cannot change attributes "+id);
+       continue;
+      }
+      if(!preview.SequenceEqual(profile)) meaningful.Add(string.Join(",",preview));
+      Check(game.Choose(index)&&player.stats.SequenceEqual(preview)&&player.stats.All(value=>value>=0)&&LifeGame.Growth(player)<=100,
+       "cap-safe career preview matches the real choice "+id);
+      var recorded=player.history.Last();
+      Check(recorded.index==index&&recorded.tags.SequenceEqual(choice.tags)&&recorded.cause.Contains(previous.choices[index].text),
+       "late career trade preserves its choice tag and story link "+id);
+     }
+     if(profile.Sum()==100)
+      Check(meaningful.Count>=2,"representative cap state offers two distinct useful trades "+id+" ["+string.Join(",",profile)+"]");
+    }
+   }
+  }
+ }
  public static void Tests(){
   var model=New();Check(model.careers.careers.Length==12&&model.AllEndings.Length==36,"12 careers / 36 endings");Check(model.AllEndings.Select(e=>e.id).Distinct().Count()==36,"unique IDs");Check(LifeGame.Growth(model.Current)==50&&model.Current.stats.All(v=>v==10),"initial 50/100");
   VerifyCareerThreads(model);
+  VerifyLateCareerTrades(model);
   var random=new System.Random(42);for(int n=0;n<1000;n++){LifeGame.Apply(model.Current,Enumerable.Range(0,5).Select(i=>random.Next(-20,21)).ToArray());Check(model.Current.stats.All(v=>v>=0)&&LifeGame.Growth(model.Current)<=100,"total cap and lower bound");}
   foreach(var job in model.careers.careers){foreach(int stage in new[]{2,3,4}){model.s.stage=stage;model.Current.careerId=job.id;model.Current.route=job.route;Check(model.content.Get(model.Major(model.Current)).title.Contains(job.name),"career event");}}
   foreach(var ending in model.AllEndings){var g=New();var p=g.Current;p.careerId=ending.careerId;p.route=g.CareerOf(p).route;p.stats=(int[])ending.fixtureStats.Clone();p.history.Clear();
@@ -88,6 +132,6 @@ public static class CareerSystemSetup {
    Check(g.s.phase=="ending"&&g.s.stage==5&&g.s.turningDone,"six stages / roulette / no stuck game");foreach(var p in g.s.players){Check(LifeGame.Growth(p)==100&&p.finalReview&&!string.IsNullOrEmpty(p.finalEndingId),"completed 100 + final ID");Check(g.GetEnding(p).careerId==p.careerId,"own career ending");Check(p.history.Count(h=>h.card!=null&&(h.card=="G04"||h.card=="G05"||h.card=="G06"||h.card.StartsWith("G1")||h.card.StartsWith("G2")||h.card.StartsWith("B")||h.card.StartsWith("J_")))==13,"12 core events plus one vacation follow-up");Check(p.activities.Count==0,"social decline preserved");}
   }
   var legacy=New();var old=JsonUtility.FromJson<Player>("{\"name\":\"old\",\"route\":\"취업\",\"a\":2,\"b\":1,\"stats\":[50,50,50,50,50]}");Check(old.systemVersion==0&&legacy.GetEnding(old).title=="전문성을 쌓은 삶"&&old.stats.Sum()==250,"legacy record unchanged");
-  Debug.Log("IF LIFE CAREER SYSTEM CHECKS PASSED: 12 jobs, 36 reachable ending conditions, 24 full 2/4-player games, cap, unlock gate, snapshots, legacy saves");
+  Debug.Log("IF LIFE CAREER SYSTEM CHECKS PASSED: 12 jobs, 24 late career cards with useful cap-safe trades, 36 reachable ending conditions, 24 full 2/4-player games, snapshots and legacy saves");
  }
 }
