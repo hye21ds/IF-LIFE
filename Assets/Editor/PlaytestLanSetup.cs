@@ -1,0 +1,142 @@
+using System;
+using System.Linq;
+using System.Reflection;
+using System.Threading;
+using IFLife;
+using UnityEngine;
+
+public static class PlaytestLanSetup {
+    const BindingFlags InstanceMembers=BindingFlags.Instance|BindingFlags.NonPublic;
+
+    public static void Tests(){
+        var hostObject=new GameObject("LAN playtest host");
+        var clientObject=new GameObject("LAN playtest guest");
+        hostObject.SetActive(false);
+        clientObject.SetActive(false);
+        var hostApp=hostObject.AddComponent<IFLifeApp>();
+        var guestApp=clientObject.AddComponent<IFLifeApp>();
+        try{
+            using(var host=new NetworkSessionManager())
+            using(var first=new NetworkSessionManager())
+            using(var second=new NetworkSessionManager())
+            using(var survivor=new NetworkSessionManager())
+            using(var newcomer=new NetworkSessionManager())
+            using(var finalGuest=new NetworkSessionManager()){
+                host.Host(0);
+                var game=TestGame();
+                LoadNetworkView(hostApp,host,game,false);
+                game.Add("방장",0,0);
+                Join(hostApp,host,first,"첫 참가자",1,0,2);
+                Join(hostApp,host,second,"둘째 참가자",2,1,3);
+                Join(hostApp,host,survivor,"남은 참가자",3,2,4);
+                Require(game.s.players[3].goal==2,"join loses the selected goal");
+
+                first.Dispose();
+                second.Dispose();
+                WaitFor(()=>host.inbox.Count(m=>m.text=="DISCONNECTED")==2,()=>{},"queued lobby departures");
+                Pump(hostApp,host);
+                Require(game.s.players.Select(p=>p.name).SequenceEqual(new[]{"방장","남은 참가자"}),
+                    "two queued departures must remove their own seats");
+                var compact=AwaitState(survivor,s=>s.state.players.Count==2);
+                Require(compact.player==1&&compact.state.players[compact.player].name=="남은 참가자",
+                    "surviving socket did not receive the compacted player index");
+
+                Join(hostApp,host,newcomer,"새 참가자",1,1,3);
+                Join(hostApp,host,finalGuest,"마지막 참가자",2,2,4);
+                foreach(var p in game.s.players)p.ready=true;
+                Require(game.StartPositionGame(),"refilled room cannot start");
+                Invoke(hostApp,"BroadcastNetworkState");
+                var playing=AwaitState(newcomer,s=>s.state.running&&s.state.positionProgress);
+                Require(playing.player==2,"refilled room changed the wrong seat");
+
+                game.s.phase="ending";
+                game.s.running=false;
+                int lastSerial=game.s.serial;
+                survivor.Dispose();
+                WaitFor(()=>!game.s.players[1].connected,()=>Pump(hostApp,host),"in-game disconnect");
+                Require(game.s.players.Count==4,"in-game disconnect removed recorded player");
+                Invoke(hostApp,"RetryCurrentMatch");
+                var ending=AwaitState(newcomer,s=>s.state.phase=="ending");
+                var lobby=AwaitState(newcomer,s=>s.state.phase=="lobby");
+                Require(ending.state.players.Count==4&&lobby.player==1&&lobby.state.players.Count==3&&
+                    lobby.state.players[lobby.player].name=="새 참가자"&&lobby.state.players[lobby.player].goal==1,
+                    "rematch must finish prior snapshot and retain the correct connected identity");
+                Require(game.s.serial>lastSerial&&game.s.players.All(p=>p.connected&&!p.ready)&&
+                    !game.StartPositionGame(),"rematch must clear readiness and preserve command progress");
+
+                game.s.phase="rolling";
+                game.s.running=true;
+                Invoke(hostApp,"BroadcastNetworkState");
+                var rolling=AwaitState(newcomer,s=>s.state.phase=="rolling");
+                var guestGame=TestGame();
+                guestGame.s=rolling.state;
+                LoadNetworkView(guestApp,newcomer,guestGame,true);
+                Set(guestApp,"diceAwaitingResult",true);
+                Set(guestApp,"boardOnly",true);
+                Require((bool)typeof(IFLifeApp).GetProperty("DiceVisible",InstanceMembers).GetValue(guestApp),
+                    "test did not enter the dice modal");
+                host.Dispose();
+                WaitFor(()=>!(bool)Get(guestApp,"started"),()=>Pump(guestApp,newcomer),"lost rolling host");
+                Require(Get(guestApp,"net")==null&&!(bool)Get(guestApp,"boardOnly")&&
+                    !(bool)typeof(IFLifeApp).GetProperty("DiceVisible",InstanceMembers).GetValue(guestApp)&&
+                    ((string)Get(guestApp,"notice")).Contains("끊겼습니다"),"host loss did not return the guest to the menu");
+            }
+            Debug.Log("IF LIFE LAN PLAYTEST PASSED: queued departures, replacement join, identity remap, rematch, and host loss during dice.");
+        }finally{
+            UnityEngine.Object.DestroyImmediate(clientObject);
+            UnityEngine.Object.DestroyImmediate(hostObject);
+        }
+    }
+
+    static LifeGame TestGame(){
+        return new LifeGame(JsonUtility.FromJson<Content>(Resources.Load<TextAsset>("Cards/events").text));
+    }
+
+    static void Join(IFLifeApp app,NetworkSessionManager host,NetworkSessionManager guest,string name,int avatar,int goal,int count){
+        guest.Connect("127.0.0.1",host.Port);
+        guest.Send(guest.server,JsonUtility.ToJson(new Packet{type="join",text=name,value=avatar,goal=goal}));
+        WaitFor(()=>app.Game.s.players.Count==count,()=>Pump(app,host),"join "+name);
+        var state=AwaitState(guest,s=>s.state.players.Count==count);
+        Require(state.player==count-1&&state.state.players[state.player].name==name,"join did not assign the expected player");
+    }
+
+    static Packet AwaitState(NetworkSessionManager net,Func<Packet,bool> condition,Action tick=null){
+        Packet match=null;
+        WaitFor(()=>match!=null,()=>{
+            tick?.Invoke();
+            while(net.inbox.TryDequeue(out var incoming)){
+                if(!incoming.text.StartsWith("{",StringComparison.Ordinal))continue;
+                var packet=JsonUtility.FromJson<Packet>(incoming.text);
+                if(packet.type=="state"&&packet.hasPlayerIndex&&packet.state!=null&&condition(packet)){
+                    match=packet;
+                    break;
+                }
+            }
+        },"state broadcast");
+        return match;
+    }
+
+    static void LoadNetworkView(IFLifeApp app,NetworkSessionManager transport,LifeGame game,bool isClient){
+        Set(app,"game",game);
+        Set(app,"net",transport);
+        Set(app,"network",true);
+        Set(app,"client",isClient);
+        Set(app,"started",true);
+        Set(app,"qaMode",true);
+    }
+
+    static void Pump(IFLifeApp app,NetworkSessionManager net){
+        while(Get(app,"net")==net&&net.inbox.TryDequeue(out var message))Invoke(app,"Receive",message);
+    }
+
+    static void WaitFor(Func<bool> complete,Action tick,string operation){
+        var until=DateTime.UtcNow.AddSeconds(4);
+        while(!complete()&&DateTime.UtcNow<until){tick();Thread.Sleep(5);}
+        Require(complete(),"timed out: "+operation);
+    }
+
+    static void Set(IFLifeApp app,string name,object value){typeof(IFLifeApp).GetField(name,InstanceMembers).SetValue(app,value);}
+    static object Get(IFLifeApp app,string name){return typeof(IFLifeApp).GetField(name,InstanceMembers).GetValue(app);}
+    static void Invoke(IFLifeApp app,string name,params object[] args){typeof(IFLifeApp).GetMethod(name,InstanceMembers).Invoke(app,args);}
+    static void Require(bool value,string context){if(!value)throw new Exception("LAN PLAYTEST: "+context);}
+}

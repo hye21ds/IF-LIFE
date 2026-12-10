@@ -9,6 +9,7 @@ namespace IFLife {
 // 엔딩 회고와 지난 인생 기록 화면
 public partial class IFLifeApp {
     Texture2D endingDesignReference;
+    float nextRecordSaveAttempt;
     void EndingDesignCrop(Rect target,Rect source){
         if(endingDesignReference!=null)GUI.DrawTextureWithTexCoords(target,endingDesignReference,new Rect(source.x/1608f,1-(source.y+source.height)/978f,source.width/1608f,source.height/978f));
     }
@@ -78,7 +79,57 @@ public partial class IFLifeApp {
         if(Button(new Rect(1315,105,264,45),"함께 대화하기"))chatOpen=!chatOpen;
     }
 
-    void ReadRecords(){try{recordText=Directory.Exists(RecordsPath)?string.Join("\n\n",Directory.GetFiles(RecordsPath,"*.json").OrderByDescending(f=>f).Take(10).Select(f=>{var s=JsonUtility.FromJson<Session>(File.ReadAllText(f));return Path.GetFileNameWithoutExtension(f)+"\n"+string.Join("\n",s.players.Select(p=>p.name+" · "+game.GetEnding(p).title));})):"아직 완료한 인생이 없습니다.";if(string.IsNullOrEmpty(recordText))recordText="아직 완료한 인생이 없습니다.";}catch(Exception e){recordText=e.Message;}}
+    void SaveCompletedRecord(){
+        if(saved||qaMode||game?.s.phase!="ending"||Time.unscaledTime<nextRecordSaveAttempt)return;
+        try{
+            WriteCompletedRecord(RecordsPath,game.s);
+            saved=true;
+            nextRecordSaveAttempt=0;
+            notice="이번 인생의 기록을 저장했습니다.";
+        }catch(Exception e){
+            nextRecordSaveAttempt=Time.unscaledTime+2;
+            notice="기록을 저장하지 못했습니다. 잠시 후 다시 시도합니다.";
+            Debug.LogWarning("IF LIFE result save failed: "+e.Message);
+        }
+    }
+
+    public static string WriteCompletedRecord(string directory,Session session){
+        var record=JsonUtility.FromJson<Session>(JsonUtility.ToJson(session));
+        record.chat?.Clear();
+        record.conversation?.RemoveAll(entry=>entry.kind=="chat");
+        Directory.CreateDirectory(directory);
+        string file=Path.Combine(directory,DateTime.Now.ToString("yyyyMMdd-HHmmss-fff")+"-"+Guid.NewGuid().ToString("N")+".json");
+        string temporary=file+".tmp";
+        try{
+            File.WriteAllText(temporary,JsonUtility.ToJson(record,true));
+            File.Move(temporary,file);
+            return file;
+        }finally{if(File.Exists(temporary))File.Delete(temporary);}
+    }
+
+    public static string CompletedRecordSummary(string directory,LifeGame game){
+        const string empty="아직 완료한 인생이 없습니다.";
+        if(!Directory.Exists(directory))return empty;
+        var rows=new List<string>();
+        bool skipped=false;
+        foreach(string file in Directory.GetFiles(directory,"*.json").OrderByDescending(f=>f,StringComparer.Ordinal)){
+            if(rows.Count==10)break;
+            try{
+                var record=JsonUtility.FromJson<Session>(File.ReadAllText(file));
+                if(record?.players==null||record.players.Count==0)throw new InvalidDataException("Missing players");
+                string names=string.Join("\n",record.players.Select(p=>p.name+" · "+game.GetEnding(p).title));
+                rows.Add(File.GetLastWriteTime(file).ToString("yyyy.MM.dd HH:mm")+"\n"+names);
+            }catch(Exception){skipped=true;}
+        }
+        string summary=rows.Count==0?empty:string.Join("\n\n",rows);
+        return skipped?summary+"\n\n읽을 수 없는 기록은 건너뛰었습니다.":summary;
+    }
+
+    void ReadRecords(){
+        try{recordText=CompletedRecordSummary(RecordsPath,game);}
+        catch(IOException){recordText="지난 인생의 기록 폴더를 읽을 수 없습니다.";}
+        catch(UnauthorizedAccessException){recordText="지난 인생의 기록 폴더를 읽을 수 없습니다.";}
+    }
 
     void RecordsScreen(){Fill(new Rect(0,0,1600,900),new Color(0,0,0,.72f));Frame(new Rect(330,105,940,688),true);Txt(new Rect(375,135,850,56),"지난 인생의 기록",33,ink,true,TextAnchor.MiddleCenter);Rule(383,213,834);recordScroll=GUI.BeginScrollView(new Rect(383,244,834,435),recordScroll,new Rect(0,0,800,Math.Max(435,TextBlockHeight(recordText,790,19,false)+12)));Txt(new Rect(0,0,790,TextBlockHeight(recordText,790,19,false)),recordText,19,ink);GUI.EndScrollView();if(Button(new Rect(1003,716,214,48),"닫기",true))showRecords=false;}
 }

@@ -27,21 +27,90 @@ public partial class IFLifeApp : MonoBehaviour {
         if(auth!=null&&auth.NeedsRefresh&&!authBusy)StartCoroutine(RefreshAccount());
         if(LoginRequired)return;
         foreach(var p in game.s.players)p.reactionUntil=Math.Max(0,p.reactionUntil-Time.unscaledDeltaTime);
-        if(net!=null){while(net.inbox.TryDequeue(out var incoming))Receive(incoming);}
+        var activeNetwork=net;
+        if(activeNetwork!=null){while(net==activeNetwork&&activeNetwork.inbox.TryDequeue(out var incoming))Receive(incoming);}
         UpdateBoardMovement();
         UpdateCharacterPresentation();
-        if(!client){if(!qaMode&&!DiceVisible&&!BoardMoving&&!CharacterGrowthVisible)game.Tick(Time.unscaledDeltaTime);if(network){sync+=Time.unscaledDeltaTime;if(sync>.2f){sync=0;net.Broadcast(JsonUtility.ToJson(new Packet{type="state",state=game.s}));}}}
+        if(!client){if(!qaMode&&!DiceVisible&&!BoardMoving&&!CharacterGrowthVisible)game.Tick(Time.unscaledDeltaTime);if(network){sync+=Time.unscaledDeltaTime;if(sync>.2f){sync=0;BroadcastNetworkState();}}}
         UpdateCharacterPresentation();
-        if(game.s.phase=="ending"&&!saved&&!qaMode){saved=true;try{Directory.CreateDirectory(RecordsPath);var record=JsonUtility.FromJson<Session>(JsonUtility.ToJson(game.s));record.chat.Clear();record.conversation?.Clear();File.WriteAllText(Path.Combine(RecordsPath,DateTime.Now.ToString("yyyyMMdd-HHmmss")+".json"),JsonUtility.ToJson(record,true));notice="이번 인생의 기록을 저장했습니다.";}catch(Exception e){notice="기록 저장 실패: "+e.Message;}}
+        SaveCompletedRecord();
     }
     public static string RecordsPath {get{return Path.Combine(Application.persistentDataPath,"Records");}}
     void Receive(NetworkSessionManager.Incoming incoming){
         if(incoming.text=="CONNECTED")return;
-        if(incoming.text=="DISCONNECTED"){if(client){notice="방장과의 연결이 끊겼습니다. 메인으로 돌아가 새로 시작하세요.";game.s.running=false;game.DismissItemCard();}else if(incoming.peer.player>=0){game.s.players[incoming.peer.player].connected=false;game.Log(game.s.players[incoming.peer.player].name+" · 연결 끊김, 기본 선택으로 진행");}return;}
-        try{var p=JsonUtility.FromJson<Packet>(incoming.text);if(client){if(p.type=="welcome")me=p.player;if(p.type=="state"){bool retry=game.s.phase=="ending"&&p.state.phase=="lobby";game.s=p.state;started=true;if(retry)ResetMatchViews();}if(p.type=="error")notice=p.text;return;}
-            if(p.type=="join"){if(game.s.phase!="lobby"||game.s.players.Count>=4||incoming.peer.player>=0){net.Send(incoming.peer,JsonUtility.ToJson(new Packet{type="error",text="시작한 방이거나 정원 4명이 찼습니다."}));return;}string n=(p.text??"친구").Trim();if(n.Length>12)n=n.Substring(0,12);if(string.IsNullOrEmpty(n))n="친구";while(game.s.players.Any(x=>x.name==n))n+="2";game.Add(n,p.value%4,0);incoming.peer.player=game.s.players.Count-1;net.Send(incoming.peer,JsonUtility.ToJson(new Packet{type="welcome",player=incoming.peer.player}));return;}
+        if(incoming.text=="DISCONNECTED"){HandleNetworkDisconnect(incoming.peer);return;}
+        try{var p=JsonUtility.FromJson<Packet>(incoming.text);if(p==null)return;
+            if(client){
+                if(p.type=="welcome")me=p.player;
+                if(p.type=="state"&&p.state!=null){
+                    bool retry=game.s.phase=="ending"&&p.state.phase=="lobby";
+                    if(p.hasPlayerIndex)me=p.player;
+                    game.s=p.state;started=true;
+                    if(retry)ResetMatchViews();
+                    SaveCompletedRecord();
+                }
+                if(p.type=="error")notice=p.text;
+                return;
+            }
+            if(p.type=="join"){AcceptNetworkPlayer(incoming.peer,p);return;}
             if(incoming.peer.player<0||p.sequence<=incoming.peer.lastSequence)return;incoming.peer.lastSequence=p.sequence;p.player=incoming.peer.player;Execute(p);
         }catch(Exception e){Debug.LogWarning("Invalid packet: "+e.Message);}
+    }
+    void AcceptNetworkPlayer(NetworkSessionManager.Peer peer,Packet request){
+        if(peer.closed)return;
+        if(game.s.phase!="lobby"||game.s.players.Count>=4||peer.player>=0){
+            net.Send(peer,JsonUtility.ToJson(new Packet{type="error",text="시작한 방이거나 정원 4명이 찼습니다."}));
+            return;
+        }
+        string name=(request.text??"친구").Trim();
+        if(name.Length>12)name=name.Substring(0,12);
+        if(string.IsNullOrEmpty(name))name="친구";
+        while(game.s.players.Any(p=>p.name==name))name+="2";
+        game.Add(name,Mathf.Clamp(request.value,0,3),Mathf.Clamp(request.goal,0,2));
+        peer.player=game.s.players.Count-1;
+        net.Send(peer,JsonUtility.ToJson(new Packet{type="welcome",player=peer.player}));
+        BroadcastNetworkState();
+    }
+    void HandleNetworkDisconnect(NetworkSessionManager.Peer peer){
+        if(client){
+            ReturnHome();
+            boardOnly=helpOpen=settings=showRecords=false;
+            negativeBagTab=false;
+            notice="방장과의 연결이 끊겼습니다. 메인 메뉴에서 다시 시작할 수 있습니다.";
+            return;
+        }
+        int index=peer.player;
+        peer.player=-1;
+        net?.ForgetPeer(peer);
+        var players=game.s.players;
+        if(index<0||index>=players.Count)return;
+        if(game.s.phase=="lobby"){
+            notice=players[index].name+" 님이 방을 나갔습니다.";
+            int[] newIndices=Enumerable.Range(0,players.Count).Select(i=>i<index?i:i==index?-1:i-1).ToArray();
+            players.RemoveAt(index);
+            RemapNetworkPlayers(newIndices);
+            return;
+        }
+        players[index].connected=false;
+        game.Log(players[index].name+" · 연결 끊김, 기본 선택으로 진행");
+    }
+    void BroadcastNetworkState(){
+        net?.SendToPlayers(index=>JsonUtility.ToJson(new Packet{type="state",player=index,hasPlayerIndex=true,state=game.s}));
+    }
+    void RemapNetworkPlayers(int[] newIndices){
+        net.RemapPlayers(newIndices);
+        net.SendToPlayers(index=>JsonUtility.ToJson(new Packet{type="welcome",player=index}));
+        BroadcastNetworkState();
+    }
+    void RetryCurrentMatch(){
+        if(game.s.phase!="ending")return;
+        SaveCompletedRecord();
+        if(network)BroadcastNetworkState();
+        int next=0;
+        int[] newIndices=game.s.players.Select(p=>p.connected?next++:-1).ToArray();
+        if(!game.RetryMatch())return;
+        ResetMatchViews();
+        if(network)RemapNetworkPlayers(newIndices);
     }
     void Send(string type,int value=0,string text="",int player=-1){var p=new Packet{type=type,value=value,text=text,player=player<0?(network?me:game.s.turn):player,serial=game.s.serial,sequence=++sequence};if(client)net.Send(net.server,JsonUtility.ToJson(p));else Execute(p);}
     void Execute(Packet p){
@@ -52,7 +121,7 @@ public partial class IFLifeApp : MonoBehaviour {
         if(p.type=="chat"){if(string.IsNullOrWhiteSpace(p.text))return;s.chat.Add(who.name+"  "+p.text.Substring(0,Math.Min(60,p.text.Length)));if(s.chat.Count>30)s.chat.RemoveAt(0);game.RecordConversation("chat",who,p.text.Substring(0,Math.Min(60,p.text.Length)));return;}
         if(p.type=="reaction"){who.reaction=reactions[Mathf.Clamp(p.value,0,5)];who.reactionUntil=3;game.RecordConversation("reaction",who,who.reaction);return;}
         if(p.serial!=s.serial)return;
-        if(p.type=="retry"){if((!network||p.player==0)&&game.RetryMatch())ResetMatchViews();return;}
+        if(p.type=="retry"){if(!network||p.player==0)RetryCurrentMatch();return;}
         if(p.type=="jump-stage"){if((!network||p.player==0)&&!DiceVisible&&!BoardMoving&&!CharacterGrowthVisible&&game.JumpToStage(p.value)){saved=false;ResetPhysicalDice();boardOnly=false;inventoryOpen=false;inspectedPlayer=-1;notice=(p.value+1)+"단계로 이동했습니다. 능력치·기록 유지 / 자유 진행으로 전환됩니다.";}return;}
         if(p.type=="vote"){game.Vote(p.player,p.value);return;}
         if(p.player!=s.turn)return;
@@ -64,7 +133,7 @@ public partial class IFLifeApp : MonoBehaviour {
         if(p.type=="roll")BeginPhysicalRoll();if(p.type=="choose")game.Choose(p.value);if(p.type=="next")game.Next();if(p.type=="item")game.UseItem(p.value);if(p.type=="reward")game.ResolveReward(p.value);
     }
     void Host(){try{net?.Dispose();net=new NetworkSessionManager();net.Host();game.s=new Session();game.Add(playerName,previewAvatar,previewGoal);network=true;client=false;me=0;started=true;notice="같은 Wi-Fi / LAN에서 접속할 수 있습니다. 방 주소: "+LocalIP()+":24740";}catch(Exception e){notice="방 생성 실패: "+e.Message;}}
-    void Join(){try{net?.Dispose();net=new NetworkSessionManager();net.Connect(address.Trim());network=true;client=true;me=0;net.Send(net.server,JsonUtility.ToJson(new Packet{type="join",text=playerName,value=previewAvatar}));notice="방에 연결 중입니다.";}catch(Exception e){notice="연결 실패: "+e.Message;net?.Dispose();net=null;client=false;network=false;}}
+    void Join(){try{net?.Dispose();net=new NetworkSessionManager();net.Connect(address.Trim());network=true;client=true;me=0;saved=false;net.Send(net.server,JsonUtility.ToJson(new Packet{type="join",text=playerName,value=previewAvatar,goal=previewGoal}));notice="방에 연결 중입니다.";}catch(Exception e){notice="연결 실패: "+e.Message;net?.Dispose();net=null;client=false;network=false;}}
     string LocalIP(){try{return System.Net.Dns.GetHostAddresses(System.Net.Dns.GetHostName()).First(x=>x.AddressFamily==System.Net.Sockets.AddressFamily.InterNetwork&&!System.Net.IPAddress.IsLoopback(x)).ToString();}catch{return "127.0.0.1";}}
 
 }
