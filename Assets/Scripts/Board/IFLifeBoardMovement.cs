@@ -4,6 +4,16 @@ public partial class IFLifeApp {
     const float BoardStepSeconds=.30f;
     int observedBoardMove=-1;bool boardWalkActive;float boardWalkStarted=-1;
     bool BoardMoving {get{return started&&game.s.boardMoveSerial>0&&game.s.boardMoveSerial==game.s.serial&&(observedBoardMove!=game.s.boardMoveSerial||boardWalkActive);}}
+    public static int BoardWalkStage(int from,int to,float elapsed){
+        int steps=Mathf.FloorToInt(Mathf.Clamp(elapsed/BoardStepSeconds,0,Mathf.Max(0,to-from)));
+        return BoardLayout.StageAt(from+steps);
+    }
+    int BoardPositionStage {
+        get {
+            if(BoardMoving)return BoardWalkStage(game.s.boardMoveFrom,game.s.boardMoveTo,boardWalkStarted<0?0:Time.unscaledTime-boardWalkStarted);
+            return game.s.players.Count>0?BoardLayout.StageAt(game.Current.position):game.s.stage;
+        }
+    }
     void UpdateBoardMovement(){
         var s=game.s;
         if(!started||s.phase=="lobby"||s.boardMoveSerial<=0){observedBoardMove=-1;boardWalkActive=false;boardWalkStarted=-1;return;}
