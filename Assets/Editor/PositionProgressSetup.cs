@@ -10,20 +10,21 @@ public static class PositionProgressSetup {
   int mover=phase=="roll"?g.s.turn:-1;
   var positions=g.s.players.Select(p=>p.position).ToArray();
   switch(phase){
-   case "roll":int from=g.Current.position;g.Roll(a,b);Check(g.s.stage==(from+a>=32?5:BoardLayout.StageAt(g.Current.position)),"actual stage immediately matches destination");Check(g.s.boardMoveFrom==from&&g.s.boardMoveTo==from+a&&g.s.players[mover].position==BoardLayout.Wrap(from+a),"full dice distance from previous position");break;
+   case "roll":int from=g.Current.position;g.Roll(a,b);Check(g.s.stage==BoardLayout.StageAt(g.Current.position),"actual stage matches destination");Check(g.s.boardMoveFrom==from&&g.s.boardMoveTo==from+a&&g.s.players[mover].position==Math.Min(from+a,31),"exact dice distance and bounded finish");break;
    case "choice":var c=g.content.Get(g.s.card);int choice=c.id=="B02"?job/4:c.defaultChoice;Check(g.Choose(choice),"choice "+c.id);break;
-   case "career":Check(g.SelectCareer(job%4),"career choice");Check(g.s.phase!="roll","career resumes the pending landing without another roll");break;
+   case "career":Check(g.SelectCareer(job%4),"career choice");break;
    case "navigation-route":g.SelectNavigationRoute(job/4);break;
    case "result":g.DismissItemCard();if(g.pendingItem>=0)g.ResolveReward(-1);g.Next();break;
    case "social":for(int i=0;i<g.s.players.Count;i++)g.Vote(i,1);g.ResolveSocial();break;
    case "roulette":g.SpinTurning();break;
-   case "roulette-result":int current=g.s.turn;g.NextTurning();Check(g.s.turn==current,"roulette resumes same pawn's landing");break;
+   case "roulette-result":g.NextTurning();break;
    case "growth":g.Grow(1);break;
    case "review":Check(g.CompleteReview(),"review");break;
    default:throw new Exception("Unknown position phase "+g.s.phase);
   }
   for(int i=0;i<positions.Length;i++)
    if(i!=mover)Check(g.s.players[i].position==positions[i],"pawn "+i+" moved during "+phase+" rather than rolling");
+  Check(g.s.positionChoices<=2,"one turn opened more than two personal decisions");
  }
  static void UnevenTurns(int count){
   var g=New(count);
@@ -50,21 +51,55 @@ public static class PositionProgressSetup {
     "uneven dice remove the retired player from turn rotation and all players still complete");
   Check(g.s.players.All(p=>p.boardComplete&&p.finalReview),"all players finish after uneven board progress");
  }
+ static void FirstRoundAndRetirement(){
+  var g=New();
+  Step(g,0,6,6);
+  Step(g,0,6,6);
+  Step(g,0,6,6);
+  Check(g.s.turn==0&&g.s.card=="B02"&&g.s.positionChoices==2,"opening and route fill the first turn");
+  Step(g,0,6,6);
+  Step(g,0,6,6);
+  Check(g.s.turn==1&&g.s.positionSocialMask==0&&g.s.players[0].pendingPositionStories.Count==2,
+    "first landing and vacation story wait, and the other player can move first");
+  for(int i=0;i<12&&g.s.phase!="social";i++)Step(g,0,1,6);
+  Check(g.s.phase=="social"&&g.s.card=="C01"&&g.s.players.All(p=>p.positionRolls==1),"first vote follows both first rolls");
+  var saved=JsonUtility.FromJson<Session>(JsonUtility.ToJson(g.s));
+  Check(saved.players[0].pendingPositionStories.SequenceEqual(g.s.players[0].pendingPositionStories),"queued stories survive snapshots");
+  Step(g,0,1,6);
+  Check(g.s.turn==0&&g.s.phase=="choice"&&g.s.card=="G106","old landing story opens on the next turn");
+
+  var expiry=New();
+  expiry.Current.position=9;expiry.Current.route="취업";expiry.s.phase="career";
+  expiry.s.remaining=LifeGame.CareerChoiceSeconds;
+  expiry.Tick(LifeGame.CareerChoiceSeconds-1);
+  Check(expiry.s.phase=="career","career remains available until its deadline");
+  expiry.Tick(2);
+  Check(expiry.Current.careerId=="JOB01"&&expiry.s.phase!="career","connected player receives a career when the deadline passes");
+
+  var retired=New();
+  retired.Current.position=26;retired.Current.route="취업";retired.Current.careerId="JOB01";
+  retired.Current.personalTurningDone=true;retired.s.phase="roll";
+  retired.Roll(6);
+  Check(retired.s.dice==6&&retired.s.boardMoveTo==32&&retired.Current.position==31&&retired.s.stage==5,
+    "crossing the end retains the rolled face and stops before START");
+ }
+
  public static void Tests(){
   for(int from=0;from<32;from++)for(int a=1;a<=6;a++)for(int b=1;b<=6;b++){
    var g=New();g.Current.position=from;g.Current.route="취업";g.Current.careerId="JOB01";g.s.phase="roll";g.s.positionPrelude=false;g.Roll(a,b);
-   Check(g.s.stage==(from+a>=32?5:BoardLayout.StageAt((from+a)%32)),"all 1152 landing stages");Check(g.StageOf(g.Current)==g.s.stage,"pawn appearance stage agrees, including wrap retirement");
+   Check(g.s.stage==BoardLayout.StageAt(Math.Min(from+a,31)),"all 1152 landing stages");Check(g.StageOf(g.Current)==g.s.stage,"pawn appearance stage agrees, including retirement");
    var copy=JsonUtility.FromJson<Session>(JsonUtility.ToJson(g.s));Check(copy.singleDie&&copy.diceB==0&&copy.positionProgress&&copy.positionLanding&&copy.stage==g.s.stage&&copy.positionLandingCard==g.s.positionLandingCard,"arrival/gates snapshot");
   }
-  for(int players=2;players<=4;players+=2)for(int job=0;job<12;job++)foreach(int sum in new[]{2,5,12}){
-   var g=New(players);int guard=0;while(g.s.phase!="ending"&&guard++<2000){Step(g,job,sum==2?1:sum==5?2:6,sum==2?1:sum==5?3:6);Check(g.s.players.All(p=>p.stats.All(v=>v>=0)&&LifeGame.Growth(p)<=100),"stat bounds");}
+  for(int players=2;players<=4;players++)for(int job=0;job<12;job++)foreach(int face in new[]{1,3,6}){
+   var g=New(players);int guard=0;while(g.s.phase!="ending"&&guard++<2000){Step(g,job,face,6);Check(g.s.players.All(p=>p.stats.All(v=>v>=0)&&LifeGame.Growth(p)<=100),"stat bounds");}
    Check(g.s.phase=="ending"&&g.s.positionSocialMask==7,"completion and all three shared activities");
    foreach(var p in g.s.players){Check(p.boardComplete&&p.personalTurningDone&&p.finalReview&&LifeGame.Growth(p)==100,"retirement, roulette, review");Check(p.careerId=="JOB"+(job+1).ToString("00")&&g.GetEnding(p).careerId==p.careerId,"career saved");Check(p.history.Count(h=>h.card=="B01")==1&&p.history.Count(h=>h.card=="B02")==1&&p.history.Count(h=>h.card=="B12")==1,"required branching once");Check(p.history.Count(h=>h.card=="G04"||h.card=="G05"||h.card=="G06")==1,"vacation consequence survives skipped regions");for(int stage=2;stage<=4;stage++)Check(p.history.Count(h=>h.card=="J_"+p.careerId+"_"+stage)==1,"career checkpoint once, even if crossed");}
    var snapshot=JsonUtility.FromJson<Session>(JsonUtility.ToJson(g.s));Check(snapshot.players.All(p=>p.boardComplete&&p.personalTurningDone),"personal progress synchronized");
   }
+  FirstRoundAndRetirement();
   for(int count=2;count<=4;count++)UnevenTurns(count);
   var jump=New();for(int stage=1;stage<6;stage++)Check(jump.JumpToStage(stage)&&jump.s.stage==stage&&jump.s.players.All(p=>p.position==LifeGame.Starts[stage]&&!p.boardComplete),"stage shortcuts retained");
-  Debug.Log("IF LIFE POSITION PROGRESS PASSED: 1152 arrivals; 72 full 2/4-player games, 3 uneven 2/3/4-player games, single-die continuity, no teleports during events, per-pawn retirement and snapshots");
+  Debug.Log("IF LIFE POSITION PROGRESS PASSED: 1152 arrivals; 108 full and 3 uneven 2/3/4-player games, deferred stories, shared activity timing, career deadline, and retirement");
  }
  public static void Build(){Tests();CareerReachabilitySetup.Tests(true);LoginSetup.Build();}
 }

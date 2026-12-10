@@ -2,49 +2,118 @@ using System;
 using System.Linq;
 namespace IFLife {
 public partial class LifeGame {
-    // New matches use each pawn's region; old sessions retain their original scheduler.
-    public bool StartPositionGame(){if(s.phase!="lobby"||s.players.Count<2||s.players.Any(p=>!p.ready))return false;s.singleDie=true;s.positionProgress=true;return Start();}
+    const int PositionChoicesPerTurn=2;
+    public const float CareerChoiceSeconds=35;
+
+    public bool StartPositionGame(){
+        if(s.phase!="lobby"||s.players.Count<2||s.players.Any(p=>!p.ready||!p.connected))return false;
+        s.singleDie=true;s.positionProgress=true;
+        return Start();
+    }
+
     public int StageOf(Player p){return s.positionProgress?(p.boardComplete||p.furthestBoardStage>=5?5:BoardLayout.StageAt(p.position)):s.stage;}
     bool HasRecord(string id){return Current.history.Any(h=>h.card==id);}
+
     void BeginPositionTurn(){
-        s.stage=StageOf(Current);s.round=0;s.serial++;s.itemUsed=false;s.discount=false;s.remaining=20;s.result="";s.card="";s.boardMoveSerial=0;
+        s.stage=StageOf(Current);s.round=0;s.serial++;s.itemUsed=false;s.discount=false;s.remaining=20;s.result="";s.card="";s.boardMoveSerial=0;s.positionChoices=0;
         s.positionLanding=false;s.positionLandingCard="";s.pendingLandingFollowup="";s.pendingLandingFollowupPlayer=-1;s.positionPrelude=false;
-        if(s.stage==0&&!HasRecord("B01")){s.positionPrelude=true;Open("B01");return;}
-        s.phase=s.stage>=1&&string.IsNullOrEmpty(Current.route)?"navigation-route":s.stage>=2&&string.IsNullOrEmpty(Current.careerId)?"career":"roll";
+        if(s.stage==0&&!HasRecord("B01")){
+            s.positionPrelude=true;
+            OpenPositionChoice("B01");
+            return;
+        }
+        ContinuePositionLanding();
     }
+
     void OpenPositionArrival(){
-        s.stage=s.boardMoveTo>=BoardLayout.Count?5:BoardLayout.StageAt(Current.position);
+        s.stage=BoardLayout.StageAt(Current.position);
         Current.furthestBoardStage=Math.Max(Current.furthestBoardStage,s.stage);
-        // Crossing START completes retirement, rather than starting university again.
-        s.positionLanding=true;s.positionLandingCard=s.boardMoveTo>=BoardLayout.Count?"":"pending";
-        if(s.positionLandingCard!="")s.positionLandingCard=General(Current);
-        QueueLandingFollowup();ContinuePositionLanding();
+        s.positionLanding=true;
+        s.positionLandingCard=s.boardMoveTo>=BoardLayout.Count?"":General(Current);
+        QueueLandingFollowup();
+        ContinuePositionLanding();
     }
+
     void ContinuePositionLanding(){
-        if(s.stage>=1&&string.IsNullOrEmpty(Current.route)){Open("B02");return;}
-        if(s.stage>=2&&string.IsNullOrEmpty(Current.careerId)){s.phase="career";s.remaining=20;return;}
-        if(s.stage>=3&&!Current.personalTurningDone){s.phase="roulette";s.remaining=20;return;}
-        if(!string.IsNullOrEmpty(s.positionLandingCard)){string id=s.positionLandingCard;s.positionLandingCard="";Open(id);return;}
-        if(OpenLandingFollowup())return;
-        // Keep career consequences even when a large roll crosses an entire region.
+        if(s.positionChoices>=PositionChoicesPerTurn){
+            FinishPositionTurn();
+            return;
+        }
+        if(s.stage>=1&&string.IsNullOrEmpty(Current.route)){
+            OpenPositionChoice("B02");
+            return;
+        }
+        if(s.stage>=2&&string.IsNullOrEmpty(Current.careerId)){
+            s.positionChoices++;
+            s.phase="career";s.remaining=CareerChoiceSeconds;
+            return;
+        }
+        if(s.stage>=3&&!Current.personalTurningDone){
+            s.positionChoices++;
+            s.phase="roulette";s.remaining=20;
+            return;
+        }
+
+        QueuePositionStories();
+        // One carried story can open before a roll. Arrived pawns keep taking
+        // story turns until their remaining events are finished.
+        if(Current.pendingPositionStories.Count>0&&(s.positionLanding||s.stage==5||s.positionChoices==0)){
+            string id=Current.pendingPositionStories[0];
+            Current.pendingPositionStories.RemoveAt(0);
+            OpenPositionChoice(id);
+            return;
+        }
+        if(s.positionLanding||s.stage==5){
+            FinishPositionTurn();
+            return;
+        }
+        s.phase="roll";s.card="";s.remaining=20;
+    }
+
+    void OpenPositionChoice(string id){
+        s.positionChoices++;
+        s.round=id.StartsWith("J_",StringComparison.Ordinal)||id=="B12"?1:0;
+        Open(id);
+    }
+
+    void QueuePositionStories(){
+        var stories=Current.pendingPositionStories;
+        if(!string.IsNullOrEmpty(s.positionLandingCard)){
+            stories.Add(s.positionLandingCard);
+            s.positionLandingCard="";
+        }
+        if(s.pendingLandingFollowupPlayer==s.turn&&!string.IsNullOrEmpty(s.pendingLandingFollowup)){
+            stories.Add(s.pendingLandingFollowup);
+            s.pendingLandingFollowup="";s.pendingLandingFollowupPlayer=-1;
+        }
+        if(string.IsNullOrEmpty(Current.careerId))return;
         for(int stage=2;stage<=Math.Min(4,s.stage);stage++){
             string id="J_"+Current.careerId+"_"+stage;
-            if(!HasRecord(id)){s.round=1;Open(id);return;}
+            if(!HasRecord(id)&&!stories.Contains(id))stories.Add(id);
         }
-        if(s.stage==5&&!HasRecord("B12")){s.round=1;Open("B12");return;}
+        if(s.stage==5&&!HasRecord("B12")&&!stories.Contains("B12"))stories.Add("B12");
+    }
+
+    void FinishPositionTurn(){
+        QueuePositionStories();
         s.positionLanding=false;
-        if(s.stage==5)Current.boardComplete=true;
+        if(s.stage==5&&HasRecord("B12")&&Current.pendingPositionStories.Count==0)Current.boardComplete=true;
         EndPositionTurn();
     }
+
     void NextPositionEvent(){
-        if(s.positionPrelude){s.positionPrelude=false;s.serial++;s.boardMoveSerial=0;s.phase="roll";s.card="";s.remaining=20;return;}
-        if(s.positionLanding){s.serial++;s.boardMoveSerial=0;ContinuePositionLanding();return;}
-        EndPositionTurn();
+        s.positionPrelude=false;s.serial++;s.boardMoveSerial=0;
+        ContinuePositionLanding();
     }
+
     void EndPositionTurn(){
+        // Resolving a vote re-enters here before passing the turn. Each flag is
+        // set once, so several reached milestones can be resolved in order.
         for(int community=0;community<3;community++){
             int flag=1<<community;
-            if((s.positionSocialMask&flag)==0&&s.players.All(p=>p.furthestBoardStage>=community*2)){
+            bool reached=community==0?s.players.All(p=>p.positionRolls>0):
+                s.players.All(p=>p.furthestBoardStage>=community*2+1);
+            if((s.positionSocialMask&flag)==0&&reached){
                 s.positionSocialMask|=flag;s.phase="social";s.card="C0"+(community+1);s.votes=Enumerable.Repeat(-1,s.players.Count).ToArray();s.remaining=15;s.serial++;return;
             }
         }

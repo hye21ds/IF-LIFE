@@ -9,6 +9,8 @@ namespace IFLife {
 [Serializable] public class Player {
     public string name, vacation="",route="",reaction="",recent="",review="";
     public bool boardComplete,personalTurningDone;public int furthestBoardStage;
+    public int positionRolls;
+    public List<string> pendingPositionStories=new List<string>();
     public int reflectionCount,growthFinishRound;
     public int growthFinishStep,growthFinishStage,growthFinishTurn;public string growthFinishReason="";
     public int systemVersion;public string careerId="",finalEndingId="";public bool finalReview;
