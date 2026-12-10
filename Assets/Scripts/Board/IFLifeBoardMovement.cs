@@ -150,7 +150,7 @@ public partial class IFLifeApp {
         Frame(new Rect(1140,138,448,576),true);
         OneLine(new Rect(1160,215,408,57),"목적지 · "+BoardLayout.Names[BoardLayout.Index(VisibleMoveDestination)],29,ink,true,TextAnchor.MiddleCenter);
         OneLine(new Rect(1160,320,408,70),done+" / "+distance+"칸",38,ink,true,TextAnchor.MiddleCenter);
-        string arrival=s.negativeCard.Length>0?"도착한 칸의 주의 이벤트를 확인합니다.":
+        string arrival=s.negativeCard.Length>0||s.card==LifeGame.BoardItemEventCard?"도착한 칸의 이벤트 결과를 확인합니다.":
             s.phase=="career"?"새 단계에서 직업을 고릅니다.":
             s.phase=="roulette"||s.phase=="roulette-result"?"이 판의 공통 전환점을 확인합니다.":
             s.card=="B02"?"새 단계에서 진로를 고릅니다.":

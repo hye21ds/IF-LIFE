@@ -35,8 +35,7 @@ public partial class LifeGame {
 
     public string GoalNextStep(Player player){
         if(HasGoalScore(player))return "목표 달성률 확정";
-        bool basicMet=GoalMet(player);
-        var target=UsesStretchGoalRanking&&basicMet?RequiredStretchStats(player):RequiredStats(player);
+        var target=RequiredStats(player);
         int missing=-1;
         int shortfall=0;
         for(int i=0;i<target.Length;i++){
@@ -45,10 +44,9 @@ public partial class LifeGame {
             missing=i;
             shortfall=gap;
         }
-        if(missing<0)return UsesStretchGoalRanking?"심화 목표 달성":"개인 목표 달성";
+        if(missing<0)return "목표 달성";
         string stat=missing==4?"관계":StatNames[missing];
-        string hint=stat+" "+shortfall+" 부족";
-        return UsesStretchGoalRanking&&basicMet?"심화 "+StretchGoalPercentText(player)+" · "+hint:hint;
+        return "목표까지 "+stat+" "+shortfall+" 부족";
     }
 
     public bool StretchGoalBreaksTie(Player player){
@@ -82,8 +80,7 @@ public partial class LifeGame {
         if(rank==0)return "순위 기록 없음";
         if(UsesGoalRanking){
             string place=rank==1?(s.players.Count(RaceWinner)>1?"공동 우승":"우승"):rank+"위";
-            string goal=place+" · 목표 달성률 "+FinalGoalPercentText(player);
-            return UsesStretchGoalRanking&&FinalGoalMet(player)?goal+" · 심화 "+FinalStretchGoalPercentText(player):goal;
+            return place+" · 목표 달성률 "+FinalGoalPercentText(player);
         }
         if(rank==1)return s.players.Count(RaceWinner)>1?"공동 승리 · 같은 라운드 100 달성":"승리 · 가장 이른 라운드 100 달성";
         return rank+"위 · 다음 인생에 다시 도전!";

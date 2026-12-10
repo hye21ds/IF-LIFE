@@ -54,7 +54,7 @@ public partial class IFLifeApp {
             else if(selected==5&&(game.s.phase!="choice"||!game.content.Get(game.s.card).choices.Any(c=>c.delta[0]<0)))reason="돈을 사용하는 개인 사건에서 선택할 수 있습니다.";
             else if(blockedByGrowth){
                 if(p.itemExchangeUsed)reason="이번 판의 교환 기회를 사용했습니다.";
-                else if(!game.HasBasicItemExchangeNeed(p,selected))reason="교환은 기본 목표의 부족분을 채울 때 사용할 수 있습니다.";
+                else if(!game.HasBasicItemExchangeNeed(p,selected))reason="목표에 필요한 능력치가 부족할 때 교환할 수 있습니다.";
                 else if(!CanShowItemExchangeChoice(p,selected))reason="교환할 수 있는 여유 능력치가 없습니다.";
                 else{usable=true;reason="다른 능력치의 여유분을 최대 3점 옮깁니다. 한 판에 한 번 사용할 수 있습니다.";}
             }
@@ -101,7 +101,7 @@ public partial class IFLifeApp {
         Fill(new Rect(0,0,1600,900),new Color(.025f,.035f,.055f,.95f));
         Frame(new Rect(221,137,1158,604));
         OneLine(new Rect(255,158,1060,53),"가방 교환",33,cream,true);
-        OneLine(new Rect(257,215,1060,35),"다른 능력치의 여유분을 기본 목표에 최대 3점 옮깁니다. 한 판에 한 번 사용할 수 있습니다.",20,faint);
+        OneLine(new Rect(257,215,1060,35),"여유 있는 능력치에서 목표에 부족한 능력치로 최대 3점을 옮깁니다. 판당 한 번 쓸 수 있습니다.",20,faint);
 
         Rect source=cardCrops[itemExchangeCard];
         float imageHeight=323f;

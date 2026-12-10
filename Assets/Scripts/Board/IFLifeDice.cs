@@ -56,15 +56,11 @@ public partial class IFLifeApp {
                     quickDicePresentation=s.positionProgress&&player>=0&&player<s.players.Count&&s.players[player].positionRolls>1;
                     diceVisualSerial=s.boardMoveSerial;
                 }
-                if(!quickDicePresentation){
-                    EnsurePhysicalDice();
-                    diceTable.ApplyResult(s.dicePositionA,s.diceRotationA,s.dicePositionB,s.diceRotationB);
-                }
                 ShowDiceResult();
             }
             else diceAwaitingResult=false;
         }
-        if(DiceVisible&&!quickDicePresentation&&diceTable!=null)diceTable.Render();
+        if(s.phase=="rolling"&&!reduceMotion&&diceTable!=null)diceTable.Render();
     }
     void ResetPhysicalDice(){quickDicePresentation=diceAwaitingResult=false;diceResultUntil=-100;diceVisualSerial=-1;diceTable?.Dispose();diceTable=null;}
     void GoldDice(Rect rect){if(game.s.singleDie){if(singleDiePreview==null)singleDiePreview=Resources.Load<Texture2D>("Dice/single-die-preview");if(singleDiePreview!=null){GUI.DrawTexture(rect,singleDiePreview,ScaleMode.ScaleToFit,true);return;}EnsurePhysicalDice();if(game.s.phase=="roll"){diceTable.ApplyResult(new Vector3(0,.55f,0),Quaternion.Euler(0,25,0),Vector3.zero,Quaternion.identity);diceTable.Render();}if(diceTable.Texture!=null)GUI.DrawTexture(rect,diceTable.Texture,ScaleMode.ScaleToFit,true);return;}if(goldDiceArt==null)goldDiceArt=Resources.Load<Texture2D>("Dice/dice-gold");if(goldDiceArt!=null)Crop(rect,goldDiceArt,new Rect(160,280,930,700));}

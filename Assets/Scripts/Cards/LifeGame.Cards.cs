@@ -10,6 +10,9 @@ namespace IFLife {
 public partial class LifeGame {
     const int CareerFollowThroughBonus=2;
     public const float ChoiceRewardSeconds=20f;
+    public const string BoardItemEventCard="G206";
+    public const int BoardItemEventFrequency=4;
+    const int BoardPenaltyCardCount=6;
 
     public string Major(Player p) {
         if(s.stage>=2&&s.stage<=4&&!string.IsNullOrEmpty(p.careerId))return "J_"+p.careerId+"_"+s.stage;
@@ -18,10 +21,23 @@ public partial class LifeGame {
     }
 
     public string General(Player p) {
-        return BoardLayout.IsWarning(p.position)?"G"+(200+rng.Next(6)):BoardLayout.CardId(p.position);
+        if(!BoardLayout.IsWarning(p.position))return BoardLayout.CardId(p.position);
+        bool mixedEvents=s.positionProgress&&UsesCoordinatedFinale;
+        int draw=rng.Next(BoardPenaltyCardCount*(mixedEvents?BoardItemEventFrequency:1));
+        if(mixedEvents&&draw<BoardPenaltyCardCount)return BoardItemEventCard;
+        return "G"+(200+draw%BoardPenaltyCardCount);
     }
 
-    void Open(string id) {s.choiceResultPending=false;s.negativeCard="";s.card=id;s.phase="choice";s.remaining=20;if(content.Get(id).kind=="negative")ApplyNegativeEvent();}
+    void Open(string id) {
+        s.choiceResultPending=false;
+        s.negativeCard="";
+        s.card=id;
+        s.phase="choice";
+        s.remaining=20;
+        var card=content.Get(id);
+        if(card.kind=="negative")ApplyNegativeEvent();
+        else if(id==BoardItemEventCard)Choose(rng.Next(card.choices.Length));
+    }
 
     static int ChoiceMoneyDelta(Choice choice,bool discount) {
         int money=choice.delta[0];
@@ -216,9 +232,12 @@ public partial class LifeGame {
         var actual=p.stats.Zip(before,(after,old)=>after-old).ToArray();
         if(!string.IsNullOrEmpty(ch.route)){if(p.route!=ch.route){p.careerId="";p.finalEndingId="";p.finalReview=false;}p.route=ch.route;}if(c.id=="B01")p.vacation=ch.record;if(c.id=="B12")p.review=ch.record;
         int num=c.id.StartsWith("B")?int.Parse(c.id.Substring(1)):0;if(num>=3&&num<=11){if(index==0)p.a++;else p.b++;}
-        string effect=FormatEffect(actual,ch.item,ch.route);p.history.Add(new History{card=c.id,title=c.title,choice=ch.text,effect=effect,index=index,tags=ch.tags,cause=ChoiceStoryContext(p,c)});p.recent=ch.text;
+        bool discovered=c.id==BoardItemEventCard;
+        string action=discovered?ItemNames[ch.item]+" 발견":ch.text;
+        string effect=discovered?(p.items.Count<3?"가방에 보관":"교체할 카드 선택"):FormatEffect(actual,ch.item,ch.route);
+        p.history.Add(new History{card=c.id,title=c.title,choice=action,effect=effect,index=index,tags=ch.tags,cause=ChoiceStoryContext(p,c)});p.recent=action;
         RecordPositionGoal(c.id);
-        Log(p.name+" · "+ch.text+"  /  "+effect);s.result=ch.text+"\n"+effect;s.phase="result";s.remaining=ChoiceResultSeconds(c);s.discount=false;
+        Log(p.name+" · "+action+"  /  "+effect);s.result=action+"\n"+effect;s.phase="result";s.remaining=ChoiceResultSeconds(c);s.discount=false;
         if(ch.item>=0)Reward(p,ch.item);if(s.positionProgress&&(c.id=="B02"||c.id.StartsWith("J_")&&c.id.EndsWith("_3")))Reward(p,rng.Next(4));
         if(ShowsChoiceAndRewardTogether)s.remaining=ChoiceRewardSeconds;
         RecordGrowthRace(c.title);return true;
@@ -228,7 +247,7 @@ public partial class LifeGame {
         cardId!="B01"&&cardId!="B02"&&cardId!="B12"&&cardId!=LastBoardStory;
 
     public bool ShowsChoiceAndRewardTogether=>s.phase=="result"&&s.choiceResultPending&&pendingItem>=0&&
-        ShortLanChoiceFeedback(s.card);
+        (s.card==BoardItemEventCard||ShortLanChoiceFeedback(s.card));
 
     float ChoiceResultSeconds(Card card){
         if(card.id=="B01")return 12f;

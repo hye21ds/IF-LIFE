@@ -22,8 +22,8 @@ public partial class IFLifeApp {
             Fill(chip,highlighted?new Color(.29f,.19f,.075f,.99f):new Color(.025f,.055f,.10f,.98f));
             Outline(chip,highlighted?2:1,edge);
             Rect text=new Rect(chip.x+2,chip.y+1,chip.width-4,chip.height-2);
-            if(boardMapShowsNames)Txt(text,warning?"! 주의 칸":CrispTileName(tile),14,warning?edge:cream,true,TextAnchor.MiddleCenter);
-            else OneLine(text,(warning?"! ":"")+tile,16,warning?edge:cream,true,TextAnchor.MiddleCenter);
+            if(boardMapShowsNames)Txt(text,warning?"이벤트":CrispTileName(tile),14,warning?edge:cream,true,TextAnchor.MiddleCenter);
+            else OneLine(text,(warning?"? ":"")+tile,16,warning?edge:cream,true,TextAnchor.MiddleCenter);
             if(GUI.Button(chip,new GUIContent("",BoardLayout.Names[tile]),GUIStyle.none))pinnedMapTile=pinnedMapTile==tile?-1:tile;
         }
         return hovered>=0?hovered:pinnedMapTile;
@@ -35,7 +35,7 @@ public partial class IFLifeApp {
         GUI.color=warning?new Color(1,.67f,.24f):gold;
         GUI.DrawTexture(new Rect(355,160,24,24),CrispBoardIcon(boardIconKinds[tile]),ScaleMode.ScaleToFit,true);
         GUI.color=original;
-        string detail=warning?"주의 이벤트 · 즉시 적용":tile==BoardLayout.Count-1?"노후 설계 · 마지막 칸":BoardLayout.Names[tile];
+        string detail=warning?"이벤트 · 사건 발생 또는 아이템 발견":tile==BoardLayout.Count-1?"노후 설계 · 마지막 칸":BoardLayout.Names[tile];
         OneLine(new Rect(391,156,417,32),tile+"번 "+detail,18,cream,true);
     }
     static float SegmentDistance(Vector2 p,Vector4 line){Vector2 a=new Vector2(line.x,line.y),b=new Vector2(line.z,line.w),ab=b-a;return Vector2.Distance(p,a+ab*Mathf.Clamp01(Vector2.Dot(p-a,ab)/Mathf.Max(.00001f,ab.sqrMagnitude)));}

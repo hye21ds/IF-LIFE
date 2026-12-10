@@ -51,10 +51,9 @@ public partial class IFLifeApp {
         string criterion="각자의 인생 이야기가 열립니다";
         if(winners.Length>0){
             var winner=winners[0];
-            if(winners.Length>1&&ShowFinalStretch(winner))
-                criterion="기본 100% · 심화 "+game.FinalStretchGoalPercentText(winner)+" 동률";
-            else if(game.StretchGoalBreaksTie(winner))
-                criterion="기본 100% 동률 · 심화 "+game.FinalStretchGoalPercentText(winner)+"로 우승";
+            if(game.StretchGoalBreaksTie(winner))
+                criterion=winners.Length>1?"목표 달성률 100% 동률 · 초과 달성도 같아요."
+                    :"목표 달성률 100% 동률 · 목표를 더 넘겨 우승했어요.";
             else if(game.UsesGoalRanking)
                 criterion="목표 달성률 "+game.FinalGoalPercentText(winner)+(winners.Length>1?" 동률":"");
             else if(winner.growthFinishRound>0)
@@ -77,13 +76,10 @@ public partial class IFLifeApp {
             DrawEndingActor(person,5,center,foot,winner?230:199);
 
             float w=spacing-18;
-            bool showStretch=ShowFinalStretch(person);
             var card=new Rect(center-w/2,601,w,127);
             Frame(card,false,winner);
             OneLine(new Rect(card.x+12,card.y+12,w-24,44),person.name,30,cream,true,TextAnchor.MiddleCenter);
-            OneLine(new Rect(card.x+12,card.y+(showStretch?56:66),w-24,33),EndingRankAndProgress(person),23,winner?EndingGold:faint,true,TextAnchor.MiddleCenter);
-            if(showStretch)
-                OneLine(new Rect(card.x+12,card.y+91,w-24,25),"심화 "+game.FinalStretchGoalPercentText(person),18,cream,true,TextAnchor.MiddleCenter);
+            OneLine(new Rect(card.x+12,card.y+66,w-24,33),EndingRankAndProgress(person),23,winner?EndingGold:faint,true,TextAnchor.MiddleCenter);
         }
 
         if(Button(new Rect(590,766,420,62),"나의 엔딩 보기  ›",true))FinishEndingCeremony();

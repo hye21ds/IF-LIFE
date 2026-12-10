@@ -35,6 +35,12 @@ public partial class IFLifeApp {
         if(NegativeEventVisible)return;
         if(game.ShowsChoiceAndRewardTogether){DrawChoiceAndReward();return;}
         var state=game.s;
+        var player=game.Current;
+        var record=player.history.Count>0?player.history[player.history.Count-1]:null;
+        if(game.pendingItem<0&&state.card==LifeGame.BoardItemEventCard&&record?.card==state.card&&record.index>=0&&record.index<LifeGame.ItemNames.Length){
+            DrawBoardItemEvent(player,record.index);
+            return;
+        }
         bool confirm=state.choiceResultPending;
         if(game.pendingItem>=0&&!confirm){Frame(new Rect(1140,138,448,576),true);Frame(new Rect(1152,149,423,49));OneLine(new Rect(1164,158,399,34),"새로운 보상 · 가방 정리",22,cream,true,TextAnchor.MiddleCenter);EventReward(1161,402);return;}
         string next=confirm?"confirm-choice":"next";
@@ -70,24 +76,43 @@ public partial class IFLifeApp {
         if(Button(ResultRect(1150,668,468,55),buttonText,true,MyTurn))Send(next);
     }
 
+    void DrawBoardItemEvent(Player player,int item){
+        const float x=1161,w=402;
+        Frame(new Rect(1140,138,448,576),true);
+        DrawEventHeader(x,w);
+        OneLine(new Rect(x,216,w,38),"아이템 발견",27,navy,true,TextAnchor.MiddleCenter);
+        Rect source=cardCrops[item];
+        float height=250f,width=height*source.width/source.height;
+        Crop(new Rect(x+(w-width)*.5f,263,width,height),cardArt,source);
+        OneLine(new Rect(x,526,w,35),LifeGame.ItemNames[item]+" · "+LifeGame.ItemEffects[item],21,ink,true,TextAnchor.MiddleCenter);
+        OneLine(new Rect(x,564,w,29),MyTurn?"가방에 넣었어요.":player.name+" 님이 카드를 얻었어요.",18,muted,false,TextAnchor.MiddleCenter);
+        if(Button(new Rect(x,619,w,59),MyTurn?"계속하기 · "+TurnSeconds+"초":"친구가 확인하는 중",true,MyTurn))Send("confirm-choice");
+    }
+
     void DrawChoiceAndReward(){
         const float x=1161,w=402;
         var player=game.Current;
         var entry=player.history.Count>0?player.history[player.history.Count-1]:null;
         Frame(new Rect(1140,138,448,576),true);
         DrawEventHeader(x,w);
-        OneLine(new Rect(x+12,206,w-24,30),"이번 선택 · "+(entry?.title??game.content.Get(game.s.card).title),20,ink,true);
-        Txt(new Rect(x+12,237,w-24,54),entry?.choice??"",22,navy,true);
-        if(game.UsesGoalRanking){
-            string score=GoalChangeLabel(player,game.s.choiceAfter,game.s.choiceBefore);
-            OneLine(new Rect(x+12,291,w-24,28),score,19,ink,true);
+        if(game.s.card==LifeGame.BoardItemEventCard){
+            OneLine(new Rect(x+12,231,w-24,42),"아이템 발견",28,navy,true);
+            Txt(new Rect(x+12,282,w-24,51),"가방이 가득 찼어요. 새 카드를 받으려면 하나를 교체하세요.",19,ink);
+        }else{
+            OneLine(new Rect(x+12,206,w-24,30),"이번 선택 · "+(entry?.title??game.content.Get(game.s.card).title),20,ink,true);
+            Txt(new Rect(x+12,237,w-24,54),entry?.choice??"",22,navy,true);
+            if(game.UsesGoalRanking){
+                string score=GoalChangeLabel(player,game.s.choiceAfter,game.s.choiceBefore);
+                OneLine(new Rect(x+12,291,w-24,28),score,19,ink,true);
+            }
+            OneLine(new Rect(x+12,321,w-24,30),entry?.effect??"",17,ink);
         }
-        OneLine(new Rect(x+12,321,w-24,30),entry?.effect??"",17,ink);
         Rule(x+14,358,w-28);
-        OneLine(new Rect(x+12,366,w-24,33),"새 카드 · "+LifeGame.ItemNames[game.pendingItem],22,navy,true);
+        OneLine(new Rect(x+12,366,w-24,33),"새 카드 · "+LifeGame.ItemNames[game.pendingItem]+" · "+LifeGame.ItemEffects[game.pendingItem],21,navy,true);
         OneLine(new Rect(x+12,402,w-24,27),MyTurn?"교체할 카드를 고르세요.":player.name+" 님이 가방을 정리하는 중",17,muted);
         for(int i=0;i<player.items.Count;i++){
-            if(Button(new Rect(x,438+i*42,w,37),LifeGame.ItemNames[player.items[i]]+" 교체",false,MyTurn)){
+            int item=player.items[i];
+            if(Button(new Rect(x,438+i*42,w,37),LifeGame.ItemNames[item]+" 교체 · "+LifeGame.ItemEffects[item],false,MyTurn)){
                 Send("reward",i);
                 return;
             }

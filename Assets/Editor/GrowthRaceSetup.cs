@@ -32,9 +32,9 @@ public static class GrowthRaceSetup {
   Check(LifeGame.GoalMet(balance,new[]{12,12,10,12,12})&&!LifeGame.GoalMet(balance,new[]{12,12,9,12,12}),
     "the health exception changes only the health target");
   balance.stats=new[]{16,16,16,16,11};
-  Check(game.GoalNextStep(balance)=="관계 1 부족","the balanced goal hint uses the current basic threshold");
+  Check(game.GoalNextStep(balance)=="목표까지 관계 1 부족","the balanced goal hint explains what is missing");
   balance.stats[4]=15;
-  Check(game.GoalNextStep(balance)=="심화 95% · 관계 1 부족","the balanced goal hint uses the matching stretch threshold");
+  Check(game.GoalNextStep(balance)=="목표 달성","the ordinary goal hint confirms completion once the target is met");
 
   cash.goalFinishStats=new[]{41,0,0,0,0};
   happiness.goalFinishStats=new[]{0,0,0,28,28};

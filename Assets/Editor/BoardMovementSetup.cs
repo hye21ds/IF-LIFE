@@ -132,7 +132,7 @@ public static class BoardMovementSetup {
    for(int step=0;game.s.phase!="ending"&&step<900;step++){
     var s=game.s;
     if(s.itemPopupRemaining>0){game.Tick(s.itemPopupRemaining);continue;}
-    if(s.phase=="result"&&s.choiceResultPending){
+    if(s.phase=="result"&&s.choiceResultPending&&s.card!=LifeGame.BoardItemEventCard){
      var card=content.Get(s.card);
      bool previousQuick=LifeGame.UsesQuickBoardPacing(s,s.turn)&&card.kind=="general"&&
       card.id.StartsWith("G1",StringComparison.Ordinal)&&card.id!=BoardLayout.CardId(BoardLayout.Count-1);

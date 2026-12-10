@@ -162,7 +162,7 @@ public partial class LifeGame {
     EndingStory DescribeGeneralEnding(Player player,Ending ending) {
         var decision=LatestCareerDecision(player);
         if(decision==null)
-            return new EndingStory(ending.title,"지금까지의 선택을 돌아보며, 도시에 남은 인생의 다음 장을 펼칩니다.","restart",null);
+            return new EndingStory(ending.title,"","restart",null);
 
         string theme=HasTag(decision,"relations")?"relationships":HasTag(decision,"expansion")?"career":"restart";
         var authored=AuthoredCareerEpilogue(decision);
@@ -172,7 +172,7 @@ public partial class LifeGame {
             return new EndingStory("함께 일하는 법을 배운 인생","사람과의 관계를 챙긴 선택이 함께 일하는 방식에 남았습니다.",theme,decision);
         if(theme=="career")
             return new EndingStory("일의 폭을 넓힌 인생","새 일에 손을 뻗으며 맡아 볼 수 있는 역할의 폭을 넓혔습니다.",theme,decision);
-        return new EndingStory(ending.title,"일의 방향을 스스로 고른 순간은 은퇴 후에도 한 가지 기억으로 남았습니다.",theme,decision);
+        return new EndingStory(ending.title,"",theme,decision);
     }
 
     public static bool EndingUnlocked(Player p)=>p.systemVersion<2||p.finalReview&&(HasGoalScore(p)||Growth(p)==100);

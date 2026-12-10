@@ -387,11 +387,8 @@ public partial class IFLifeApp {
     string GoalCaption(Player person){
         int index=Mathf.Clamp(person.goal,0,LifeGame.Goals.Length-1);
         string progress=game.UsesGoalRanking?game.FinalGoalPercentText(person):(game.FinalGoalMet(person)?"달성":"미달성");
-        return LifeGame.Goals[index]+" · "+progress+
-            (ShowFinalStretch(person)?" · 심화 "+game.FinalStretchGoalPercentText(person):"");
+        return LifeGame.Goals[index]+" · "+progress;
     }
-
-    bool ShowFinalStretch(Player person)=>game.UsesStretchGoalRanking&&!game.s.freeStageNavigation&&game.FinalGoalMet(person);
 
     void EndingBadge(Rect r,string text,Color tint){
         Fill(r,new Color(.035f,.056f,.10f,.87f));
@@ -514,7 +511,8 @@ public partial class IFLifeApp {
         string goalHeading=game.UsesGoalRanking?"노후 설계 기준 · "+GoalCaption(person):GoalCaption(person);
         OneLine(new Rect(250,216,730,27),goalHeading,21,ink,true);
         string criteria=game.FinalGoalProgress(person,true);
-        if(ShowFinalStretch(person))criteria+="  ·  심화 기준 "+LifeGame.StretchGoalCriteria(person);
+        if(!game.s.freeStageNavigation&&game.StretchGoalBreaksTie(person))
+            criteria+="  ·  목표 초과 달성률 "+game.FinalStretchGoalPercentText(person);
         OneLine(new Rect(250,243,730,23),criteria,16,muted);
         OneLine(new Rect(1000,216,336,27),EndingRankLabel(person),21,ink,true,TextAnchor.MiddleRight);
         if(person.growthFinishRound>0&&!game.s.freeStageNavigation)

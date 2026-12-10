@@ -102,6 +102,7 @@ public static class PositionProgressSetup {
   warning.Current.position=2;
   warning.s.positionChoices=1;
   warning.s.phase="roll";
+  warning.rng=new System.Random(0);
   warning.Roll(6);
   Check(warning.s.phase=="result"&&warning.Current.negativeCards.Count==1&&warning.s.positionChoices==1,
     "a warning applies at the landing even when the next phase is a route choice");

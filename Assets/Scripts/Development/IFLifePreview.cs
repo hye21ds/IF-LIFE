@@ -162,7 +162,7 @@ public partial class IFLifeApp {
             }
         }
         int filter=Array.IndexOf(args,"-qa-ui-only");
-        string[] preparationScreens={"98-roll-reserved","99-reserved-countdown","100-festival-planning-journal","101-bag-exchange","102-build-identity","103-hobby-health-trade","104-choice-details","105-combined-reward"};
+        string[] preparationScreens={"98-roll-reserved","99-reserved-countdown","100-festival-planning-journal","101-bag-exchange","102-lan-lobby","103-hobby-health-trade","104-choice-details","105-combined-reward","106-repeat-dice-rolling","107-board-item-event","108-board-item-replacement"};
         var screens=allScreens.Concat(gameplayScreens).Concat(journeyScreens).Concat(preparationScreens).ToArray();
         if(filter>=0){
             string[] names=filter+1<args.Length?args[filter+1].Split(',').Select(name=>name.Trim()).Where(name=>name.Length>0).ToArray():Array.Empty<string>();
@@ -230,7 +230,8 @@ public partial class IFLifeApp {
                 if(name=="40-board-walk"){game.s.stage=2;game.Current.position=9;game.s.phase="roll";game.Roll(2,3);UpdateBoardMovement();}
                 if(name=="46-negative-bag"||name=="39-negative-warning"){
                     game.s.stage=1;game.Current.position=5;game.Current.route="취업";
-                    game.s.positionPrelude=false;game.s.phase="roll";game.Roll(1,2);
+                    game.s.positionPrelude=false;game.s.phase="roll";game.rng=new System.Random(0);game.Roll(3);
+                    if(!NegativeEventVisible)throw new InvalidOperationException("The event example did not draw a penalty.");
                     if(name=="46-negative-bag"){game.Next();inventoryOpen=true;negativeBagTab=true;}
                 }
                 if(name=="05-followup"){game.s.stage=1;game.Current.vacation="근무";game.s.phase="choice";game.s.card="G05";}
@@ -256,7 +257,17 @@ public partial class IFLifeApp {
                     UpdateCharacterPresentation();game.s.stage=1;foreach(var p in game.s.players)p.position=7;UpdateCharacterPresentation();float first=growthStarted;UpdateCharacterPresentation();if(growthStarted!=first)throw new Exception("Repeated stage snapshot restarted growth");
                 }
                 if(name=="22-characters-community"){game.s.stage=2;game.s.phase="social";game.s.card="C02";game.s.votes=new[]{0,1,0,1};}
-                if(name.StartsWith("37-")||name.StartsWith("38-")){ResetPhysicalDice();game.s.positionPrelude=false;game.s.phase="roll";BeginPhysicalRoll();if(name.StartsWith("38-")){while(game.s.phase=="rolling")yield return null;Debug.Log("DICE POPUP LIVE RESULT: "+game.s.diceA+" + "+game.s.diceB+" = "+game.s.dice);}}
+                if(name.StartsWith("37-")||name.StartsWith("38-")){
+                    ResetPhysicalDice();
+                    reduceMotion=false;
+                    game.s.positionPrelude=false;
+                    game.s.phase="roll";
+                    BeginPhysicalRoll();
+                    if(name.StartsWith("38-")){
+                        while(game.s.phase=="rolling")yield return null;
+                        Debug.Log("DICE LIVE RESULT: "+game.s.dice);
+                    }
+                }
                 if(name.Contains("-item-")){int item=name.StartsWith("36")?5:int.Parse(name.Substring(0,2))-30;game.Current.items.Clear();game.Current.items.Add(item);if(item==5){game.s.phase="choice";game.s.card="B04";}game.UseItem(0);if(name.StartsWith("36")){game.DismissItemCard();game.Choose(0);}}
                 if(name=="23-character-aged"){var p=game.s.players[1];p.position=31;p.furthestBoardStage=5;p.avatar=3;p.route="진학";inspectedPlayer=1;}
 
@@ -271,12 +282,39 @@ public partial class IFLifeApp {
     }
 
     void PrepareNextRoundReview(string screen){
+        if(screen=="107-board-item-event"||screen=="108-board-item-replacement"){
+            StartGame();
+            var eventState=game.s;
+            var player=game.Current;
+            bool bagFull=screen=="108-board-item-replacement";
+            eventState.phase="roll";
+            eventState.positionPrelude=false;
+            player.position=7;
+            player.items=bagFull?new List<int>{0,1,4}:new List<int>{0};
+            game.rng=new System.Random(14);
+            game.Roll(1);
+            eventState.boardMoveSerial=0;
+            bool itemReceived=bagFull?game.ShowsChoiceAndRewardTogether&&game.pendingItem==5:player.items.Contains(5);
+            if(eventState.card!=LifeGame.BoardItemEventCard||!itemReceived)
+                throw new InvalidOperationException("The item event example did not open with the correct bag state.");
+            return;
+        }
+        if(screen=="106-repeat-dice-rolling"){
+            StartGame();
+            reduceMotion=false;
+            game.s.positionPrelude=false;
+            game.s.phase="roll";
+            game.Current.position=14;
+            game.Current.positionRolls=3;
+            BeginPhysicalRoll();
+            return;
+        }
         if(screen=="104-choice-details"){
             PrepareJourneyReview("96-career-at-cap");
             SetChoiceDetails(true);
             return;
         }
-        if(screen=="102-build-identity"){
+        if(screen=="102-lan-lobby"){
             network=client=true;
             address="127.0.0.1";
             me=1;

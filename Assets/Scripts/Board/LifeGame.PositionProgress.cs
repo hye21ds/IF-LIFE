@@ -73,12 +73,13 @@ public partial class LifeGame {
     }
 
     void ContinuePositionLanding(){
-        // A warning applies on arrival and does not spend a player's choice.
-        if(s.positionLanding&&!string.IsNullOrEmpty(s.positionLandingCard)&&content.Get(s.positionLandingCard).kind=="negative"){
-            string warning=s.positionLandingCard;
+        // A draw resolves on arrival without spending a personal choice.
+        if(s.positionLanding&&!string.IsNullOrEmpty(s.positionLandingCard)&&
+            (s.positionLandingCard==BoardItemEventCard||content.Get(s.positionLandingCard).kind=="negative")){
+            string eventCard=s.positionLandingCard;
             s.positionLandingCard="";
             s.round=0;
-            Open(warning);
+            Open(eventCard);
             return;
         }
         if(PositionChoiceLimitReached){

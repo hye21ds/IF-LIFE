@@ -2332,6 +2332,22 @@
       ]
     },
     {
+      "id": "G206",
+      "stage": -1,
+      "title": "아이템 발견",
+      "description": "도착한 이벤트 칸에서 아이템 카드를 발견했어요.",
+      "kind": "item-event",
+      "defaultChoice": -1,
+      "choices": [
+        { "text": "아이템 발견", "delta": [0, 0, 0, 0, 0], "item": 0 },
+        { "text": "아이템 발견", "delta": [0, 0, 0, 0, 0], "item": 1 },
+        { "text": "아이템 발견", "delta": [0, 0, 0, 0, 0], "item": 2 },
+        { "text": "아이템 발견", "delta": [0, 0, 0, 0, 0], "item": 3 },
+        { "text": "아이템 발견", "delta": [0, 0, 0, 0, 0], "item": 4 },
+        { "text": "아이템 발견", "delta": [0, 0, 0, 0, 0], "item": 5 }
+      ]
+    },
+    {
       "id": "J_JOB01_2",
       "stage": 2,
       "title": "소프트웨어 개발자 · 첫 출시",

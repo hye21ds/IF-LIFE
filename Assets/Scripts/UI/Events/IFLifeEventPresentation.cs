@@ -31,7 +31,6 @@ public partial class IFLifeApp {
         Brand(new Rect(47,5,166,47),true);
         EventIcon(21,new Rect(25,9,26,43));
         if(CanUseDevelopmentTools)DrawDevelopmentShortcut(new Rect(227,12,228,40));
-        else Txt(new Rect(240,23,310,23),"CHOOSE · EXPERIENCE · LOOK BACK",12,gold);
         if(started&&game.s.players.Count>0){
             var s=game.s;
             string status=s.phase=="ending"?(EndingCeremonyVisible?"이번 판 결과":"게임 종료"):
@@ -317,20 +316,17 @@ public partial class IFLifeApp {
 
     string GoalChangeLabel(Player player,int[] after,int[] before=null,bool includeGoalName=true){
         if(player.goalFinishStats?.Length==5)return PlayerGoalLabel(player);
-        string name=includeGoalName?GoalName(player):"목표";
-        bool stretch=game.UsesStretchGoalRanking&&LifeGame.GoalMet(player,before??player.stats)&&LifeGame.GoalMet(player,after);
-        string current=stretch?LifeGame.StretchGoalPercentText(player,before):LifeGame.GoalPercentText(player,before);
-        string next=stretch?LifeGame.StretchGoalPercentText(player,after):LifeGame.GoalPercentText(player,after);
-        return name+(stretch?" 심화":"")+" · "+(next==current?next+" 유지":current+" → "+next);
+        string name=includeGoalName?GoalName(player)+" · ":"";
+        if(LifeGame.GoalMet(player,before??player.stats)&&LifeGame.GoalMet(player,after))return name+"목표 달성 유지";
+        string current=LifeGame.GoalPercentText(player,before);
+        string next=LifeGame.GoalPercentText(player,after);
+        return name+"목표 달성률 "+(next==current?next+" 유지":current+" → "+next);
     }
 
-    string PlayerGoalLabel(Player player,bool includeStretch=true){
+    string PlayerGoalLabel(Player player){
         if(!game.UsesGoalRanking)return "개인 목표 · "+LifeGame.GoalProgress(player);
         bool frozen=player.goalFinishStats?.Length==5;
-        int[] stats=frozen?player.goalFinishStats:player.stats;
         string score=game.FinalGoalPercentText(player);
-        if(includeStretch&&game.UsesStretchGoalRanking&&LifeGame.GoalMet(player,stats))
-            score+=" · 심화 "+LifeGame.StretchGoalPercentText(player,stats);
         return GoalName(player)+" · "+score+(frozen?" 확정":"");
     }
 
@@ -495,31 +491,32 @@ public partial class IFLifeApp {
 public partial class LifeGame {
     public static string ChoiceImpactSummary(Player player,int[] projected,bool allowStretch,out int direction){
         bool beforeMet=GoalMet(player),afterMet=GoalMet(player,projected);
-        if(!beforeMet&&afterMet){direction=1;return "기본 목표 달성";}
-        if(beforeMet&&!afterMet){direction=-1;return "기본 목표 미달 · "+GoalShortfallLabel(player,projected);}
-
-        bool stretch=allowStretch&&beforeMet;
-        decimal before=stretch?StretchGoalCompletion(player,player.stats):GoalCompletion(player,player.stats);
-        decimal after=stretch?StretchGoalCompletion(player,projected):GoalCompletion(player,projected);
+        if(beforeMet&&afterMet){
+            direction=allowStretch?StretchGoalCompletion(player,projected).CompareTo(StretchGoalCompletion(player,player.stats)):0;
+            return "";
+        }
+        decimal before=GoalCompletion(player,player.stats);
+        decimal after=GoalCompletion(player,projected);
         direction=after.CompareTo(before);
         if(direction==0)return "";
-        if(stretch&&after==1)return "심화 목표 달성";
 
-        var target=stretch?RequiredStretchStats(player):RequiredStats(player);
-        int affected=-1,previousGap=0,nextGap=0;
+        var target=RequiredStats(player);
+        int affected=-1,nextGap=0;
         for(int stat=0;stat<target.Length;stat++){
             int from=Math.Max(0,target[stat]-player.stats[stat]),to=Math.Max(0,target[stat]-projected[stat]);
             if(from==to)continue;
-            if(affected>=0)return (stretch?"심화 ":"목표 ")+FormatGoalPercent(before)+" → "+FormatGoalPercent(after);
+            if(affected>=0)return afterMet?"선택 후 목표 달성":"선택 후 목표 달성률 "+FormatGoalPercent(after);
             affected=stat;
-            previousGap=from;
             nextGap=to;
         }
         if(affected<0)return "";
-        string statName=(stretch?"심화 · ":"")+(affected==4?"관계":StatNames[affected]);
-        if(nextGap==0)return statName+" 기준 충족";
-        if(previousGap==0)return statName+" "+nextGap+" 부족해짐";
-        return statName+" 부족 "+previousGap+" → "+nextGap;
+        string statName=affected==4?"관계":StatNames[affected];
+        int change=projected[affected]-player.stats[affected];
+        string result=statName+" "+(change>0?"+":"")+change;
+        if(afterMet)return result+" · 목표 달성";
+        if(nextGap==0)return result+" · "+statName+" 기준 달성";
+        bool singleTarget=target.Count(value=>value>0)==1;
+        return result+(singleTarget?" · 목표까지 ":" · "+statName+" ")+nextGap+" 부족";
     }
 }
 }

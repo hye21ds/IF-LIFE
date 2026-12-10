@@ -217,7 +217,7 @@ public partial class IFLifeApp {
             if(Button(new Rect(829,151,137,42),"칸 번호",!boardMapShowsNames))boardMapShowsNames=false;
             if(Button(new Rect(974,151,137,42),"칸 이름",boardMapShowsNames))boardMapShowsNames=true;
             Frame(new Rect(399,area.yMax-48,476,42));
-            OneLine(new Rect(410,area.yMax-43,454,32),"칸을 누르면 정보 고정 · ! 주의 칸",18,cream,true,TextAnchor.MiddleCenter);
+            OneLine(new Rect(410,area.yMax-43,454,32),"칸을 누르면 정보 고정 · ? 이벤트",18,cream,true,TextAnchor.MiddleCenter);
         }else if(ShowsUpcomingBoardRoute){
             Frame(new Rect(829,151,282,42));
             Circle(853,172,7,new Color(.59f,.94f,.91f));

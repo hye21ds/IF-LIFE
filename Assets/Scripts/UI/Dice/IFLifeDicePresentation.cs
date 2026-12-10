@@ -1,76 +1,30 @@
 using UnityEngine;
 namespace IFLife {
-// 장식 배경과 실제 물리 주사위를 분리해서 표시합니다.
+// 보드를 유지한 채 차례 패널에서 실제 굴림과 이동 결과를 표시합니다.
 public partial class IFLifeApp {
-    Texture2D dicePopupSkin;
     GUIStyle diceProgressFill;
-    static readonly Rect DiceView=new Rect(355,192,850,566.6667f);
-    public static float DicePresentationProgress(float elapsed,bool settled){return settled?1:Mathf.Clamp(.94f*(1-Mathf.Exp(-Mathf.Max(0,elapsed)/1.75f)),0,.94f);}
+    static readonly Rect DiceView=new Rect(1168,299,392,261.3333f);
     void DiceAnimationScreen(){
-        bool rolling=game.s.phase=="rolling"||diceAwaitingResult;
-        if(quickDicePresentation){DrawQuickDice(rolling);return;}
-        if(dicePopupSkin==null)dicePopupSkin=Resources.Load<Texture2D>("Dice/UI/dice-plaza-skin");
-        Fill(new Rect(0,0,1600,900),new Color(.005f,.01f,.025f,.80f));
-        if(dicePopupSkin!=null)Image(new Rect(0,0,1600,900),dicePopupSkin);else Frame(new Rect(300,135,1000,670));
-        Txt(new Rect(420,244,760,55),rolling?"주사위를 굴리는 중…":"주사위 결과",34,cream,true,TextAnchor.MiddleCenter);
-        if(diceTable!=null&&diceTable.Texture!=null){
-            for(int i=0;i<diceTable.Count;i++){
-                Vector3 shadow=diceTable.GroundViewport(i);Vector2 point=new Vector2(DiceView.x+shadow.x*DiceView.width,DiceView.y+(1-shadow.y)*DiceView.height);
-                if(point.y>355&&point.y<657){var previous=GUI.color;GUI.color=new Color(.02f,.01f,0,.30f);GUI.DrawTexture(new Rect(point.x-45,point.y-8,90,19),disc);GUI.color=previous;}
-                // The plaza uses restrained contact shadows instead of orbit ribbons.
-            }
-            // 투명도를 유지하며 실제 주사위만 배경 위에 합성합니다.
-            GUI.DrawTexture(DiceView,diceTable.Texture,ScaleMode.StretchToFill,true);
-        }
+        var s=game.s;
+        bool rolling=s.phase=="rolling"||diceAwaitingResult;
+        Frame(new Rect(1140,138,448,576),true);
+        OneLine(new Rect(1161,207,406,60),rolling?"주사위를 굴리는 중":"주사위 결과",34,ink,true,TextAnchor.MiddleCenter);
+        Fill(DiceView,new Color(.11f,.18f,.23f));
         if(rolling){
-            DrawDiceProgress(new Rect(371,683,807,31),DicePresentationProgress(diceTable==null?0:diceTable.Elapsed,false));
-            OneLine(new Rect(360,746,830,43),"바닥에 닿아 완전히 멈추면 결과가 결정됩니다",21,cream,true,TextAnchor.MiddleCenter);
-        }
-        else{
-            var banner=new Rect(480,628,640,101);
-            Frame(banner,false,true);
-            Frame(new Rect(banner.x+5,banner.y+5,banner.width-10,banner.height-10));
-            DrawDiceResultGlints(banner);
-            int distance=Mathf.Max(0,VisibleMoveDestination-game.s.boardMoveFrom);
-            string movement=distance<game.s.dice?"마지막 칸까지 "+distance+"칸 이동합니다":"도시의 칸을 따라 이동합니다";
-            OneLine(banner,game.s.dice+"칸",62,gold,true,TextAnchor.MiddleCenter);
-            OneLine(new Rect(360,746,830,43),movement,21,cream,true,TextAnchor.MiddleCenter);
-        }
-    }
-
-    void DrawQuickDice(bool rolling){
-        var panel=new Rect(367,367,408,112);
-        Frame(panel,false,!rolling);
-        if(rolling){
-            EventIcon(4,new Rect(panel.x+22,panel.y+24,40,36));
-            OneLine(new Rect(panel.x+80,panel.y+15,panel.width-104,45),"주사위 굴리는 중",29,cream,true);
-            DrawDiceProgress(new Rect(panel.x+26,panel.y+76,panel.width-52,12),DicePresentationProgress(diceTable==null?0:diceTable.Elapsed,false));
+            if(!reduceMotion&&diceTable?.Texture!=null)
+                GUI.DrawTexture(DiceView,diceTable.Texture,ScaleMode.ScaleToFit,true);
+            else EventIcon(4,new Rect(DiceView.center.x-44,DiceView.center.y-42,88,84));
             return;
         }
 
-        var s=game.s;
-        Dice(new Rect(panel.x+22,panel.y+22,68,68),s.diceA);
+        bool twoDice=s.diceB>0;
+        Dice(new Rect(DiceView.center.x-(twoDice?126:56),DiceView.center.y-56,112,112),s.diceA);
+        if(twoDice)Dice(new Rect(DiceView.center.x+14,DiceView.center.y-56,112,112),s.diceB);
         int distance=Mathf.Max(0,VisibleMoveDestination-s.boardMoveFrom);
-        string label=distance<s.dice?distance+"칸만 이동":distance+"칸 이동";
-        OneLine(new Rect(panel.x+116,panel.y+12,panel.width-133,45),label,34,gold,true);
+        string movement=distance<s.dice?"주사위 "+s.dice+" · "+distance+"칸 이동":distance+"칸 이동";
+        OneLine(new Rect(1161,569,406,54),movement,37,ink,true,TextAnchor.MiddleCenter);
         string destination=BoardLayout.Names[BoardLayout.Index(VisibleMoveDestination)];
-        OneLine(new Rect(panel.x+119,panel.y+65,panel.width-140,29),destination,20,cream);
-    }
-
-    void DrawDiceResultGlints(Rect banner){
-        if(reduceMotion||Event.current.type!=EventType.Repaint)return;
-        float progress=Mathf.Clamp01(1-(diceResultUntil-Time.unscaledTime)/DiceResultDuration);
-        float opacity=Mathf.SmoothStep(0,1,progress*8)*(1-progress);
-        float expansion=1-(1-progress)*(1-progress);
-        var highlight=new Color(1f,.84f,.43f,opacity*.85f);
-        float streak=Mathf.Lerp(60,320,expansion);
-        Fill(new Rect(banner.center.x-streak*.5f,banner.y+5,streak,2),highlight);
-        Fill(new Rect(banner.center.x-streak*.5f,banner.yMax-6,streak,2),highlight);
-        for(int i=0;i<12;i++){
-            float angle=(i+.3f)*2*Mathf.PI/12;
-            var point=banner.center+new Vector2(Mathf.Cos(angle)*(banner.width*.36f+120*expansion),Mathf.Sin(angle)*(banner.height*.30f+34*expansion));
-            DrawMotionGlint(point,(i%3==0?8:5)*(1-progress*.45f),highlight,opacity*.88f);
-        }
+        OneLine(new Rect(1161,635,406,41),destination,24,muted,true,TextAnchor.MiddleCenter);
     }
     void DrawDiceProgress(Rect r,float value){
         Frame(r);if(diceProgressFill==null){

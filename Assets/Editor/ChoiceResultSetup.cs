@@ -5,7 +5,7 @@ using UnityEngine;
 public static class ChoiceResultSetup {
  public static void Tests(){
   var c=JsonUtility.FromJson<Content>(Resources.Load<TextAsset>("Cards/events").text);
-  foreach(var card in c.cards.Where(c=>c.kind!="negative"))for(int i=0;i<card.choices.Length;i++){
+  foreach(var card in c.cards.Where(card=>card.kind!="negative"&&card.id!=LifeGame.BoardItemEventCard))for(int i=0;i<card.choices.Length;i++){
    var g=new LifeGame(c);g.Add("A",0,0);g.Add("B",1,1);g.Current.stats=new[]{40,15,15,15,15};g.s.card=card.id;g.s.phase="choice";
    var original=(int[])g.Current.stats.Clone();
    string preview=g.PreviewChoiceEffect(g.Current,card.choices[i]);
@@ -39,14 +39,24 @@ public static class ChoiceResultSetup {
      LifeGame.GoalChoiceProgress(economic,new[]{35,10,10,10,10})!="이후 목표 기준 충족"||
      LifeGame.GoalChoiceProgress(economic,economic.stats)!="")
       throw new Exception("Goal projection did not show the exact threshold or changed an unchanged goal");
-  if(LifeGame.ChoiceImpactSummary(economic,new[]{34,10,10,10,10},false,out int direction)!="돈 부족 6 → 1"||direction!=1||
-     LifeGame.ChoiceImpactSummary(economic,new[]{35,10,10,10,10},false,out direction)!="기본 목표 달성"||direction!=1||
-     LifeGame.ChoiceImpactSummary(economic,new[]{24,10,10,10,10},false,out direction)!="돈 부족 6 → 11"||direction!=-1||
+  if(LifeGame.ChoiceImpactSummary(economic,new[]{34,10,10,10,10},false,out int direction)!="돈 +5 · 목표까지 1 부족"||direction!=1||
+     LifeGame.ChoiceImpactSummary(economic,new[]{35,10,10,10,10},false,out direction)!="돈 +6 · 목표 달성"||direction!=1||
+     LifeGame.ChoiceImpactSummary(economic,new[]{24,10,10,10,10},false,out direction)!="돈 -5 · 목표까지 11 부족"||direction!=-1||
      LifeGame.ChoiceImpactSummary(economic,new[]{29,15,10,10,10},false,out direction)!=""||direction!=0)
       throw new Exception("Choice summary did not describe the projected shortage or direction");
   economic.stats=new[]{35,10,10,10,10};
-  if(LifeGame.ChoiceImpactSummary(economic,new[]{34,10,10,10,10},false,out direction)!="기본 목표 미달 · 돈 1 부족"||direction!=-1)
+  if(LifeGame.ChoiceImpactSummary(economic,new[]{34,10,10,10,10},false,out direction)!="돈 -1 · 목표까지 1 부족"||direction!=-1)
       throw new Exception("Choice summary missed the loss of a completed basic goal");
+  if(LifeGame.ChoiceImpactSummary(economic,new[]{40,10,10,10,10},true,out direction)!=""||direction!=0)
+      throw new Exception("The choice summary changed a completed version-two goal without reaching its extra threshold");
+  var happy=new Player{systemVersion=LifeGame.CurrentPlayerVersion,goal=1,stats=new[]{20,20,10,14,14}};
+  if(LifeGame.ChoiceImpactSummary(happy,new[]{20,20,10,21,21},true,out direction)!="선택 후 목표 달성률 75%"||direction!=1)
+      throw new Exception("The choice summary must explain the post-choice result if both requirements move");
+  if(LifeGame.ChoiceImpactSummary(happy,new[]{20,20,10,21,14},true,out direction)!="행복 +7 · 행복 7 부족"||direction!=1)
+      throw new Exception("A change to one of two requirements must keep the remaining gap tied to that stat");
+  happy.stats=new[]{20,20,2,28,28};
+  if(LifeGame.ChoiceImpactSummary(happy,new[]{20,20,2,29,28},true,out direction)!=""||direction!=1)
+      throw new Exception("A completed goal keeps the tiebreak comparison without introducing another goal label");
   CheckAutomaticChoiceAndItems(c);
   CheckFirstReadingTime(c);
   Debug.Log("IF LIFE CHOICE RESULT CHECKS PASSED: choice forecasts, affordability fallback, item cap, automatic result, confirmation, duplicates, snapshots");
