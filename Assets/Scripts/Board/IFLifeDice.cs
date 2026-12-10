@@ -21,10 +21,10 @@ public partial class IFLifeApp {
             diceTable.Advance(Time.unscaledDeltaTime);
             if(!client&&diceTable.Settled){
                 s.dicePositionA=diceTable.Position(0);s.dicePositionB=diceTable.Position(1);s.diceRotationA=diceTable.Rotation(0);s.diceRotationB=diceTable.Rotation(1);
-                game.Roll(diceTable.First,diceTable.Second);diceAwaitingResult=false;diceResultUntil=Time.unscaledTime+1.7f;
+                game.Roll(diceTable.First,diceTable.Second);diceAwaitingResult=false;diceResultUntil=Time.unscaledTime+2.4f;
             }
         }else if(client&&(s.phase=="choice"||s.phase=="result")&&s.diceA>0&&diceAwaitingResult){
-            EnsurePhysicalDice();diceTable.ApplyResult(s.dicePositionA,s.diceRotationA,s.dicePositionB,s.diceRotationB);diceAwaitingResult=false;diceResultUntil=Time.unscaledTime+1.7f;
+            EnsurePhysicalDice();diceTable.ApplyResult(s.dicePositionA,s.diceRotationA,s.dicePositionB,s.diceRotationB);diceAwaitingResult=false;diceResultUntil=Time.unscaledTime+2.4f;
         }
         if(DiceVisible&&diceTable!=null)diceTable.Render();
     }
@@ -33,4 +33,5 @@ public partial class IFLifeApp {
 
 }
 }
+
 
