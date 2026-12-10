@@ -102,8 +102,8 @@ public static class FinalReviewSetup {
  static void CheckCareerEpilogues(){
   var game=new LifeGame(JsonUtility.FromJson<Content>(Resources.Load<TextAsset>("Cards/events").text));
   var titles=new System.Collections.Generic.HashSet<string>();
-  foreach(var career in game.careers.careers){
-   var card=game.content.Get("J_"+career.id+"_4");
+  foreach(var career in game.careers.careers)foreach(int stage in new[]{3,4}){
+   var card=game.content.Get("J_"+career.id+"_"+stage);
    for(int i=0;i<card.choices.Length;i++){
     var option=card.choices[i];
     var decision=new History{card=card.id,title=card.title,choice=option.text,index=i,tags=option.tags};
@@ -118,7 +118,7 @@ public static class FinalReviewSetup {
      throw new Exception("Incorrect epilogue for "+card.id+" option "+i);
    }
   }
-  if(titles.Count!=36)throw new Exception("Expected three distinct general epilogues per career");
+  if(titles.Count!=72)throw new Exception("Expected six distinct choice stories per career");
 
   var oldPlayer=new Player{careerId="JOB01",systemVersion=2,finalReview=true,finalEndingId="END_JOB01_GENERAL",
    stats=new[]{20,20,20,20,20}};
@@ -136,9 +136,43 @@ public static class FinalReviewSetup {
   oldPlayer.history.Add(representativeDecision);
   var representative=game.DescribeEnding(oldPlayer,authored);
   if(representative.Title!=authored.title||representative.Theme!="relationships"||representative.Evidence!=representativeDecision||
-     !authored.description.EndsWith(representative.Line,StringComparison.Ordinal))
-   throw new Exception("Representative ending must keep its canonical title and show the authored outcome");
-  Debug.Log("IF LIFE CAREER EPILOGUES PASSED: 36 distinct general outcomes, archived decisions, authored endings and exact evidence.");
+     representative.Line!=authored.description)
+   throw new Exception("A historical choice should keep the complete default ending text");
+
+  var ceo=game.AllEndings.First(ending=>ending.id=="END_JOB08_2");
+  var founder=new Player{careerId=ceo.careerId,stats=ceo.fixtureStats};
+  var schedule=CareerDecision(game,"J_JOB08_3",1);
+  var teamDecision=CareerDecision(game,"J_JOB08_4",1);
+  founder.history.Add(schedule);
+  var scheduled=game.DescribeEnding(founder,ceo);
+  founder.history.Add(teamDecision);
+  founder.history.Add(CareerDecision(game,"J_JOB08_3",0));
+  founder.history.Add(new History{card="C02",tags=new[]{"relations"}});
+  founder.history.Add(CareerDecision(game,"J_JOB05_4",1));
+  var team=game.DescribeEnding(founder,ceo);
+  if(ceo.title!=team.Title||scheduled.Evidence!=schedule||team.Evidence!=teamDecision||team.Line==scheduled.Line||team.Line==ceo.description)
+   throw new Exception("The same ending must use the story from the actual matching career choice, even after other related records");
+
+  var comeback=game.AllEndings.First(ending=>ending.id=="END_JOB08_3");
+  founder.stats=comeback.fixtureStats;
+  founder.history.Clear();
+  founder.history.Add(CareerDecision(game,"J_JOB08_3",2));
+  founder.history.Add(new History{card="G203",tags=new[]{"crisis"}});
+  var genericRetry=new History{card="G204",tags=new[]{"retry"}};
+  founder.history.Add(genericRetry);
+  var genericRecovery=game.DescribeEnding(founder,comeback);
+  var careerRetry=CareerDecision(game,"J_JOB08_4",2);
+  founder.history.Add(careerRetry);
+  var recovery=game.DescribeEnding(founder,comeback);
+  if(genericRecovery.Evidence!=genericRetry||genericRecovery.Line!=comeback.description||recovery.Evidence!=careerRetry||recovery.Line==genericRecovery.Line)
+   throw new Exception("A recovery ending must only use a career decision made after the recorded crisis");
+  Debug.Log("IF LIFE CAREER EPILOGUES PASSED: 72 choice stories, full base text, archived choices, exact evidence and recovery order.");
+ }
+
+ static History CareerDecision(LifeGame game,string cardId,int index){
+  var card=game.content.Get(cardId);
+  var option=card.choices[index];
+  return new History{card=card.id,title=card.title,choice=option.text,index=index,tags=option.tags};
  }
 
  static void CheckEndingArtwork(){

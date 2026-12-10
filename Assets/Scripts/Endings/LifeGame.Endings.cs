@@ -136,11 +136,18 @@ public partial class LifeGame {
 
         var evidence=EndingEvidence(player,ending);
         var featured=ending.requiresRecovery?evidence.LastOrDefault():evidence.FirstOrDefault();
-        string description=ending.description??"";
-        int conclusion=description.LastIndexOf(". ",StringComparison.Ordinal);
-        string line=conclusion<0?description:description.Substring(conclusion+2);
         string theme=ending.requiredTag=="expansion"?"career":ending.requiredTag=="relations"?"relationships":"restart";
-        return new EndingStory(ending.title,line,theme,featured);
+        if(featured!=null){
+            string careerPrefix="J_"+player.careerId+"_";
+            int firstRelevant=ending.requiresRecovery?player.history.IndexOf(evidence[0])+1:0;
+            for(int i=player.history.Count-1;i>=firstRelevant;i--){
+                var decision=player.history[i];
+                if(decision?.card?.StartsWith(careerPrefix,StringComparison.Ordinal)!=true||!HasTag(decision,ending.requiredTag))continue;
+                var authored=AuthoredCareerEpilogue(decision);
+                if(!string.IsNullOrWhiteSpace(authored?.line))return new EndingStory(ending.title,authored.line,theme,decision);
+            }
+        }
+        return new EndingStory(ending.title,ending.description??"",theme,featured);
     }
 
     static History LatestCareerDecision(Player player){
@@ -167,11 +174,6 @@ public partial class LifeGame {
         string theme=HasTag(decision,"relations")?"relationships":HasTag(decision,"expansion")?"career":"restart";
         var authored=AuthoredCareerEpilogue(decision);
         if(authored!=null)return new EndingStory(authored.title,authored.line,theme,decision);
-
-        if(theme=="relationships")
-            return new EndingStory("함께 일하는 법을 배운 인생","사람과의 관계를 챙긴 선택이 함께 일하는 방식에 남았습니다.",theme,decision);
-        if(theme=="career")
-            return new EndingStory("일의 폭을 넓힌 인생","새 일에 손을 뻗으며 맡아 볼 수 있는 역할의 폭을 넓혔습니다.",theme,decision);
         return new EndingStory(ending.title,"",theme,decision);
     }
 

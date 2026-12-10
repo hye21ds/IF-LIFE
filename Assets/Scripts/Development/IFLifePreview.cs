@@ -142,6 +142,39 @@ public partial class IFLifeApp {
         }
     }
 
+    void PrepareCareerEndingCopyReview(bool showCafe){
+        StartGame();
+        string[] endingIds={"END_JOB08_2","END_JOB05_2"};
+        string[] reviewNames={"혜나","종서"};
+        for(int i=0;i<endingIds.Length;i++){
+            var player=game.s.players[i];
+            var ending=game.AllEndings.First(outcome=>outcome.id==endingIds[i]);
+            player.name=reviewNames[i];
+            player.careerId=ending.careerId;
+            player.route=ending.route;
+            player.stats=(int[])ending.fixtureStats.Clone();
+            player.goalFinishStats=(int[])player.stats.Clone();
+            player.position=LifeGame.Ends[5];
+            player.furthestBoardStage=5;
+            player.boardComplete=player.finalReview=true;
+            player.history.Clear();
+            foreach(string cardId in new[]{"B01","J_"+ending.careerId+"_3","J_"+ending.careerId+"_4"}){
+                var card=game.content.Get(cardId);
+                var choice=card.choices[1];
+                player.history.Add(new History{card=cardId,title=card.title,index=1,choice=choice.text,tags=choice.tags});
+            }
+            player.finalEndingId=game.ResolveCareerEnding(player).id;
+            var story=game.DescribeEnding(player,game.GetEnding(player));
+            if(player.finalEndingId!=ending.id||story.Evidence!=player.history.Last()||story.Line==ending.description)
+                throw new InvalidOperationException("Career ending review did not use the actual career decision: "+ending.id);
+        }
+        game.s.stage=5;
+        game.s.running=false;
+        game.s.phase="ending";
+        InitializeEndingPresentation(game.s.players.Count);
+        SelectEndingPlayer(showCafe?1:0);
+    }
+
     IEnumerator ReviewScreens(){
         string[] allScreens={"01-main","02-lobby","03-board","04-event","05-followup","06-social","07-inventory","08-ending","09-records","10-settings","11-chat","12-four-player-social","13-help","14-player","15-reward","16-result","17-four-ending","18-four-lobby","19-board-full","20-characters-four","21-characters-growth","22-characters-community","23-character-aged","24-characters-reactions","25-conversation-all","26-conversation-chat","27-conversation-reaction","28-conversation-empty","29-conversation-history","30-item-book","31-item-health","32-item-hobby","33-item-social","34-item-money","35-item-discount-ready","36-item-discount-used","37-dice-popup-rolling","38-dice-popup-result","39-negative-warning","40-board-walk","41-career-choice","42-final-growth","43-final-review","44-career-ending","45-turning-wheel","46-negative-bag","47-four-pawn-stack","48-three-ending","49-four-ending-lan-guest","50-four-ending-history","51-four-ending-chat","52-four-ending-general"};
         string[] gameplayScreens={"53-community-vote-chat","54-community-result","55-first-wheel","56-shared-wheel","57-career-callback","58-community-ending","59-docked-goal"};
@@ -162,7 +195,7 @@ public partial class IFLifeApp {
             }
         }
         int filter=Array.IndexOf(args,"-qa-ui-only");
-        string[] preparationScreens={"98-roll-reserved","99-reserved-countdown","100-festival-planning-journal","101-bag-exchange","102-lan-lobby","103-hobby-health-trade","104-choice-details","105-combined-reward","106-repeat-dice-rolling","107-board-item-event","108-board-item-replacement","109-repeat-dice-motion-late","110-happiness-relationship-choice","111-balanced-five-stat-choice","112-balanced-five-stat-details","113-item-guide"};
+        string[] preparationScreens={"98-roll-reserved","99-reserved-countdown","100-festival-planning-journal","101-bag-exchange","102-lan-lobby","103-hobby-health-trade","104-choice-details","105-combined-reward","106-repeat-dice-rolling","107-board-item-event","108-board-item-replacement","109-repeat-dice-motion-late","110-happiness-relationship-choice","111-balanced-five-stat-choice","112-balanced-five-stat-details","113-item-guide","114-ending-ceo-copy","115-ending-cafe-copy"};
         var screens=allScreens.Concat(gameplayScreens).Concat(journeyScreens).Concat(preparationScreens).ToArray();
         if(filter>=0){
             string[] names=filter+1<args.Length?args[filter+1].Split(',').Select(name=>name.Trim()).Where(name=>name.Length>0).ToArray():Array.Empty<string>();
@@ -288,6 +321,10 @@ public partial class IFLifeApp {
     }
 
     void PrepareNextRoundReview(string screen){
+        if(screen=="114-ending-ceo-copy"||screen=="115-ending-cafe-copy"){
+            PrepareCareerEndingCopyReview(screen=="115-ending-cafe-copy");
+            return;
+        }
         if(screen=="113-item-guide"){
             StartGame();
             OpenInventory(guide:true);

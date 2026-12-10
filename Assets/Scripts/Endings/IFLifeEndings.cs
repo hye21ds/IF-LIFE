@@ -224,7 +224,7 @@ public partial class IFLifeApp {
         string career=game.CareerOf(person)?.name??person.route;
         OneLine(new Rect(93,textY,741,39),string.IsNullOrEmpty(career)?person.name:person.name+" · "+career,25,EndingGold,true);
         Txt(new Rect(89,textY+53,842,116),displayed.Title,53,cream,true);
-        Txt(new Rect(94,textY+177,790,93),displayed.Line,25,cream);
+        Txt(new Rect(94,textY+175,790,110),displayed.Line,25,cream);
 
         string rank=EndingRankLabel(person);
         string award=game.RaceWinner(person)?(rank.StartsWith("공동",StringComparison.Ordinal)?"공동 우승":"우승"):rank;
@@ -353,7 +353,7 @@ public partial class IFLifeApp {
 
     void DrawStoryEpilogue(Player person){
         Fill(new Rect(0,65,1600,835),new Color(0,0,0,.80f));
-        Frame(new Rect(133,137,1334,618),true);
+        Frame(new Rect(133,137,1334,643),true);
         OneLine(new Rect(183,170,1234,57),person.name+"의 마지막 한 장면",34,ink,true,TextAnchor.MiddleCenter);
         int seconds=Mathf.CeilToInt(game.EpilogueTimeLeft(selectedPlayer));
         OneLine(new Rect(1250,180,152,34),seconds+"초 남음",22,ink,true,TextAnchor.MiddleRight);
@@ -361,24 +361,24 @@ public partial class IFLifeApp {
         Rule(183,283,1234);
         for(int i=0;i<LifeGame.PersonalEndingSceneCount;i++){
             var story=game.PreviewPersonalEndingScene(person,i);
-            var box=new Rect(177+i*416,305,401,332);
+            var box=new Rect(177+i*416,305,401,365);
             Fill(box,new Color(.93f,.88f,.76f));
             Outline(box,1,new Color(.67f,.55f,.34f));
-            var art=new Rect(box.x+6,box.y+6,box.width-12,146);
+            var art=new Rect(box.x+6,box.y+6,box.width-12,107);
             Fill(art,EndingInk);
             var artwork=PersonalEndingSceneTexture(story.Theme);
             if(artwork!=null)GUI.DrawTexture(art,artwork,ScaleMode.ScaleAndCrop,false);
-            OneLine(new Rect(box.x+15,box.y+163,box.width-30,35),story.Title,22,ink,true,TextAnchor.MiddleCenter);
+            OneLine(new Rect(box.x+15,box.y+122,box.width-30,35),story.Title,22,ink,true,TextAnchor.MiddleCenter);
             string evidenceLabel=EndingEvidenceLabel(story.Evidence);
             bool hasEvidence=!string.IsNullOrEmpty(evidenceLabel);
-            Txt(new Rect(box.x+26,box.y+198,box.width-52,hasEvidence?50:64),story.Line,20,muted,false,TextAnchor.MiddleCenter);
-            if(hasEvidence)OneLine(new Rect(box.x+19,box.y+247,box.width-38,22),evidenceLabel,16,ink,false,TextAnchor.MiddleCenter);
-            if(Button(new Rect(box.x+38,box.y+272,box.width-76,45),"이 장면으로 마무리",true)){
+            Txt(new Rect(box.x+20,box.y+162,box.width-40,hasEvidence?105:135),story.Line,20,ink,false,TextAnchor.MiddleCenter);
+            if(hasEvidence)Txt(new Rect(box.x+20,box.y+271,box.width-40,36),evidenceLabel,16,muted,false,TextAnchor.MiddleCenter);
+            if(Button(new Rect(box.x+38,box.y+313,box.width-76,45),"이 장면으로 마무리",true)){
                 Send("epilogue",i,player:selectedPlayer);
                 showEpilogueChoice=false;
             }
         }
-        if(Button(new Rect(607,661,386,54),"기존 결말 그대로 보기")){
+        if(Button(new Rect(607,697,386,54),"기존 결말 그대로 보기")){
             Send("epilogue",-1,player:selectedPlayer);
             showEpilogueChoice=false;
         }
@@ -525,8 +525,7 @@ public partial class IFLifeApp {
         }
         var story=game.DescribeEnding(person,ending);
         var personal=game.ChosenPersonalEndingScene(person);
-        string why=ending.id?.EndsWith("_GENERAL",StringComparison.Ordinal)==true?story.Line:ending.description;
-        if(!string.IsNullOrEmpty(personal.Title)&&personal.Title!=story.Title)why=story.Title+" · "+personal.Title;
+        string why=string.IsNullOrEmpty(personal.Theme)?story.Line:personal.Line;
         if(game.UsesGoalRanking)
             OneLine(new Rect(250,334,1100,19),game.UsesStoryEpilogue?"순위 확정 당시 능력치":"마지막 성장까지 반영한 능력치",14,muted);
         if(!string.IsNullOrEmpty(why))Txt(new Rect(250,359,1100,56),why,20,ink);

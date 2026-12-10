@@ -88,30 +88,40 @@ public partial class LifeGame {
         if(option==0){
             var work=LatestCareerDecision(player);
             var authored=AuthoredCareerEpilogue(work);
-            if(!string.IsNullOrWhiteSpace(authored?.line)){
-                int sentenceEnd=authored.line.IndexOf(". ",StringComparison.Ordinal);
-                string line=sentenceEnd<0?authored.line:authored.line.Substring(0,sentenceEnd+1);
-                return new EndingStory(authored.title,line,"career",work);
-            }
-            return new EndingStory("일의 기록을 남긴 저녁","오래 이어 온 일에서 배운 것들을 한 권의 노트에 정리했습니다.","career",work);
+            if(!string.IsNullOrWhiteSpace(authored?.line))
+                return new EndingStory(authored.title,authored.line,"career",work);
+            return work!=null
+                ?new EndingStory("일할 때 고른 선택","일하면서 마지막으로 내린 결정을 기록에서 다시 봤습니다.","career",work)
+                :new EndingStory("지금까지 고른 길","이번 판에서 내린 결정을 차례로 돌아봤습니다.","career",null);
         }
         if(option==1){
             var shared=SharedEndingMemories(player).FirstOrDefault();
-            return shared!=null
-                ?new EndingStory(shared.title+"의 기억","서로 맡았던 일과 함께 웃었던 순간을 오래 간직했습니다.","relationships",shared)
-                :new EndingStory("가까운 사람에게 안부를 전한다","여유가 생긴 저녁, 미뤄 두었던 안부를 전했습니다.","relationships",null);
+            if(shared==null)
+                return new EndingStory("내 선택 돌아보기","이번 판에서 내가 고른 선택을 돌아봤습니다.","relationships",null);
+            if(shared.festivalEvent&&!shared.festivalSucceeded)
+                return new EndingStory(shared.title,"문화제를 준비하던 사람들과 작은 동네 모임을 열었습니다.","relationships",shared);
+            string role=SharedEndingRole(player,shared);
+            string line="다른 참가자와 함께 모임에 참여했습니다.";
+            if(shared.festivalEvent&&!string.IsNullOrEmpty(role))
+                line="‘"+role+"’ 역할을 맡아 다른 참가자들과 동네 문화제를 열었습니다.";
+            else if(shared.card=="C02")
+                line=role==WalkRoleName(WalkGuide)?"산책길을 안내했고, 함께 걷던 사람이 사진을 찍었습니다.":
+                    role==WalkRoleName(WalkPhoto)?"다른 사람이 안내한 길을 따라 걸으며 사진을 찍었습니다.":"다른 참가자와 함께 동네를 걸었습니다.";
+            return new EndingStory(shared.title,line,"relationships",shared);
         }
         if(option==2){
             var retirement=player.history?.LastOrDefault(h=>h?.card==LastBoardStory);
             if(retirement?.index==2)
-                return new EndingStory("작은 모임을 기다리는 저녁","아껴 둔 저축으로 마련한 자리에 이웃을 초대했습니다.","neighbors",retirement);
-            if(TryGetRecovery(player,out _,out var retry))
-                return new EndingStory("다시 걸음을 맞춘 저녁","힘든 일을 지나 새로 찾은 걸음으로 도시를 천천히 걸었습니다.","restart",retry);
+                return new EndingStory("작은 모임을 연 날","노후 설계에서 정한 대로 저축을 써서 작은 모임을 열었습니다.","neighbors",retirement);
             if(retirement?.index==0)
-                return new EndingStory("생활의 여유를 남긴 저녁","남겨 둔 생활비 덕분에 서두를 일 없는 저녁을 보냈습니다.","restart",retirement);
+                return new EndingStory("생활비를 남겨 둔 첫 달","여가 지출을 줄이고 은퇴 후 쓸 생활비를 남겼습니다.","restart",retirement);
             if(retirement?.index==1)
-                return new EndingStory("내 몸을 돌보는 저녁","시간을 조금 비워, 산책이 일상으로 돌아왔습니다.","restart",retirement);
-            return new EndingStory("내 속도로 저녁을 보낸다","하루 일을 일찍 마치고, 저녁에는 천천히 도시를 걸었습니다.","restart",retirement);
+                return new EndingStory("운동하고 쉬는 시간","공부 시간을 줄여 운동과 휴식에 시간을 더 썼습니다.","restart",retirement);
+            if(TryGetRecovery(player,out _,out var retry))
+                return new EndingStory("다시 해 보기로 한 날","어려운 일을 겪은 뒤 다시 시도하기로 한 선택을 돌아봤습니다.","restart",retry);
+            return retirement!=null
+                ?new EndingStory("은퇴 뒤의 계획","노후 설계에서 정한 내용을 기록에서 다시 봤습니다.","restart",retirement)
+                :new EndingStory("이번 판의 마지막 기록","이번 판에서 내린 결정을 처음부터 다시 봤습니다.","restart",null);
         }
         return default;
     }
