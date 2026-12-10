@@ -37,9 +37,13 @@ public partial class LifeGame {
         if(!s.running)return;s.remaining=Math.Max(0,s.remaining-dt);
         TickCareer();
         if(s.phase=="roll"&&(s.remaining<=0||!Current.connected))Roll();
-        else if(s.phase=="choice"&&(s.remaining<=0||!Current.connected))Choose(content.Get(s.card).defaultChoice);
-        else if(s.phase=="result"&&s.remaining<=0){if(pendingItem>=0)ResolveReward(-1);Next();}
-        else if(s.phase=="reward"&&s.remaining<=0)ResolveReward(-1);
+        else if(s.phase=="choice"&&(s.remaining<=0||!Current.connected))ChooseAutomatically();
+        else if(s.phase=="result"){
+            if(s.choiceResultPending&&s.remaining<=0)ConfirmChoiceResult();
+            else if(!s.choiceResultPending&&pendingItem>=0&&(s.remaining<=0||!Current.connected))ResolveReward(-1);
+            else if(s.remaining<=0)Next();
+        }
+        else if(s.phase=="reward"&&(s.remaining<=0||!Current.connected))ResolveReward(-1);
         else if(s.phase=="social"||s.phase=="social-result")TickSocial();
     }
 }

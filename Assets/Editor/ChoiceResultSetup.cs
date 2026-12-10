@@ -39,7 +39,50 @@ public static class ChoiceResultSetup {
      LifeGame.GoalChoiceProgress(economic,new[]{35,10,10,10,10})!="이후 목표 기준 충족"||
      LifeGame.GoalChoiceProgress(economic,economic.stats)!="")
       throw new Exception("Goal projection did not show the exact threshold or changed an unchanged goal");
-  Debug.Log("IF LIFE CHOICE RESULT CHECKS PASSED: all choices, capped previews, discount, item and community preview, confirmation, duplicates, snapshots");
+  CheckAutomaticChoiceAndItems(c);
+  Debug.Log("IF LIFE CHOICE RESULT CHECKS PASSED: choice forecasts, affordability fallback, item cap, automatic result, confirmation, duplicates, snapshots");
+ }
+
+ static void CheckAutomaticChoiceAndItems(Content catalog){
+  var testCard=new Card{id="G199",title="비용 선택",kind="general",defaultChoice=0,choices=new[]{
+   new Choice{text="비싼 행동",delta=new[]{-20,0,0,0,0}},
+   new Choice{text="무료 행동",delta=new[]{0,0,1,0,0}}}};
+  var game=new LifeGame(new Content{cards=catalog.cards.Concat(new[]{testCard}).ToArray(),endings=catalog.endings});
+  game.Add("A",0,0);
+  game.Add("B",1,1);
+  game.s.phase="choice";
+  game.s.card=testCard.id;
+  game.s.running=true;
+  game.s.remaining=0;
+  if(game.DefaultChoiceIndex(testCard)!=1)throw new Exception("The effective default must be affordable");
+  game.Tick(0);
+  if(game.s.phase!="result"||game.Current.history.Last().index!=1||game.Current.stats[0]!=10)
+      throw new Exception("Timeout did not apply the affordable fallback");
+
+  testCard.choices[1].delta[0]=-20;
+  game.s.phase="choice";
+  game.s.remaining=20;
+  game.Current.connected=false;
+  var lowBudget=(int[])game.Current.stats.Clone();
+  if(game.DefaultChoiceIndex(testCard)!=-1)throw new Exception("All unaffordable options should lead to a skip");
+  game.Tick(0);
+  if(game.s.phase!="result"||!game.s.choiceResultPending||game.Current.history.Last().index!=-1||
+     !lowBudget.SequenceEqual(game.Current.stats))throw new Exception("Disconnect left an unaffordable event stuck");
+
+  game.s.phase="choice";
+  game.s.card="B01";
+  game.Current.stats=new[]{20,20,20,20,20};
+  game.Current.items.Clear();
+  game.Current.items.AddRange(new[]{0,5});
+  if(game.UseItem(0)||game.s.itemUsed||game.s.itemPopupRemaining>0||game.Current.items.Count!=2)
+      throw new Exception("A zero-effect item was consumed at the growth cap");
+  if(!game.UseItem(1)||!game.s.discount||game.Current.items.Count!=2)
+      throw new Exception("A discount must still be usable at the growth cap");
+  game.DismissItemCard();
+  if(!game.UseItem(1)||game.s.discount)throw new Exception("Canceling a prepared discount must remain available");
+  game.Current.stats[1]=17;
+  if(!game.UseItem(0)||game.Current.stats[1]!=20||game.Current.items.Count!=1)
+      throw new Exception("An item near the growth cap must apply exactly its preview");
  }
  public static void Build(){Tests();CareerPresentationSetup.Build();}
 }

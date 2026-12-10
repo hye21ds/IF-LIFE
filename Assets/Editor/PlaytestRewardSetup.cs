@@ -12,7 +12,7 @@ public static class PlaytestRewardSetup
         CheckQueuedReward(content);
         CheckInvalidSlots(content);
         CheckRewardTimeout(content);
-        Debug.Log("IF LIFE PLAYTEST REWARD PASSED: duplicate names, snapshot, pending choice, reward queue, invalid slots and timeout");
+        Debug.Log("IF LIFE PLAYTEST REWARD PASSED: duplicate names, snapshot, pending choice, reward queue, invalid slots, and separate result and bag deadlines");
     }
 
     static LifeGame WithFullBags(Content content)
@@ -48,12 +48,14 @@ public static class PlaytestRewardSetup
         game.Next();
         Require(game.pendingItem == reward && game.s.turn == 1, "A pending reward must hold the recipient's turn.");
 
+        Require(game.ConfirmChoiceResult() && game.s.remaining == 20, "Confirming must open the full bag window.");
         game.ResolveReward(1);
         Require(game.s.players[0].items.SequenceEqual(new[] { 1, 2, 3 }),
             "The first player's bag must survive the second player's replacement.");
         Require(game.s.players[1].items.SequenceEqual(new[] { 0, 5, reward }) &&
             game.pendingItem < 0 && game.s.pendingPlayer.Length == 0,
             "The serialized current turn must receive and clear the reward.");
+        Require(game.s.phase == "roll", "Submitting the bag decision must advance without another result screen.");
         game.ResolveReward(0);
         Require(game.s.players[1].items.SequenceEqual(new[] { 0, 5, reward }),
             "A resolved reward must only be consumed once.");
@@ -95,6 +97,9 @@ public static class PlaytestRewardSetup
         game.s.running = true;
         game.s.remaining = .05f;
         game.Tick(.1f);
+        Require(!game.s.choiceResultPending && game.pendingItem >= 0 && game.s.remaining == 20,
+            "The result timeout must show a full 20-second opportunity to accept the reward.");
+        game.Tick(20);
         Require(game.pendingItem < 0 && game.s.players[0].items.SequenceEqual(new[] { 1, 2, 3 }) &&
             game.s.players[1].items.SequenceEqual(new[] { 0, 4, 5 }),
             "Reward timeout must decline without replacing either player's items.");

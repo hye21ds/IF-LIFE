@@ -111,11 +111,42 @@ public partial class LifeGame {
     }
 
     static int ItemStat(int item){return item==4?0:item+1;}
+    public static int ItemGrowthGain(Player player)=>Math.Min(10,Math.Max(0,100-Growth(player)));
 
     public string PreviewItemEffect(Player player,int item) {
         if(item==5)return "유료 선택 비용 최대 5 감소";
-        int gain=Math.Min(10,Math.Max(0,100-Growth(player)));
-        return StatNames[ItemStat(item)]+" +"+gain;
+        return StatNames[ItemStat(item)]+" +"+ItemGrowthGain(player);
+    }
+
+    public int DefaultChoiceIndex(Card card) {
+        int preferred=card.defaultChoice;
+        if(preferred>=0&&preferred<card.choices.Length&&Affordable(Current,card.choices[preferred],s.discount))return preferred;
+        return Array.FindIndex(card.choices,choice=>Affordable(Current,choice,s.discount));
+    }
+
+    void ChooseAutomatically() {
+        var card=content.Get(s.card);
+        int index=DefaultChoiceIndex(card);
+        if(index>=0){Choose(index);return;}
+
+        var player=Current;
+        const string action="비용이 부족해 이번 이야기를 건너뛰었다";
+        string effect="능력치 변화 없음";
+        // A missing affordable route must never stop the rest of the match.
+        if(card.id=="B02"&&s.positionProgress&&string.IsNullOrEmpty(player.route)){
+            player.route=careers.careers[0].route;
+            effect="기본 진로 · "+player.route;
+        }
+        player.history.Add(new History{card=card.id,title=card.title,choice=action,effect=effect,index=-1});
+        player.recent=action;
+        s.choiceBefore=(int[])player.stats.Clone();
+        s.choiceAfter=(int[])player.stats.Clone();
+        s.choiceResultPending=true;
+        s.result=action+"\n"+effect;
+        s.phase="result";
+        s.remaining=8;
+        s.discount=false;
+        Log(player.name+" · "+action+"  /  "+effect);
     }
 
     public bool Choose(int index) {
@@ -153,12 +184,18 @@ public partial class LifeGame {
         s.pendingPlayer = "";
         if (s.phase == "reward")
             NextStageReward();
+        else if (!s.choiceResultPending)
+            Next();
     }
 
     public bool UseItem(int index) {
         if((s.phase!="roll"&&s.phase!="choice")||s.itemUsed||index<0||index>=Current.items.Count)return false;
         int it=Current.items[index];if(it==5){if(s.phase!="choice"||!content.Get(s.card).choices.Any(c=>c.delta[0]<0))return false;s.discount=!s.discount;if(s.discount)ShowItemCard(5,"prepared","유료 선택의 돈 비용 최대 5 감소\n선택을 확정하면 카드가 소모됩니다.");return true;}
-        int stat=ItemStat(it),before=Current.stats[stat];var delta=new int[5];delta[stat]=10;Apply(Current,delta);ShowItemCard(it,"used",StatNames[stat]+" +"+(Current.stats[stat]-before)+" · "+before+" → "+Current.stats[stat]);Current.items.RemoveAt(index);s.itemUsed=true;s.discount=false;Log(Current.name+" · "+ItemNames[it]+" 사용");RecordGrowthRace(ItemNames[it]+" 사용");return true;
+        int gain=ItemGrowthGain(Current);
+        if(gain==0)return false;
+        int stat=ItemStat(it),before=Current.stats[stat];
+        Current.stats[stat]+=gain;
+        ShowItemCard(it,"used",StatNames[stat]+" +"+gain+" · "+before+" → "+Current.stats[stat]);Current.items.RemoveAt(index);s.itemUsed=true;s.discount=false;Log(Current.name+" · "+ItemNames[it]+" 사용");RecordGrowthRace(ItemNames[it]+" 사용");return true;
     }
 }
 }

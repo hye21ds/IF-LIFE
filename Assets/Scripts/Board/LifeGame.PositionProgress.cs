@@ -12,6 +12,8 @@ public partial class LifeGame {
     }
 
     public int StageOf(Player p){return s.positionProgress?(p.boardComplete||p.furthestBoardStage>=5?5:BoardLayout.StageAt(p.position)):s.stage;}
+    public bool HasReachedBoardEnd(Player player)=>s.positionProgress&&player.position>=BoardLayout.Count-1;
+    public bool PositionChoiceLimitReached=>s.positionProgress&&s.positionChoices>=PositionChoicesPerTurn;
     bool HasRecord(string id){return Current.history.Any(h=>h.card==id);}
 
     void BeginPositionTurn(){
@@ -29,7 +31,7 @@ public partial class LifeGame {
         s.stage=BoardLayout.StageAt(Current.position);
         Current.furthestBoardStage=Math.Max(Current.furthestBoardStage,s.stage);
         s.positionLanding=true;
-        s.positionLandingCard=s.boardMoveTo>=BoardLayout.Count?"":General(Current);
+        s.positionLandingCard=General(Current);
         QueueLandingFollowup();
         ContinuePositionLanding();
     }
@@ -43,7 +45,7 @@ public partial class LifeGame {
             Open(warning);
             return;
         }
-        if(s.positionChoices>=PositionChoicesPerTurn){
+        if(PositionChoiceLimitReached){
             FinishPositionTurn();
             return;
         }
@@ -63,15 +65,16 @@ public partial class LifeGame {
         }
 
         QueuePositionStories();
-        // One carried story can open before a roll. Arrived pawns keep taking
-        // story turns until their remaining events are finished.
-        if(Current.pendingPositionStories.Count>0&&(s.positionLanding||s.stage==5||s.positionChoices==0)){
+        // One carried story can open before a roll. At the last tile, later
+        // turns are used to finish any remaining stories without rolling.
+        bool reachedEnd=HasReachedBoardEnd(Current);
+        if(Current.pendingPositionStories.Count>0&&(s.positionLanding||reachedEnd||s.positionChoices==0)){
             string id=Current.pendingPositionStories[0];
             Current.pendingPositionStories.RemoveAt(0);
             OpenPositionChoice(id);
             return;
         }
-        if(s.positionLanding||s.stage==5){
+        if(s.positionLanding||reachedEnd){
             FinishPositionTurn();
             return;
         }
@@ -99,13 +102,13 @@ public partial class LifeGame {
             string id="J_"+Current.careerId+"_"+stage;
             if(!HasRecord(id)&&!stories.Contains(id))stories.Add(id);
         }
-        if(s.stage==5&&!HasRecord("B12")&&!stories.Contains("B12"))stories.Add("B12");
+        if(HasReachedBoardEnd(Current)&&!HasRecord("B12")&&!stories.Contains("B12"))stories.Add("B12");
     }
 
     void FinishPositionTurn(){
         QueuePositionStories();
         s.positionLanding=false;
-        if(s.stage==5&&HasRecord("B12")&&Current.pendingPositionStories.Count==0)Current.boardComplete=true;
+        if(HasReachedBoardEnd(Current)&&HasRecord("B12")&&Current.pendingPositionStories.Count==0)Current.boardComplete=true;
         EndPositionTurn();
     }
 

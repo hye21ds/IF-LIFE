@@ -28,7 +28,7 @@ public static class PositionProgressSetup {
  }
  static void UnevenTurns(int count){
   var g=New(count);
-  var fastStarts=new[]{0,6,12,18,24};
+  var fastStarts=new[]{0,6,12,18,24,30};
   int fastRolls=0,guard=0;
   bool waitedForOthers=false;
   while(g.s.phase!="ending"&&guard++<1000){
@@ -41,13 +41,13 @@ public static class PositionProgressSetup {
    }
    if(!fast&&g.s.players[0].boardComplete&&!g.Current.boardComplete){
     waitedForOthers=true;
-    Check(g.s.players[0].position==30&&g.StageOf(g.s.players[0])==5,
-      "retired pawn stays at tile 30 in stage 6");
+    Check(g.s.players[0].position==BoardLayout.Count-1&&g.StageOf(g.s.players[0])==5,
+      "a finished pawn waits at the actual last tile");
    }
    int die=fast?6:player==count-1?1:2;
    Step(g,player*3,die,die);
   }
-  Check(g.s.phase=="ending"&&waitedForOthers&&fastRolls==5&&g.s.positionSocialMask==7,
+  Check(g.s.phase=="ending"&&waitedForOthers&&fastRolls==fastStarts.Length&&g.s.positionSocialMask==7,
     "uneven dice remove the retired player from turn rotation and all players still complete");
   Check(g.s.players.All(p=>p.boardComplete&&p.finalReview),"all players finish after uneven board progress");
  }
@@ -79,9 +79,17 @@ public static class PositionProgressSetup {
   var retired=New();
   retired.Current.position=26;retired.Current.route="취업";retired.Current.careerId="JOB01";
   retired.Current.personalTurningDone=true;retired.s.phase="roll";
+  var closingPlayer=retired.Current;
+  retired.Roll(1);
+  Check(retired.s.card=="G127"&&!retired.HasReachedBoardEnd(closingPlayer)&&!closingPlayer.pendingPositionStories.Contains("B12"),
+    "entering stage six opens the landing story without retiring before the final tile");
+  retired.Current.position=26;
+  retired.s.phase="roll";
+  retired.s.positionChoices=0;
+  retired.Current.pendingPositionStories.Clear();
   retired.Roll(6);
-  Check(retired.s.dice==6&&retired.s.boardMoveTo==32&&retired.Current.position==31&&retired.s.stage==5,
-    "crossing the end retains the rolled face and stops before START");
+  Check(retired.s.dice==6&&retired.s.boardMoveTo==32&&retired.HasReachedBoardEnd(closingPlayer)&&retired.s.stage==5&&retired.s.card=="G131",
+    "crossing the end retains the rolled face, stops before START, and opens the last tile story");
 
   var warning=New();
   warning.Current.position=2;
@@ -94,6 +102,35 @@ public static class PositionProgressSetup {
   Check(warning.s.phase=="choice"&&warning.s.card=="B02","mandatory route remains available after a warning");
  }
 
+ static void TimeoutOnlyMatch(int playerCount){
+  var game=New(playerCount);
+  game.rng=new System.Random(234+playerCount);
+  foreach(var player in game.s.players){
+   player.items.Clear();
+   player.items.AddRange(new[]{0,1,2});
+  }
+  bool disconnected=false;
+  bool sawCommunityResult=false;
+  bool sawBagDecision=false;
+  int guard=0;
+  while(game.s.phase!="ending"&&guard++<1600){
+   if(playerCount==4&&!disconnected&&game.s.players[3].positionRolls>0){
+    game.s.players[3].connected=false;
+    disconnected=true;
+   }
+   sawCommunityResult|=game.s.phase=="social-result";
+   sawBagDecision|=game.s.phase=="result"&&!game.s.choiceResultPending&&game.pendingItem>=0;
+   float deadline=game.s.itemPopupRemaining>0?game.s.itemPopupRemaining:game.s.remaining;
+   game.Tick(Math.Max(.1f,deadline));
+  }
+  Check(game.s.phase=="ending"&&game.s.positionSocialMask==7&&sawCommunityResult,
+    "authoritative deadlines must settle all activities and finish "+playerCount+" players");
+  Check(game.s.players.All(player=>game.HasReachedBoardEnd(player)&&player.boardComplete&&player.finalReview),
+    "timed turns cannot skip the final tile or final review");
+  Check(playerCount!=4||disconnected&&sawBagDecision,
+    "the four-player deadline path must cover a disconnect and a full bag decision");
+ }
+
  public static void Tests(){
   for(int from=0;from<32;from++)for(int a=1;a<=6;a++)for(int b=1;b<=6;b++){
    var g=New();g.Current.position=from;g.Current.route="취업";g.Current.careerId="JOB01";g.s.phase="roll";g.s.positionPrelude=false;g.Roll(a,b);
@@ -103,13 +140,15 @@ public static class PositionProgressSetup {
   for(int players=2;players<=4;players++)for(int job=0;job<12;job++)foreach(int face in new[]{1,3,6}){
    var g=New(players);int guard=0;while(g.s.phase!="ending"&&guard++<2000){Step(g,job,face,6);Check(g.s.players.All(p=>p.stats.All(v=>v>=0)&&LifeGame.Growth(p)<=100),"stat bounds");}
    Check(g.s.phase=="ending"&&g.s.positionSocialMask==7,"completion and all three shared activities");
-   foreach(var p in g.s.players){Check(p.boardComplete&&p.personalTurningDone&&p.finalReview&&LifeGame.Growth(p)==100,"retirement, roulette, review");Check(p.careerId=="JOB"+(job+1).ToString("00")&&g.GetEnding(p).careerId==p.careerId,"career saved");Check(p.history.Count(h=>h.card=="B01")==1&&p.history.Count(h=>h.card=="B02")==1&&p.history.Count(h=>h.card=="B12")==1,"required branching once");Check(p.history.Count(h=>h.card=="G04"||h.card=="G05"||h.card=="G06")==1,"vacation consequence survives skipped regions");for(int stage=2;stage<=4;stage++)Check(p.history.Count(h=>h.card=="J_"+p.careerId+"_"+stage)==1,"career checkpoint once, even if crossed");}
+   foreach(var p in g.s.players){Check(p.boardComplete&&p.personalTurningDone&&p.finalReview&&LifeGame.Growth(p)==100,"retirement, roulette, review");Check(p.careerId=="JOB"+(job+1).ToString("00")&&g.GetEnding(p).careerId==p.careerId,"career saved");Check(p.history.Count(h=>h.card=="B01")==1&&p.history.Count(h=>h.card=="B02")==1&&p.history.Count(h=>h.card=="B12")==1,"required branching once");Check(g.HasReachedBoardEnd(p)&&p.history.Count(h=>h.card=="G131")==1&&p.history.FindIndex(h=>h.card=="G131")<p.history.FindIndex(h=>h.card=="B12"),"every player finishes the last tile before the closing review");Check(p.history.Count(h=>h.card=="G04"||h.card=="G05"||h.card=="G06")==1,"vacation consequence survives skipped regions");for(int stage=2;stage<=4;stage++)Check(p.history.Count(h=>h.card=="J_"+p.careerId+"_"+stage)==1,"career checkpoint once, even if crossed");}
    var snapshot=JsonUtility.FromJson<Session>(JsonUtility.ToJson(g.s));Check(snapshot.players.All(p=>p.boardComplete&&p.personalTurningDone),"personal progress synchronized");
   }
   FirstRoundAndRetirement();
   for(int count=2;count<=4;count++)UnevenTurns(count);
+  TimeoutOnlyMatch(2);
+  TimeoutOnlyMatch(4);
   var jump=New();for(int stage=1;stage<6;stage++)Check(jump.JumpToStage(stage)&&jump.s.stage==stage&&jump.s.players.All(p=>p.position==LifeGame.Starts[stage]&&!p.boardComplete),"stage shortcuts retained");
-  Debug.Log("IF LIFE POSITION PROGRESS PASSED: 1152 arrivals; 108 full and 3 uneven 2/3/4-player games, deferred stories, shared activity timing, career deadline, and retirement");
+  Debug.Log("IF LIFE POSITION PROGRESS PASSED: 1152 arrivals; 108 full and 3 uneven 2/3/4-player games, 2 deadline-only matches, deferred stories, and last-tile retirement");
  }
  public static void Build(){Tests();CareerReachabilitySetup.Tests(true);LoginSetup.Build();}
 }
