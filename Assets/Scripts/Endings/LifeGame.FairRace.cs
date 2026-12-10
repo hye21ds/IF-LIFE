@@ -16,10 +16,18 @@ public partial class LifeGame {
         }
     }
     int RaceKey(Player p){return p.growthFinishRound>0?p.growthFinishRound:p.growthFinishStep;}
-    public bool RaceWinner(Player p){int earliest=s.players.Where(q=>q.growthFinishStep>0).Select(RaceKey).DefaultIfEmpty(0).Min();return earliest>0&&p.growthFinishStep>0&&RaceKey(p)==earliest;}
-    public int RaceRank(Player p){return p.growthFinishStep<=0?0:1+s.players.Count(q=>q.growthFinishStep>0&&RaceKey(q)<RaceKey(p));}
-    public string RaceOutcome(Player p){if(p.growthFinishStep<=0)return "도달 순위 기록 없음";if(RaceWinner(p))return s.players.Count(RaceWinner)>1?"공동 승리 · 같은 라운드 100 달성":"승리 · 가장 이른 라운드 100 달성";return RaceRank(p)+"위 · 다음 인생에 다시 도전!";}
-    // Client packets and UI cannot skip or replay competitive rounds.
-    public bool JumpToStage(int stage){return false;}
+    public bool RaceWinner(Player p){if(s.freeStageNavigation)return false;int earliest=s.players.Where(q=>q.growthFinishStep>0).Select(RaceKey).DefaultIfEmpty(0).Min();return earliest>0&&p.growthFinishStep>0&&RaceKey(p)==earliest;}
+    public int RaceRank(Player p){return s.freeStageNavigation||p.growthFinishStep<=0?0:1+s.players.Count(q=>q.growthFinishStep>0&&RaceKey(q)<RaceKey(p));}
+    public string RaceOutcome(Player p){if(s.freeStageNavigation)return "자유 진행 · 내 인생의 엔딩";if(p.growthFinishStep<=0)return "도달 순위 기록 없음";if(RaceWinner(p))return s.players.Count(RaceWinner)>1?"공동 승리 · 같은 라운드 100 달성":"승리 · 가장 이른 라운드 100 달성";return RaceRank(p)+"위 · 다음 인생에 다시 도전!";}
+    // Keep the stage shortcut, while distinguishing it from a normally completed race.
+    public bool JumpToStage(int stage){
+        if(stage<0||stage>5||stage==s.stage||s.phase=="lobby"||s.phase=="ending")return false;
+        s.freeStageNavigation=true;s.stage=stage;s.turn=0;s.round=0;s.running=true;s.card="";s.result="";s.rewardItem=-1;s.pendingPlayer="";s.rewardPlayers.Clear();s.votes=null;
+        s.choiceResultPending=false;s.negativeCard="";s.itemPopupRemaining=0;s.itemPopupCard=-1;s.boardMoveSerial=0;s.diceA=s.diceB=s.dice=0;
+        s.turningDone=stage>2;s.turningIndex=-1;
+        foreach(var p in s.players){p.position=Starts[stage];p.finalReview=false;p.finalEndingId="";p.reflectionCount=0;}
+        BeginTurn();return true;
+    }
+
 }
 }

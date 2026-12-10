@@ -20,7 +20,7 @@ public partial class IFLifeApp {
         EndingDesignCrop(new Rect(25,177,278,108),new Rect(25,194,278,108));
         EndingDesignCrop(new Rect(1301,177,274,108),new Rect(1301,194,274,108));
         OneLine(new Rect(235,183,1130,62),RaceHeader(),34,ink,true,TextAnchor.MiddleCenter);
-        OneLine(new Rect(230,245,1140,30),"6단계 완주 · 같은 라운드 100 도달은 공동 순위 · 새로운 인생에 다시 도전하세요",18,muted,false,TextAnchor.MiddleCenter);
+        OneLine(new Rect(230,245,1140,30),game.s.freeStageNavigation?"단계 이동을 사용한 자유 진행 · 각자의 엔딩과 기록을 확인하세요":"6단계 완주 · 같은 라운드 100 도달은 공동 순위 · 새로운 인생에 다시 도전하세요",18,muted,false,TextAnchor.MiddleCenter);
         selectedPlayer=Mathf.Clamp(selectedPlayer,0,game.s.players.Count-1);
         float step=1524f/game.s.players.Count;
         for(int i=0;i<game.s.players.Count;i++){

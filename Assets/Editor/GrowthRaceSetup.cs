@@ -33,8 +33,12 @@ public static class GrowthRaceSetup {
    while(g.s.phase=="review")Check(g.CompleteReview(),"final review");Check(g.s.phase=="ending"&&g.s.players.All(g.RaceWinner),"same reflection round ties");
    Check(g.RetryMatch()&&g.s.players.All(p=>p.reflectionCount==0&&p.growthFinishRound==0&&p.history.Count==0),"retry clears closing/race state");
   }
-  var immutable=New();string before=JsonUtility.ToJson(immutable.s);for(int stage=-1;stage<7;stage++)Check(!immutable.JumpToStage(stage),"reject all stage jumps");Check(JsonUtility.ToJson(immutable.s)==before,"jump cannot mutate session");
-  Debug.Log("IF LIFE GROWTH RACE CHECKS PASSED: 3 follow-ups, history-based final scenes, 2/4 player completion, round ties independent of input order, shared roulette, blocked stage jumps, snapshots");
+  var nav=New();var before=(int[])nav.Current.stats.Clone();nav.Current.history.Add(new History{card="KEEP",title="기록 보존"});
+  Check(!nav.JumpToStage(-1)&&!nav.JumpToStage(6)&&!nav.JumpToStage(0),"invalid/same stage rejected");
+  for(int stage=1;stage<6;stage++){Check(nav.JumpToStage(stage)&&nav.s.stage==stage&&nav.s.players.All(p=>p.position==LifeGame.Starts[stage]),"real stage navigation restored");Check(nav.Current.stats.SequenceEqual(before)&&nav.Current.history.Any(h=>h.card=="KEEP"),"stats and history preserved");if(nav.s.phase=="navigation-route"){nav.SelectNavigationRoute(2);nav.SelectCareer(0);}}
+  nav.Current.stats=new[]{20,20,20,20,20};nav.RecordGrowthRace("free mode");Check(nav.s.freeStageNavigation&&!nav.RaceWinner(nav.Current)&&nav.RaceRank(nav.Current)==0,"free navigation distinct from competitive win");Check(nav.JumpToStage(0)&&nav.s.stage==0,"backward navigation restored");
+  var snapshotNav=JsonUtility.FromJson<Session>(JsonUtility.ToJson(nav.s));Check(snapshotNav.freeStageNavigation,"free mode synchronized");nav.s.phase="ending";Check(nav.RetryMatch()&&!nav.s.freeStageNavigation,"new match clears free mode");
+  Debug.Log("IF LIFE GROWTH RACE CHECKS PASSED: 3 follow-ups, history-based final scenes, 2/4 player completion, round ties independent of input order, shared roulette, stage shortcuts with free mode, snapshots");
  }
  public static void Build(){Tests();ChoiceResultDesignSetup.Build();}
 }
