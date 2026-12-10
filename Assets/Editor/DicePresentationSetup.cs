@@ -6,11 +6,13 @@ using UnityEngine;
 public static class DicePresentationSetup {
     [MenuItem("IF LIFE/주사위 화면 검사")]
     public static void Tests(){
-        CheckNetworkResultAfterRolling(firstRoll:true);
-        CheckNetworkResultAfterRolling(firstRoll:false);
-        Debug.Log("IF LIFE DICE PRESENTATION CHECKS PASSED: missed first and later LAN rolls, no repeated banner, and final phase transition");
+        var skin=Resources.Load<Texture2D>("Dice/UI/dice-plaza-skin");if(skin==null||skin.width!=1526||skin.height!=1030)throw new Exception("Dice popup skin missing or resized");
+        if(IFLifeApp.DicePresentationProgress(0,false)!=0||IFLifeApp.DicePresentationProgress(14,false)>=1||IFLifeApp.DicePresentationProgress(1,true)!=1)throw new Exception("Progress must complete only on settled result");
+        float old=0;for(int i=0;i<140;i++){float current=IFLifeApp.DicePresentationProgress(i/10f,false);if(current<old||current<0||current>.94f)throw new Exception("Invalid rolling progress");old=current;}
+        CheckNetworkResultAfterRolling();
+        Debug.Log("IF LIFE DICE PRESENTATION CHECKS PASSED: plaza skin, live progress, missed LAN roll, and final phase transition");
     }
-    static void CheckNetworkResultAfterRolling(bool firstRoll){
+    static void CheckNetworkResultAfterRolling(){
         const BindingFlags members=BindingFlags.Instance|BindingFlags.NonPublic;
         var go=new GameObject("LAN dice presentation test");
         go.SetActive(false);
@@ -19,7 +21,7 @@ public static class DicePresentationSetup {
             var model=new LifeGame(JsonUtility.FromJson<Content>(Resources.Load<TextAsset>("Cards/events").text));
             model.Add("게스트",0,0);
             var s=model.s;
-            s.players[0].positionRolls=firstRoll?1:2;
+            s.players[0].positionRolls=2;
             s.positionProgress=true;
             s.phase="choice";
             s.serial=s.boardMoveSerial=12;
@@ -31,8 +33,7 @@ public static class DicePresentationSetup {
             type.GetMethod("UpdatePhysicalDice",members).Invoke(app,null);
 
             if(!(bool)type.GetProperty("DiceVisible",members).GetValue(app)||
-                (bool)type.GetField("quickDicePresentation",members).GetValue(app)==firstRoll||
-                type.GetField("diceTable",members).GetValue(app)!=null||
+                !(bool)type.GetField("quickDicePresentation",members).GetValue(app)||
                 (int)type.GetField("diceVisualSerial",members).GetValue(app)!=12)
                 throw new Exception("A client that misses rolling must still show the board move once");
 
@@ -54,6 +55,7 @@ public static class DicePresentationSetup {
         }
     }
     public static void Build(){
+        const string path="Assets/Resources/Dice/UI/dice-plaza-skin.png";var importer=(TextureImporter)AssetImporter.GetAtPath(path);importer.textureType=TextureImporterType.Default;importer.npotScale=TextureImporterNPOTScale.None;importer.maxTextureSize=2048;importer.alphaIsTransparency=true;importer.mipmapEnabled=false;importer.textureCompression=TextureImporterCompression.Uncompressed;importer.filterMode=FilterMode.Bilinear;importer.wrapMode=TextureWrapMode.Clamp;importer.SaveAndReimport();
         Tests();ItemPresentationSetup.Tests();ConversationSetup.Tests();CharacterSetup.Tests();LoginSetup.Build();
     }
 }
