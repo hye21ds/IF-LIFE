@@ -13,7 +13,7 @@ public partial class LifeGame {
     public void Roll(int first=0,int second=0) {
         if(s.phase!="roll"&&s.phase!="rolling")return;
         s.diceA=first==0?rng.Next(1,7):Math.Max(1,Math.Min(6,first));
-        s.diceB=second==0?rng.Next(1,7):Math.Max(1,Math.Min(6,second));
+        s.diceB=s.singleDie?0:second==0?rng.Next(1,7):Math.Max(1,Math.Min(6,second));
         s.dice=s.diceA+s.diceB;s.boardMoveFrom=Current.position;s.boardMoveTo=Current.position+s.dice;s.boardMovePlayer=s.turn;s.boardMoveSerial=s.serial;Current.position=BoardLayout.Wrap(s.boardMoveTo);if(s.positionProgress){OpenPositionArrival();return;}QueueLandingFollowup();Open(General(Current));
     }
 

@@ -12,7 +12,7 @@ public partial class IFLifeApp {
         game.s.diceSeed=Random.Range(1,int.MaxValue);game.s.phase="rolling";game.s.remaining=20;
         diceAwaitingResult=true;EnsurePhysicalDice();diceVisualSerial=game.s.serial;diceTable.Throw(game.s.diceSeed);
     }
-    void EnsurePhysicalDice(){if(diceTable==null){diceTable=new PhysicalDiceTable();diceTable.Impact=DiceImpactSound;}}
+    void EnsurePhysicalDice(){if(diceTable==null){diceTable=new PhysicalDiceTable(true,game.s.singleDie?1:2);diceTable.Impact=DiceImpactSound;}}
     void UpdatePhysicalDice(){
         if(game==null||!started)return;var s=game.s;
         if(!client&&s.phase=="roll"&&!qaMode&&(s.remaining<=Time.unscaledDeltaTime||!game.Current.connected))BeginPhysicalRoll();
@@ -20,7 +20,7 @@ public partial class IFLifeApp {
             EnsurePhysicalDice();if(diceVisualSerial!=s.serial){diceVisualSerial=s.serial;diceTable.Throw(s.diceSeed);}diceAwaitingResult=true;
             diceTable.Advance(Time.unscaledDeltaTime);
             if(!client&&diceTable.Settled){
-                s.dicePositionA=diceTable.Position(0);s.dicePositionB=diceTable.Position(1);s.diceRotationA=diceTable.Rotation(0);s.diceRotationB=diceTable.Rotation(1);
+                s.dicePositionA=diceTable.Position(0);s.dicePositionB=diceTable.Count>1?diceTable.Position(1):Vector3.zero;s.diceRotationA=diceTable.Rotation(0);s.diceRotationB=diceTable.Count>1?diceTable.Rotation(1):Quaternion.identity;
                 game.Roll(diceTable.First,diceTable.Second);diceAwaitingResult=false;diceResultUntil=Time.unscaledTime+2.4f;
             }
         }else if(client&&(s.phase=="choice"||s.phase=="result"||s.phase=="career"||s.phase=="navigation-route"||s.phase=="roulette")&&s.diceA>0&&diceAwaitingResult){
@@ -29,7 +29,7 @@ public partial class IFLifeApp {
         if(DiceVisible&&diceTable!=null)diceTable.Render();
     }
     void ResetPhysicalDice(){diceAwaitingResult=false;diceResultUntil=-100;diceVisualSerial=-1;diceTable?.Dispose();diceTable=null;}
-    void GoldDice(Rect rect){if(goldDiceArt==null)goldDiceArt=Resources.Load<Texture2D>("Dice/dice-gold");if(goldDiceArt!=null)Crop(rect,goldDiceArt,new Rect(160,280,930,700));}
+    void GoldDice(Rect rect){if(game.s.singleDie){EnsurePhysicalDice();if(game.s.phase=="roll"){diceTable.ApplyResult(new Vector3(0,.55f,0),Quaternion.Euler(0,25,0),Vector3.zero,Quaternion.identity);diceTable.Render();}if(diceTable.Texture!=null)GUI.DrawTexture(rect,diceTable.Texture,ScaleMode.ScaleToFit,true);return;}if(goldDiceArt==null)goldDiceArt=Resources.Load<Texture2D>("Dice/dice-gold");if(goldDiceArt!=null)Crop(rect,goldDiceArt,new Rect(160,280,930,700));}
 
 }
 }

@@ -11,9 +11,9 @@ public partial class IFLifeApp {
         if(dicePopupSkin==null)dicePopupSkin=Resources.Load<Texture2D>("Dice/UI/dice-plaza-skin");
         Fill(new Rect(0,0,1600,900),new Color(.005f,.01f,.025f,.80f));
         if(dicePopupSkin!=null)Image(new Rect(0,0,1600,900),dicePopupSkin);else Frame(new Rect(300,135,1000,670));
-        Txt(new Rect(420,244,760,55),rolling?"두 개의 주사위를 굴리는 중…":"두 주사위의 결과",34,cream,true,TextAnchor.MiddleCenter);
+        Txt(new Rect(420,244,760,55),rolling?"주사위를 굴리는 중…":"주사위 결과",34,cream,true,TextAnchor.MiddleCenter);
         if(diceTable!=null&&diceTable.Texture!=null){
-            for(int i=0;i<2;i++){
+            for(int i=0;i<diceTable.Count;i++){
                 Vector3 shadow=diceTable.GroundViewport(i);Vector2 point=new Vector2(DiceView.x+shadow.x*DiceView.width,DiceView.y+(1-shadow.y)*DiceView.height);
                 if(point.y>355&&point.y<657){var previous=GUI.color;GUI.color=new Color(.02f,.01f,0,.30f);GUI.DrawTexture(new Rect(point.x-45,point.y-8,90,19),disc);GUI.color=previous;}
                 // The plaza uses restrained contact shadows instead of orbit ribbons.

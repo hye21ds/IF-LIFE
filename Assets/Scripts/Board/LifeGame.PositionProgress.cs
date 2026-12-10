@@ -3,7 +3,7 @@ using System.Linq;
 namespace IFLife {
 public partial class LifeGame {
     // New matches use each pawn's region; old sessions retain their original scheduler.
-    public bool StartPositionGame(){if(s.phase!="lobby"||s.players.Count<2||s.players.Any(p=>!p.ready))return false;s.positionProgress=true;return Start();}
+    public bool StartPositionGame(){if(s.phase!="lobby"||s.players.Count<2||s.players.Any(p=>!p.ready))return false;s.singleDie=true;s.positionProgress=true;return Start();}
     public int StageOf(Player p){return s.positionProgress?(p.boardComplete||p.furthestBoardStage>=5?5:BoardLayout.StageAt(p.position)):s.stage;}
     bool HasRecord(string id){return Current.history.Any(h=>h.card==id);}
     void BeginPositionTurn(){
