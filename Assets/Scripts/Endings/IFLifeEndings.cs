@@ -7,10 +7,11 @@ using UnityEngine;
 namespace IFLife {
 public partial class IFLifeApp {
     Texture2D endingAchievementArt,endingRelationshipsArt,endingComebackArt,endingArtShade,endingWalkArt,endingCultureArt;
-    Texture2D endingMentorArt;
+    Texture2D endingMentorArt,endingSoftwareMentorArt;
     Texture2D endingNeighborsArt;
     float nextRecordSaveAttempt;
-    bool endingSelectionInitialized,showEndingHistory,showSharedEndingScene,showOpeningMemory,showEpilogueChoice,confirmEndingRetry;
+    bool endingSelectionInitialized,showEndingHistory,showSharedEndingScene,showEpilogueChoice,confirmEndingRetry;
+    History endingDecision;
     string[] epiloguePreviewTitles=Array.Empty<string>();
     int endingChatSpeaker,sharedEndingMemoryIndex;
     static readonly Color EndingInk=new Color(.058f,.082f,.125f);
@@ -20,7 +21,8 @@ public partial class IFLifeApp {
         if(endingSelectionInitialized)return;
         selectedPlayer=network?Mathf.Clamp(me,0,count-1):0;
         historyScroll=Vector2.zero;
-        showEndingHistory=showSharedEndingScene=showOpeningMemory=showEpilogueChoice=confirmEndingRetry=false;
+        showEndingHistory=showSharedEndingScene=showEpilogueChoice=confirmEndingRetry=false;
+        endingDecision=null;
         epiloguePreviewTitles=Array.Empty<string>();
         chatOpen=false;
         endingChatSpeaker=0;
@@ -39,13 +41,20 @@ public partial class IFLifeApp {
         bool enabled=GUI.enabled;
         HandleEndingKeys(count);
         if(showEpilogueChoice&&!game.CanChooseEpilogue(selectedPlayer))showEpilogueChoice=false;
-        GUI.enabled=enabled&&!showEndingHistory&&!showSharedEndingScene&&!showOpeningMemory&&!showEpilogueChoice&&!confirmEndingRetry;
+        GUI.enabled=enabled&&!showEndingHistory&&!showSharedEndingScene&&endingDecision==null&&!showEpilogueChoice&&!confirmEndingRetry;
 
         var person=game.s.players[selectedPlayer];
         var outcome=game.GetEnding(person);
+        var story=game.DescribeEnding(person,outcome);
+        var personal=game.ChosenPersonalEndingScene(person);
+        bool hasPersonalScene=!string.IsNullOrEmpty(personal.Theme);
+        var displayed=hasPersonalScene?personal:story;
         var memories=game.SharedEndingMemories(person);
-        DrawEndingHero(person,outcome,memories.Length>0);
-        if(memories.Length>0)DrawEndingMemoryCard(person,memories[0],memories.Length);
+        var journey=EndingDecisionChain(person,displayed);
+        DrawEndingHero(person,displayed,hasPersonalScene,journey.Length>0||memories.Length>0);
+        if(journey.Length>0)DrawEndingDecisionChain(journey,new Rect(32,603,memories.Length>0?900:1536,173));
+        if(memories.Length>0)DrawEndingMemoryCard(person,memories[0],memories.Length,
+            new Rect(journey.Length>0?946:32,603,journey.Length>0?622:1536,173));
 
         DrawEndingPlayers(count);
         if(Button(new Rect(918,817,185,52),"전체 기록")){
@@ -68,7 +77,7 @@ public partial class IFLifeApp {
         if(confirmEndingRetry)DrawEndingRetryConfirmation();
         else if(showEpilogueChoice)DrawPersonalEpilogue(person);
         else if(showEndingHistory)DrawEndingDetails(person,outcome);
-        else if(showOpeningMemory)DrawOpeningStory(person);
+        else if(endingDecision!=null)DrawEndingDecision(person,endingDecision);
         else if(showSharedEndingScene&&memories.Length>0)DrawEndingMemoryDialog(person,memories);
     }
 
@@ -85,7 +94,8 @@ public partial class IFLifeApp {
     void SelectEndingPlayer(int player){
         if(selectedPlayer==player)return;
         selectedPlayer=player;
-        showEndingHistory=showSharedEndingScene=showOpeningMemory=showEpilogueChoice=false;
+        showEndingHistory=showSharedEndingScene=showEpilogueChoice=false;
+        endingDecision=null;
         sharedEndingMemoryIndex=0;
         epiloguePreviewTitles=Array.Empty<string>();
         historyScroll=Vector2.zero;
@@ -97,7 +107,7 @@ public partial class IFLifeApp {
         if(Event.current.keyCode==KeyCode.Escape){
             if(confirmEndingRetry)confirmEndingRetry=false;
             else if(showEpilogueChoice)showEpilogueChoice=false;
-            else if(showOpeningMemory)showOpeningMemory=false;
+            else if(endingDecision!=null)endingDecision=null;
             else if(showSharedEndingScene)showSharedEndingScene=false;
             else if(showEndingHistory){showEndingHistory=false;historyScroll=Vector2.zero;}
             else if(chatOpen)ToggleEndingConversation();
@@ -110,7 +120,7 @@ public partial class IFLifeApp {
                 if(memoryCount==0)return;
                 sharedEndingMemoryIndex=Mathf.Clamp(sharedEndingMemoryIndex+step,0,memoryCount-1);
             }else{
-                if(chatOpen||showEndingHistory||showOpeningMemory||showEpilogueChoice||confirmEndingRetry)return;
+                if(chatOpen||showEndingHistory||endingDecision!=null||showEpilogueChoice||confirmEndingRetry)return;
                 SelectEndingPlayer((selectedPlayer+step+count)%count);
             }
         }
@@ -188,13 +198,19 @@ public partial class IFLifeApp {
         return EndingSceneTexture(theme);
     }
 
-    void DrawEndingHero(Player person,Ending ending,bool hasSharedScene){
-        var hero=new Rect(32,84,1536,hasSharedScene?514:690);
-        var story=game.DescribeEnding(person,ending);
-        var personal=game.ChosenPersonalEndingScene(person);
-        bool hasPersonalScene=!string.IsNullOrEmpty(personal.Theme);
-        var displayed=hasPersonalScene?personal:story;
-        var artwork=hasPersonalScene?PersonalEndingSceneTexture(personal.Theme):EndingSceneTexture(story.Theme);
+    public const string SoftwareMentorScenePath="Endings/epilogue-software-mentor";
+
+    public static bool UsesSoftwareMentorScene(Player person,EndingStory story)=>
+        person.careerId=="JOB01"&&story.Evidence?.card=="J_JOB01_4"&&story.Evidence.index==1&&
+        story.Evidence.choice=="후임에게 설계와 운영 기준을 나눠 준다";
+
+    void DrawEndingHero(Player person,EndingStory displayed,bool hasPersonalScene,bool hasExtraCards){
+        var hero=new Rect(32,84,1536,hasExtraCards?501:692);
+        bool softwareMentor=UsesSoftwareMentorScene(person,displayed);
+        if(softwareMentor&&endingSoftwareMentorArt==null)
+            endingSoftwareMentorArt=Resources.Load<Texture2D>(SoftwareMentorScenePath);
+        var artwork=softwareMentor?endingSoftwareMentorArt:null;
+        if(artwork==null)artwork=hasPersonalScene?PersonalEndingSceneTexture(displayed.Theme):EndingSceneTexture(displayed.Theme);
         float reveal=EndingStoryEntrance();
         Fill(hero,EndingInk);
         if(artwork!=null)GUI.DrawTexture(hero,artwork,ScaleMode.ScaleAndCrop,false);
@@ -204,30 +220,22 @@ public partial class IFLifeApp {
         float scale=Mathf.Min(369,hero.height*.63f);
         DrawEndingActor(person,5,hero.x+hero.width*.77f,hero.yMax-55+(1-reveal)*14,scale);
 
-        float textY=hero.y+(hasSharedScene?92:148);
+        float textY=hero.y+(hasExtraCards?41:116);
         string career=game.CareerOf(person)?.name??person.route;
         OneLine(new Rect(93,textY,741,39),string.IsNullOrEmpty(career)?person.name:person.name+" · "+career,25,EndingGold,true);
-        Txt(new Rect(89,textY+57,803,114),displayed.Title,53,cream,true);
-        Txt(new Rect(94,textY+172,746,83),displayed.Line,24,cream);
-        string evidenceLabel=EndingEvidenceLabel(displayed.Evidence);
-        if(!string.IsNullOrEmpty(evidenceLabel))
-            OneLine(new Rect(94,textY+256,741,31),evidenceLabel,19,EndingGold,true);
+        Txt(new Rect(89,textY+53,842,116),displayed.Title,53,cream,true);
+        Txt(new Rect(94,textY+177,790,93),displayed.Line,25,cream);
 
         string rank=EndingRankLabel(person);
         string award=game.RaceWinner(person)?(rank.StartsWith("공동",StringComparison.Ordinal)?"공동 우승":"우승"):rank;
         string rankSummary=!game.UsesGoalRanking&&person.growthFinishRound>0&&!game.s.freeStageNavigation
             ?award+" · "+person.growthFinishRound+"라운드":award;
-        EndingBadge(new Rect(94,textY+295,242,52),rankSummary,game.RaceWinner(person)?EndingGold:cream);
-        EndingBadge(new Rect(350,textY+295,390,52),GoalCaption(person),game.FinalGoalMet(person)?new Color(.70f,.90f,.73f):cream);
-        var opening=OpeningDecision(person);
-        if(opening!=null&&Button(new Rect(94,textY+360,447,44),"첫 결정 · "+opening.choice+"  ›")){
-            chatOpen=false;
-            showOpeningMemory=true;
-        }
+        EndingBadge(new Rect(94,textY+297,218,52),rankSummary,game.RaceWinner(person)?EndingGold:cream);
+        EndingBadge(new Rect(326,textY+297,353,52),GoalCaption(person),game.FinalGoalMet(person)?new Color(.70f,.90f,.73f):cream);
         if((!network||selectedPlayer==me)&&game.CanChooseEpilogue(selectedPlayer)){
             int seconds=Mathf.CeilToInt(game.EpilogueTimeLeft(selectedPlayer));
             string action=game.UsesStoryEpilogue?"마지막 한 장면 · "+seconds+"초":"개인 결말 선택  ›";
-            if(Button(new Rect(555,textY+360,347,44),action,true)){
+            if(Button(new Rect(94,textY+370,285,48),action,true)){
                 chatOpen=false;
                 ShowPersonalEpilogue(person);
             }
@@ -241,14 +249,47 @@ public partial class IFLifeApp {
         return "기록 · "+evidence.choice;
     }
 
-    static History OpeningDecision(Player person){
-        return person.history.FirstOrDefault(record=>record?.card=="B01"&&!string.IsNullOrWhiteSpace(record.choice));
+    static bool HasEndingDecision(History record)=>record!=null&&record.index>=0&&!string.IsNullOrWhiteSpace(record.choice);
+
+    static History OpeningDecision(Player person)=>person.history?.FirstOrDefault(record=>record?.card=="B01"&&HasEndingDecision(record));
+
+    public static (string Label,History Decision)[] EndingDecisionChain(Player person,EndingStory story){
+        var history=person.history;
+        if(history==null||history.Count==0)return Array.Empty<(string,History)>();
+        var opening=OpeningDecision(person);
+        int evidenceIndex=HasEndingDecision(story.Evidence)?history.IndexOf(story.Evidence):-1;
+        var beforeConclusion=history.Take(evidenceIndex>=0?evidenceIndex:history.Count).Where(HasEndingDecision);
+        var midpoint=beforeConclusion.FirstOrDefault(record=>record.card==LifeGame.ProjectRouteCard)
+            ??beforeConclusion.FirstOrDefault(record=>record.card==person.careerId)
+            ??beforeConclusion.LastOrDefault(record=>record.card?.StartsWith("J_",StringComparison.Ordinal)==true);
+        var moments=new List<(string,History)>(3);
+        if(opening!=null)moments.Add(("첫 결정",opening));
+        if(midpoint!=null)moments.Add(("중간 갈림길",midpoint));
+        if(evidenceIndex>=0&&story.Evidence!=opening)moments.Add(("결말에 남은 선택",story.Evidence));
+        return moments.ToArray();
     }
 
-    void DrawOpeningStory(Player person){
-        var opening=OpeningDecision(person);
-        if(opening==null)return;
-        var followup=person.history.FirstOrDefault(record=>record?.card=="G04"||record?.card=="G05"||record?.card=="G06");
+    void DrawEndingDecisionChain((string Label,History Decision)[] journey,Rect box){
+        Frame(box);
+        OneLine(new Rect(box.x+21,box.y+9,box.width-42,31),"내가 고른 길",22,EndingGold,true);
+        const float gap=19;
+        float width=(box.width-40-gap*(journey.Length-1))/journey.Length;
+        for(int i=0;i<journey.Length;i++){
+            var moment=journey[i];
+            var card=new Rect(box.x+20+i*(width+gap),box.y+48,width,103);
+            if(i>0)OneLine(new Rect(card.x-gap,card.y+28,gap,35),"›",21,EndingGold,true,TextAnchor.MiddleCenter);
+            if(Button(card,"")){
+                GUI.FocusControl(null);
+                chatOpen=false;
+                endingDecision=moment.Decision;
+            }
+            OneLine(new Rect(card.x+14,card.y+7,width-28,25),moment.Label,17,EndingGold,true);
+            Txt(new Rect(card.x+14,card.y+34,width-28,59),moment.Decision.choice,22,cream,true);
+        }
+    }
+
+    void DrawEndingDecision(Player person,History decision){
+        var followup=decision.card=="B01"?person.history.FirstOrDefault(record=>record?.card=="G04"||record?.card=="G05"||record?.card=="G06"):null;
         Fill(new Rect(0,65,1600,835),new Color(0,0,0,.79f));
         var scene=new Rect(205,130,1190,666);
         if(lifeJournalArt==null)lifeJournalArt=Resources.Load<Texture2D>("Results/life-journal-at-dusk");
@@ -256,15 +297,18 @@ public partial class IFLifeApp {
         if(lifeJournalArt!=null)GUI.DrawTexture(scene,lifeJournalArt,ScaleMode.ScaleAndCrop,false);
         Outline(scene,1,EndingGold);
         Frame(new Rect(227,161,565,544));
-        OneLine(new Rect(254,181,507,37),person.name+"의 첫 결정",25,EndingGold,true);
-        Txt(new Rect(253,244,503,97),opening.choice,34,cream,true);
-        OneLine(new Rect(255,365,501,36),opening.effect,19,cream);
+        OneLine(new Rect(254,181,507,37),string.IsNullOrEmpty(decision.title)?person.name+"의 선택":decision.title,25,EndingGold,true);
+        Txt(new Rect(253,244,503,101),decision.choice,34,cream,true);
+        Txt(new Rect(255,373,501,57),decision.effect,20,cream);
         if(followup!=null){
             Rule(256,429,495);
             OneLine(new Rect(255,448,506,35),"이 선택에서 이어진 일 · "+followup.title,20,EndingGold,true);
             Txt(new Rect(254,493,506,99),followup.choice,21,cream);
+        }else if(!string.IsNullOrWhiteSpace(decision.cause)){
+            Rule(256,449,495);
+            Txt(new Rect(254,487,506,157),decision.cause,22,cream);
         }
-        if(Button(new Rect(1117,732,249,43),"엔딩으로 돌아가기",true))showOpeningMemory=false;
+        if(Button(new Rect(1117,732,249,43),"엔딩으로 돌아가기",true))endingDecision=null;
     }
 
     void ShowPersonalEpilogue(Player person){
@@ -404,17 +448,14 @@ public partial class IFLifeApp {
         return clubGatheringPlaza;
     }
 
-    void DrawEndingMemoryCard(Player person,History memory,int count){
-        var card=new Rect(32,614,1536,161);
-        var scene=new Rect(702,615,865,159);
+    void DrawEndingMemoryCard(Player person,History memory,int count,Rect card){
+        float width=Mathf.Min(card.width-4,770);
+        var scene=new Rect(card.center.x-width/2,card.y+2,width,116);
         Frame(card);
         var companions=game.SharedEndingCompanions(person,memory);
         DrawEndingMemoryScene(scene,person,memory,companions,false);
-        OneLine(new Rect(59,633,580,33),count>1?"함께한 장면 · "+count+"개":"함께한 장면",21,EndingGold,true);
-        OneLine(new Rect(57,667,594,46),memory.title,34,cream,true);
-        string names=companions.Length==0?memory.cause:string.Join(" · ",companions.Select(p=>p.name));
-        OneLine(new Rect(60,723,410,29),names,21,cream);
-        if(Button(new Rect(476,714,201,42),count>1?"함께한 장면 더 보기":"장면 크게 보기")){
+        OneLine(new Rect(card.x+18,card.y+127,card.width-163,36),"함께한 장면 · "+memory.title,22,EndingGold,true);
+        if(Button(new Rect(card.xMax-130,card.y+127,114,36),count>1?"장면 "+count+"개 보기":"장면 보기")){
             GUI.FocusControl(null);
             chatOpen=false;
             sharedEndingMemoryIndex=0;
@@ -428,9 +469,9 @@ public partial class IFLifeApp {
         if(artwork!=null)GUI.DrawTexture(scene,artwork,ScaleMode.ScaleAndCrop,false);
         if(companions.Length==0)return;
         var participants=game.s.players.Where(p=>p==person||companions.Contains(p)).ToArray();
-        float size=large?Mathf.Min(235,scene.height*.45f):scene.height*.73f;
-        float step=large?166:117;
-        float foot=scene.yMax-(large?88:30);
+        float size=large?Mathf.Min(235,scene.height*.45f):scene.height*.7f;
+        float step=large?166:Mathf.Min(145,(scene.width-16)/participants.Length);
+        float foot=scene.yMax-(large?88:29);
         for(int i=0;i<participants.Length;i++){
             var player=participants[i];
             float x=scene.center.x+(i-(participants.Length-1)/2f)*step;

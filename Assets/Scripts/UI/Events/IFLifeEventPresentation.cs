@@ -9,6 +9,9 @@ public partial class IFLifeApp {
     readonly int[] observedGrowthFinish=new int[4];
     string growthMilestoneNames="";
     float growthMilestoneDetected=-1,growthMilestoneStarted=-1;
+    bool choiceDetailsShown;
+    int choiceDetailsSerial=-1,choiceDetailsSeat=-1;
+    string choiceDetailsCard;
     readonly Rect[] eventIcons={new Rect(1111,21,27,29),new Rect(1263,22,32,27),new Rect(1398,19,31,30),new Rect(1491,21,31,29),new Rect(81,94,32,24),new Rect(350,92,32,27),new Rect(893,92,32,28),new Rect(1153,92,35,28),new Rect(1430,92,32,28),new Rect(1257,654,30,31),new Rect(1218,851,36,35),new Rect(1442,847,36,39),new Rect(1358,408,39,33),new Rect(1344,522,38,35),new Rect(65,864,26,27),new Rect(166,864,27,27),new Rect(264,861,29,28),new Rect(365,864,27,27),new Rect(465,861,29,29),new Rect(977,695,30,28),new Rect(684,16,29,32),new Rect(31,8,28,48)};
     void EventIcon(int id,Rect target){if(eventReference==null)eventReference=Resources.Load<Texture2D>("Events/event-reference");if(eventReference!=null)Crop(target,eventReference,eventIcons[Mathf.Clamp(id,0,eventIcons.Length-1)]);}
     bool EventAction(Rect r,string text,int icon,bool primary=false,bool enabled=true){
@@ -122,6 +125,7 @@ public partial class IFLifeApp {
 
     void EventScreen(){
         var s=game.s;
+        if(s.phase!="choice")choiceDetailsShown=false;
         if(s.phase=="result"){ResultScreen();return;}
         float x=1161,w=402;
         Frame(new Rect(1140,138,448,576),true);
@@ -163,6 +167,7 @@ public partial class IFLifeApp {
 
         var card=game.content.Get(s.card);
         var player=game.Current;
+        if(choiceDetailsSerial!=s.serial||choiceDetailsSeat!=s.turn||choiceDetailsCard!=card.id)SetChoiceDetails(false);
         bool firstChoice=ChoosingFirstVacation;
         bool firstArrival=s.positionProgress&&player.positionRolls==1&&s.positionLanding&&s.boardMoveFrom==0;
         bool routeChoice=card.id==LifeGame.ProjectRouteCard;
@@ -199,7 +204,7 @@ public partial class IFLifeApp {
         }
         else{
             Txt(new Rect(x+9,289,w-18,49),card.description,20,ink);
-            Txt(new Rect(x+9,340,w-18,47),story,17,new Color(.36f,.25f,.14f),true);
+            Txt(new Rect(x+9,338,w-18,42),story,17,new Color(.36f,.25f,.14f),true);
         }
         bool showGoalImpact=game.UsesGoalRanking?!goalFrozen:!firstChoice&&(!s.positionProgress||s.stage>=2||player.growthFinishRound>0);
         bool atGrowthCap=LifeGame.Growth(player)==100;
@@ -210,25 +215,40 @@ public partial class IFLifeApp {
             var choice=card.choices[i];
             bool affordable=game.Affordable(player,choice,s.discount);
             string effect=game.PreviewChoiceEffect(player,choice,s.discount);
-            string goal="";
+            string outcome=effect,details="";
+            int direction=0;
             if(affordable&&(showGoalImpact||atGrowthCap)){
                 var projected=game.PreviewChoiceStats(player,choice,s.discount);
-                if(showGoalImpact){
-                    if(game.UsesGoalRanking)
-                        goal=careerStory?CareerChoiceGoalLabel(player,projected):
-                            GoalChangeLabel(player,projected,includeGoalName:!firstChoice&&!routeChoice);
-                    else goal=LifeGame.GoalChoiceProgress(player,projected);
-                }
                 if(atGrowthCap&&choice.item<0&&string.IsNullOrEmpty(choice.route)&&
                     choice.delta.Any(change=>change>0)&&projected.SequenceEqual(player.stats))
                     effect="성장도 100 · 능력치 유지";
+                outcome=effect;
+                if(showGoalImpact&&game.UsesGoalRanking){
+                    string forecast=LifeGame.ChoiceImpactSummary(player,projected,game.UsesStretchGoalRanking,out direction);
+                    if(!string.IsNullOrEmpty(forecast)){
+                        outcome=forecast;
+                        int moneySpent=player.stats[0]-projected[0];
+                        if(moneySpent>0&&!forecast.Contains("돈 "))outcome+=" · 돈 -"+moneySpent;
+                        if(choice.item>=0)outcome+=" · 카드 +1";
+                    }
+                    details=GoalChangeLabel(player,projected,includeGoalName:false);
+                }else if(showGoalImpact)details=LifeGame.GoalChoiceProgress(player,projected);
             }
             string hint=ChoicePathHint(card,i);
-            if(DrawChoiceCard(new Rect(x,startY+i*gap,w,gap-6),choice.text,effect,goal,hint,affordable,i==defaultIndex,i))Send("choose",i);
+            if(DrawChoiceCard(new Rect(x-6,startY+i*gap,w+12,gap-6),choice.text,effect,outcome,details,hint,direction,affordable,i==defaultIndex,i))Send("choose",i);
         }
-        string timeoutAction=defaultIndex>=0?"시간 초과 시 ‘자동’ 선택":"시간이 끝나면 이야기를 넘깁니다.";
-        OneLine(new Rect(x+8,646,w-16,29),timeoutAction,18,ink,true);
+        string timeoutAction=defaultIndex>=0?"시간 초과 시 자동 선택":"시간 초과 시 이야기 건너뜀";
+        OneLine(new Rect(x+8,646,w-174,29),timeoutAction,17,ink,true);
+        if(Button(new Rect(x+w-157,645,151,30),choiceDetailsShown?"선택 요약 보기":"효과 자세히",choiceDetailsShown))
+            SetChoiceDetails(!choiceDetailsShown);
         DecisionProgress(x,680,w,20f);
+    }
+
+    void SetChoiceDetails(bool show){
+        choiceDetailsShown=show;
+        choiceDetailsSerial=game.s.serial;
+        choiceDetailsSeat=game.s.turn;
+        choiceDetailsCard=game.s.card;
     }
 
     string ChoicePathHint(Card card,int index){
@@ -244,7 +264,7 @@ public partial class IFLifeApp {
         OneLine(new Rect(x,y,width,29),"첫 차례 "+(active+1)+"/3 · "+step,18,muted,true,TextAnchor.MiddleCenter);
     }
 
-    bool DrawChoiceCard(Rect r,string title,string effect,string goal,string hint,bool affordable,bool automatic,int index){
+    bool DrawChoiceCard(Rect r,string title,string effect,string outcome,string details,string hint,int direction,bool affordable,bool automatic,int index){
         string control="event.choice."+index;
         bool canClick=GUI.enabled&&MyTurn&&affordable;
         bool highlight=canClick&&(r.Contains(Event.current.mousePosition)||GUI.GetNameOfFocusedControl()==control);
@@ -253,59 +273,47 @@ public partial class IFLifeApp {
         Color stripe=affordable?new Color(.63f,.44f,.18f):new Color(.55f,.31f,.24f);
         Fill(new Rect(r.x+9,r.y+10,3,r.height-20),stripe);
 
-        bool hasGoal=!string.IsNullOrEmpty(goal);
-        bool hasHint=!string.IsNullOrEmpty(hint);
-        bool largeHint=hasHint&&r.height>=112;
-        int hintBreak=hasHint?hint.IndexOf('\n'):-1;
-        bool projectPreview=hintBreak>=0;
-        float titleHeight=largeHint?30:hasGoal||hasHint?25:29;
-        float detailHeight=largeHint?25:hasGoal||hasHint?21:25;
-        float hintHeight=projectPreview?2*detailHeight:largeHint?23:20;
-        float textHeight=titleHeight+detailHeight+(hasGoal?detailHeight:0)+(hasHint?hintHeight:0);
-        float textTop=r.y+(r.height-textHeight)/2;
-        float effectY=textTop+titleHeight;
-        OneLine(new Rect(r.x+20,textTop,r.width-52,titleHeight),title,largeHint?25:22,affordable?navy:muted,true);
-        string immediate=affordable?effect:"비용 부족 · "+effect;
-        if(projectPreview)immediate="지금 · "+immediate;
-        OneLine(new Rect(r.x+20,effectY,r.width-(automatic?90:40),detailHeight),immediate,
-            largeHint?20:18,affordable?ink:new Color(.54f,.24f,.16f),projectPreview);
+        bool showGoalDetails=choiceDetailsShown&&!string.IsNullOrEmpty(details);
+        int hintBreak=hint.IndexOf('\n');
+        int hintLines=hintBreak>=0?2:hint.Length>0?1:0;
+        float titleHeight=showGoalDetails?27:31;
+        float outcomeHeight=showGoalDetails?24:28;
+        const float secondaryHeight=22;
+        float textTop=r.y+(r.height-titleHeight-outcomeHeight-(hintLines+(showGoalDetails?1:0))*secondaryHeight)/2;
+        float outcomeY=textTop+titleHeight;
+        OneLine(new Rect(r.x+20,textTop,r.width-47,titleHeight),title,25,affordable?navy:muted,true);
+        string headline=!affordable?"비용 부족 · "+effect:choiceDetailsShown?effect:outcome;
+        Color headlineColor=!affordable||!choiceDetailsShown&&direction<0?new Color(.54f,.24f,.16f):
+            !choiceDetailsShown&&direction>0?new Color(.12f,.34f,.23f):ink;
+        OneLine(new Rect(r.x+20,outcomeY,r.width-(automatic?82:39),outcomeHeight),headline,
+            choiceDetailsShown?20:23,headlineColor,true);
         if(automatic){
-            var badge=new Rect(r.xMax-65,effectY,51,23);
+            var badge=new Rect(r.xMax-61,outcomeY+(outcomeHeight-21)/2,46,21);
             Fill(badge,new Color(.89f,.79f,.60f));
             OneLine(badge,"자동",14,ink,true,TextAnchor.MiddleCenter);
         }
-        float detailsY=effectY+detailHeight;
-        if(projectPreview){
-            OneLine(new Rect(r.x+20,detailsY,r.width-40,detailHeight),hint.Substring(0,hintBreak),20,ink,true);
-            OneLine(new Rect(r.x+20,detailsY+detailHeight,r.width-40,detailHeight),hint.Substring(hintBreak+1),20,ink,true);
-            detailsY+=hintHeight;
+        float secondaryY=outcomeY+outcomeHeight;
+        if(showGoalDetails){
+            OneLine(new Rect(r.x+20,secondaryY,r.width-40,secondaryHeight),details,18,ink);
+            secondaryY+=secondaryHeight;
         }
-        if(hasGoal)OneLine(new Rect(r.x+20,detailsY,r.width-40,detailHeight),goal,projectPreview?18:17,
-            projectPreview?muted:ink,!projectPreview);
-        if(hasHint&&!projectPreview){
-            var hintRect=new Rect(r.x+20,detailsY+(hasGoal?detailHeight:0),r.width-40,hintHeight);
-            OneLine(hintRect,hint,largeHint?18:17,new Color(.34f,.28f,.19f),true);
+        if(hintLines>0){
+            var hintColor=new Color(.34f,.28f,.19f);
+            OneLine(new Rect(r.x+20,secondaryY,r.width-40,secondaryHeight),hintBreak>=0?hint.Substring(0,hintBreak):hint,18,hintColor,true);
+            if(hintBreak>=0)OneLine(new Rect(r.x+20,secondaryY+secondaryHeight,r.width-40,secondaryHeight),hint.Substring(hintBreak+1),18,hintColor,true);
         }
         if(canClick)OneLine(new Rect(r.xMax-32,textTop,22,29),"›",25,stripe,true,TextAnchor.MiddleCenter);
 
         bool wasEnabled=GUI.enabled;
         GUI.enabled=canClick;
         GUI.SetNextControlName(control);
-        bool picked=GUI.Button(r,new GUIContent("",title+" · "+effect+(hasGoal?" · "+goal:"")+(hasHint?" · "+hint:"")),GUIStyle.none);
+        bool picked=GUI.Button(r,new GUIContent("",title+" · "+effect+(!string.IsNullOrEmpty(details)?" · "+details:"")+(hintLines>0?" · "+hint:"")),GUIStyle.none);
         GUI.enabled=wasEnabled;
         if(picked)PlaySound("ui-click",.4f);
         return picked;
     }
 
     string GoalName(Player player)=>LifeGame.Goals[Mathf.Clamp(player.goal,0,LifeGame.Goals.Length-1)];
-
-    string CareerChoiceGoalLabel(Player player,int[] projected){
-        bool stretch=game.UsesStretchGoalRanking&&LifeGame.GoalMet(player)&&LifeGame.GoalMet(player,projected);
-        string score=stretch?"심화 "+LifeGame.StretchGoalPercentText(player,projected):
-            "목표 "+LifeGame.GoalPercentText(player,projected);
-        string shortage=LifeGame.GoalShortfallLabel(player,projected,stretch);
-        return shortage.Length>0?score+" · "+shortage:score;
-    }
 
     string GoalChangeLabel(Player player,int[] after,int[] before=null,bool includeGoalName=true){
         if(player.goalFinishStats?.Length==5)return PlayerGoalLabel(player);
@@ -481,6 +489,37 @@ public partial class IFLifeApp {
         for(int i=0;i<game.Current.items.Count;i++)if(Button(new Rect(x,389+i*58,w,47),LifeGame.ItemNames[game.Current.items[i]],false,MyTurn))Send("reward",i);
         if(Button(new Rect(x,573,w,49),"새 보상은 받지 않기",true,MyTurn))Send("reward",-1);
         DecisionClock(x,646,w,"미선택 시 새 보상을 받지 않습니다",20f);
+    }
+}
+
+public partial class LifeGame {
+    public static string ChoiceImpactSummary(Player player,int[] projected,bool allowStretch,out int direction){
+        bool beforeMet=GoalMet(player),afterMet=GoalMet(player,projected);
+        if(!beforeMet&&afterMet){direction=1;return "기본 목표 달성";}
+        if(beforeMet&&!afterMet){direction=-1;return "기본 목표 미달 · "+GoalShortfallLabel(player,projected);}
+
+        bool stretch=allowStretch&&beforeMet;
+        decimal before=stretch?StretchGoalCompletion(player,player.stats):GoalCompletion(player,player.stats);
+        decimal after=stretch?StretchGoalCompletion(player,projected):GoalCompletion(player,projected);
+        direction=after.CompareTo(before);
+        if(direction==0)return "";
+        if(stretch&&after==1)return "심화 목표 달성";
+
+        var target=stretch?RequiredStretchStats(player):RequiredStats(player);
+        int affected=-1,previousGap=0,nextGap=0;
+        for(int stat=0;stat<target.Length;stat++){
+            int from=Math.Max(0,target[stat]-player.stats[stat]),to=Math.Max(0,target[stat]-projected[stat]);
+            if(from==to)continue;
+            if(affected>=0)return (stretch?"심화 ":"목표 ")+FormatGoalPercent(before)+" → "+FormatGoalPercent(after);
+            affected=stat;
+            previousGap=from;
+            nextGap=to;
+        }
+        if(affected<0)return "";
+        string statName=(stretch?"심화 · ":"")+(affected==4?"관계":StatNames[affected]);
+        if(nextGap==0)return statName+" 기준 충족";
+        if(previousGap==0)return statName+" "+nextGap+" 부족해짐";
+        return statName+" 부족 "+previousGap+" → "+nextGap;
     }
 }
 }

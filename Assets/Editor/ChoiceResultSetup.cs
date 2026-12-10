@@ -39,6 +39,14 @@ public static class ChoiceResultSetup {
      LifeGame.GoalChoiceProgress(economic,new[]{35,10,10,10,10})!="이후 목표 기준 충족"||
      LifeGame.GoalChoiceProgress(economic,economic.stats)!="")
       throw new Exception("Goal projection did not show the exact threshold or changed an unchanged goal");
+  if(LifeGame.ChoiceImpactSummary(economic,new[]{34,10,10,10,10},false,out int direction)!="돈 부족 6 → 1"||direction!=1||
+     LifeGame.ChoiceImpactSummary(economic,new[]{35,10,10,10,10},false,out direction)!="기본 목표 달성"||direction!=1||
+     LifeGame.ChoiceImpactSummary(economic,new[]{24,10,10,10,10},false,out direction)!="돈 부족 6 → 11"||direction!=-1||
+     LifeGame.ChoiceImpactSummary(economic,new[]{29,15,10,10,10},false,out direction)!=""||direction!=0)
+      throw new Exception("Choice summary did not describe the projected shortage or direction");
+  economic.stats=new[]{35,10,10,10,10};
+  if(LifeGame.ChoiceImpactSummary(economic,new[]{34,10,10,10,10},false,out direction)!="기본 목표 미달 · 돈 1 부족"||direction!=-1)
+      throw new Exception("Choice summary missed the loss of a completed basic goal");
   CheckAutomaticChoiceAndItems(c);
   CheckFirstReadingTime(c);
   Debug.Log("IF LIFE CHOICE RESULT CHECKS PASSED: choice forecasts, affordability fallback, item cap, automatic result, confirmation, duplicates, snapshots");

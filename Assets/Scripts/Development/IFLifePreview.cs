@@ -162,7 +162,7 @@ public partial class IFLifeApp {
             }
         }
         int filter=Array.IndexOf(args,"-qa-ui-only");
-        string[] preparationScreens={"98-roll-reserved","99-reserved-countdown","100-festival-planning-journal","101-bag-exchange","102-build-identity","103-hobby-health-trade"};
+        string[] preparationScreens={"98-roll-reserved","99-reserved-countdown","100-festival-planning-journal","101-bag-exchange","102-build-identity","103-hobby-health-trade","104-choice-details","105-combined-reward"};
         var screens=allScreens.Concat(gameplayScreens).Concat(journeyScreens).Concat(preparationScreens).ToArray();
         if(filter>=0){
             string[] names=filter+1<args.Length?args[filter+1].Split(',').Select(name=>name.Trim()).Where(name=>name.Length>0).ToArray():Array.Empty<string>();
@@ -271,6 +271,11 @@ public partial class IFLifeApp {
     }
 
     void PrepareNextRoundReview(string screen){
+        if(screen=="104-choice-details"){
+            PrepareJourneyReview("96-career-at-cap");
+            SetChoiceDetails(true);
+            return;
+        }
         if(screen=="102-build-identity"){
             network=client=true;
             address="127.0.0.1";
@@ -281,7 +286,7 @@ public partial class IFLifeApp {
             StartGame();
             var player=game.Current;
             player.goal=2;
-            player.stats=new[]{20,18,9,23,30};
+            player.stats=new[]{20,18,7,25,30};
             player.items=new List<int>{1};
             game.s.phase="roll";
             game.s.positionPrelude=false;
@@ -298,7 +303,7 @@ public partial class IFLifeApp {
             player.position=28;
             player.furthestBoardStage=5;
             player.positionRolls=9;
-            player.stats=new[]{20,18,9,23,30};
+            player.stats=new[]{20,18,7,25,30};
             game.s.stage=5;
             game.s.phase="choice";
             game.s.card="G128";
@@ -313,6 +318,24 @@ public partial class IFLifeApp {
         me=0;
         StartGame();
         var state=game.s;
+        if(screen=="105-combined-reward"){
+            state.sequentialFinale=false;
+            state.phase="choice";
+            state.positionPrelude=false;
+            state.card="J_JOB01_3";
+            state.stage=3;
+            state.positionChoices=1;
+            var player=game.Current;
+            player.position=19;
+            player.positionRolls=3;
+            player.route="취업";
+            player.careerId="JOB01";
+            player.stats=new[]{20,22,11,19,22};
+            player.items=new List<int>{0,1,4};
+            if(!game.Choose(0)||!game.ShowsChoiceAndRewardTogether)
+                throw new InvalidOperationException("The 4-player career result did not show the full bag replacement.");
+            return;
+        }
         if(screen=="100-festival-planning-journal"){
             for(int step=0;step<600&&!state.players.Any(player=>player.boardComplete);step++)
                 if(!AdvancePreviewStep(game,shareWalk:true))break;
@@ -411,15 +434,17 @@ public partial class IFLifeApp {
             else if(screen=="86-stretch-ceremony"){
                 PrepareEndingPreview(2);
                 game.s.players[0].goal=game.s.players[1].goal=0;
-                game.s.players[0].goalFinishStats=new[]{50,14,14,12,10};
-                game.s.players[1].goalFinishStats=new[]{60,12,10,10,8};
+                game.s.players[0].goalFinishStats=new[]{41,16,16,14,13};
+                game.s.players[1].goalFinishStats=new[]{56,13,11,11,9};
                 if(!game.RaceWinner(game.s.players[1])||!game.StretchGoalBreaksTie(game.s.players[1]))
                     throw new InvalidOperationException("A winner was not decided by the stretch goal.");
             }
             else{
                 PrepareJourneyReview("68-ending-two-host");
-                game.s.players[0].goalFinishStats=new[]{25,10,10,10,10};
-                game.s.players[1].goalFinishStats=new[]{10,10,10,12,12};
+                game.s.players[0].goal=0;
+                game.s.players[1].goal=1;
+                game.s.players[0].goalFinishStats=new[]{41,10,10,10,10};
+                game.s.players[1].goalFinishStats=new[]{10,10,10,28,28};
             }
             InitializeEndingPresentation(game.s.players.Count);
             endingCeremonyStarted=Time.unscaledTime-.23f;
@@ -621,7 +646,7 @@ public partial class IFLifeApp {
                 throw new InvalidOperationException("The funded neighborhood gathering did not carry into the ending.");
             SelectEndingPlayer(1);
         }
-        if(screen=="85-opening-memory")showOpeningMemory=true;
+        if(screen=="85-opening-memory")endingDecision=OpeningDecision(game.s.players[selectedPlayer]);
     }
 
     void PrepareGameplayRevisionPreview(string screen){

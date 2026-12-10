@@ -26,7 +26,36 @@ public static class FinalReviewSetup {
   CheckEndingArtwork();
   CheckCareerEpilogues();
   CheckSelectedStoryReplay();
+  CheckEndingDecisionChain();
   Debug.Log("IF LIFE FINAL REVIEW CHECKS PASSED: real memories, deterministic snapshot, and shared reveal with distinct goal ranks");
+ }
+
+ static void CheckEndingDecisionChain(){
+  var player=new Player{careerId="JOB01"};
+  var first=new History{card="B01",choice="아르바이트를 한다"};
+  var career=new History{card="JOB01",choice="소프트웨어 개발자"};
+  var project=new History{card=LifeGame.ProjectRouteCard,choice="새 프로젝트에 도전한다"};
+  var mentor=new History{card="J_JOB01_4",index=1,choice="후임에게 설계와 운영 기준을 나눠 준다"};
+  var personal=new History{card="EPI_STORY",choice="내 속도로 저녁을 보낸다"};
+  player.history.AddRange(new[]{first,career,project,mentor,personal});
+  var story=new EndingStory("다음 팀을 위한 기준","운영을 이어갈 기준을 남겼습니다.","relationships",mentor);
+  var moments=IFLifeApp.EndingDecisionChain(player,story);
+  if(!moments.Select(moment=>moment.Decision).SequenceEqual(new[]{first,project,mentor})||
+     !moments.Select(moment=>moment.Label).SequenceEqual(new[]{"첫 결정","중간 갈림길","결말에 남은 선택"}))
+   throw new Exception("Ending decisions must use actual records in chronological order and end at the displayed evidence.");
+  if(!IFLifeApp.UsesSoftwareMentorScene(player,story)||
+     IFLifeApp.UsesSoftwareMentorScene(new Player{careerId="JOB02"},story)||
+     Resources.Load<Texture2D>(IFLifeApp.SoftwareMentorScenePath)==null)
+   throw new Exception("Career-specific artwork must only follow the software mentoring decision.");
+
+  var oldVersion=JsonUtility.FromJson<Player>(JsonUtility.ToJson(player));
+  if(IFLifeApp.EndingDecisionChain(oldVersion,story).Any(moment=>moment.Label=="결말에 남은 선택"))
+   throw new Exception("Unmatched evidence from another snapshot must not be displayed as a recorded cause.");
+  var earlyEnding=new EndingStory("첫 직업","", "career",career);
+  if(!IFLifeApp.EndingDecisionChain(player,earlyEnding).Select(moment=>moment.Decision).SequenceEqual(new[]{first,career}))
+   throw new Exception("A decision after the evidence cannot appear before it.");
+  if(IFLifeApp.EndingDecisionChain(new Player(),default).Length!=0)
+   throw new Exception("A missing decision history cannot invent ending events.");
  }
 
  static void CheckSelectedStoryReplay(){
