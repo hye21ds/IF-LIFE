@@ -5,6 +5,7 @@ using UnityEngine.SceneManagement;
 namespace IFLife {
 // A separate physics world keeps the dice tray independent of the 2D board UI.
 public sealed class PhysicalDiceTable : IDisposable {
+    public Action<float> Impact;
     readonly Scene scene;
     readonly PhysicsScene physics;
     readonly GameObject root;
@@ -45,6 +46,7 @@ public sealed class PhysicalDiceTable : IDisposable {
         for(int i=0;i<2;i++){
             var die=Box("Physical die "+(i+1),new Vector3(i==0?-1.4f:1.4f,3,0),Vector3.one,surface,ivory);
             if(graphics){die.GetComponent<MeshFilter>().sharedMesh=rounded;AddPips(die.transform,gold);}
+            if(graphics){var sound=die.AddComponent<DiceContactSound>();sound.contact=speed=>Impact?.Invoke(speed);}
             var body=die.AddComponent<Rigidbody>();body.mass=1;body.linearDamping=.18f;body.angularDamping=.32f;body.maxAngularVelocity=35;body.collisionDetectionMode=CollisionDetectionMode.ContinuousDynamic;body.solverIterations=12;body.solverVelocityIterations=6;bodies[i]=body;
         }
         if(graphics){

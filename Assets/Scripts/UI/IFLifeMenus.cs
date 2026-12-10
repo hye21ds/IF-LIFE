@@ -24,7 +24,15 @@ public partial class IFLifeApp {
     }
 
     void SettingsScreen(){
-        Fill(new Rect(0,0,1600,900),new Color(0,0,0,.7f));Frame(new Rect(465,216,670,468),true);Txt(new Rect(505,248,590,55),"게임 설정",31,ink,true,TextAnchor.MiddleCenter);Rule(510,323,580);Txt(new Rect(520,355,560,35),"화면 크기",19,ink,true);if(Button(new Rect(520,403,270,49),"1280 × 720"))Screen.SetResolution(1280,720,FullScreenMode.Windowed);if(Button(new Rect(808,403,270,49),"1600 × 900"))Screen.SetResolution(1600,900,FullScreenMode.Windowed);if(Button(new Rect(520,474,558,49),Screen.fullScreen?"창 모드로 전환":"전체 화면으로 전환"))Screen.fullScreen=!Screen.fullScreen;Txt(new Rect(520,553,558,35),"창 크기에 맞춰 화면 비율이 유지됩니다.",15,muted,false,TextAnchor.MiddleCenter);if(Button(new Rect(833,604,245,49),"설정 닫기",true))settings=false;
+        InitializeAudio();Fill(new Rect(0,0,1600,900),new Color(0,0,0,.7f));Frame(new Rect(465,125,670,650),true);
+        Txt(new Rect(505,151,590,55),"게임 설정",31,ink,true,TextAnchor.MiddleCenter);Rule(510,224,580);
+        Txt(new Rect(520,247,560,35),"화면 크기",19,ink,true);
+        if(Button(new Rect(520,291,270,49),"1280 × 720"))Screen.SetResolution(1280,720,FullScreenMode.Windowed);
+        if(Button(new Rect(808,291,270,49),"1600 × 900"))Screen.SetResolution(1600,900,FullScreenMode.Windowed);
+        if(Button(new Rect(520,359,558,49),Screen.fullScreen?"창 모드로 전환":"전체 화면으로 전환"))Screen.fullScreen=!Screen.fullScreen;
+        Rule(520,431,558);AudioSettingsPanel();
+        OneLine(new Rect(520,661,558,28),"음악과 효과음 설정은 이 PC에 저장됩니다.",16,muted,false,TextAnchor.MiddleCenter);
+        if(Button(new Rect(833,711,245,43),"설정 닫기",true))settings=false;
     }
 }
 }

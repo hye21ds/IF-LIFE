@@ -18,7 +18,7 @@ public partial class IFLifeApp {
     bool MenuHit(float x,float y,float w,float h,string tooltip){
         Rect r=MenuRect(x,y,w,h);
         if(GUI.enabled&&r.Contains(Event.current.mousePosition))Fill(r,new Color(1,1,1,.075f));
-        return GUI.Button(r,new GUIContent("",tooltip),GUIStyle.none);
+        bool hit=GUI.Button(r,new GUIContent("",tooltip),GUIStyle.none);if(hit)PlaySound("ui-click",.4f);return hit;
     }
     void MainScreen(){
         if(mainMenuArt==null)mainMenuArt=Resources.Load<Texture2D>("MainMenu/lobby-daylight-reference");

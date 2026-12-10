@@ -50,7 +50,7 @@ public partial class IFLifeApp {
     bool Button(Rect r,string text,bool primary=false,bool enabled=true){
         bool hover=r.Contains(Event.current.mousePosition);var old=GUI.color;GUI.color=enabled?(hover?new Color(1.12f,1.10f,1.04f):Color.white):new Color(.58f,.58f,.58f);Frame(r,false,primary);GUI.color=old;
         uiButton.fontSize=r.height<39?15:18;uiButton.fontStyle=primary?FontStyle.Bold:FontStyle.Normal;while(uiButton.fontSize>12&&uiButton.CalcSize(new GUIContent(text)).x>r.width)uiButton.fontSize--;uiButton.normal.textColor=enabled?cream:faint;uiButton.hover.textColor=gold;uiButton.active.textColor=Color.white;uiButton.focused.textColor=cream;
-        bool previous=GUI.enabled;GUI.enabled=previous&&enabled;string display=FitLabel(uiButton,text,r,uiButton.fontSize,false);bool result=GUI.Button(r,new GUIContent(display,text),uiButton);GUI.enabled=previous;return result;
+        bool previous=GUI.enabled;GUI.enabled=previous&&enabled;string display=FitLabel(uiButton,text,r,uiButton.fontSize,false);bool result=GUI.Button(r,new GUIContent(display,text),uiButton);GUI.enabled=previous;if(result)PlaySound("ui-click",.4f);return result;
     }
     void Image(Rect rect,Texture2D tex){if(tex!=null)GUI.DrawTexture(rect,tex,ScaleMode.StretchToFill);}
     void Crop(Rect rect,Texture2D tex,Rect pixels){if(tex==null)return;GUI.DrawTextureWithTexCoords(rect,tex,new Rect(pixels.x/tex.width,1-(pixels.y+pixels.height)/tex.height,pixels.width/tex.width,pixels.height/tex.height));}

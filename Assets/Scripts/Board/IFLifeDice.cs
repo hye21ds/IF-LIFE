@@ -12,7 +12,7 @@ public partial class IFLifeApp {
         game.s.diceSeed=Random.Range(1,int.MaxValue);game.s.phase="rolling";game.s.remaining=20;
         diceAwaitingResult=true;EnsurePhysicalDice();diceVisualSerial=game.s.serial;diceTable.Throw(game.s.diceSeed);
     }
-    void EnsurePhysicalDice(){if(diceTable==null)diceTable=new PhysicalDiceTable();}
+    void EnsurePhysicalDice(){if(diceTable==null){diceTable=new PhysicalDiceTable();diceTable.Impact=DiceImpactSound;}}
     void UpdatePhysicalDice(){
         if(game==null||!started)return;var s=game.s;
         if(!client&&s.phase=="roll"&&!qaMode&&(s.remaining<=Time.unscaledDeltaTime||!game.Current.connected))BeginPhysicalRoll();
