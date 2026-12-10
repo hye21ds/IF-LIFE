@@ -144,7 +144,7 @@ public partial class LifeGame {
         s.choiceResultPending=true;
         s.result=action+"\n"+effect;
         s.phase="result";
-        s.remaining=8;
+        s.remaining=ChoiceResultSeconds(card);
         s.discount=false;
         Log(player.name+" · "+action+"  /  "+effect);
     }
@@ -158,10 +158,11 @@ public partial class LifeGame {
         if(!string.IsNullOrEmpty(ch.route)){if(p.route!=ch.route){p.careerId="";p.finalEndingId="";p.finalReview=false;}p.route=ch.route;}if(c.id=="B01")p.vacation=ch.record;if(c.id=="B12")p.review=ch.record;
         int num=c.id.StartsWith("B")?int.Parse(c.id.Substring(1)):0;if(num>=3&&num<=11){if(index==0)p.a++;else p.b++;}
         string effect=FormatEffect(actual,ch.item,ch.route);p.history.Add(new History{card=c.id,title=c.title,choice=ch.text,effect=effect,index=index,tags=ch.tags,cause=ChoiceStoryContext(p,c)});p.recent=ch.text;
-        Log(p.name+" · "+ch.text+"  /  "+effect);s.result=ch.text+"\n"+effect;s.phase="result";s.remaining=8;s.discount=false;
+        Log(p.name+" · "+ch.text+"  /  "+effect);s.result=ch.text+"\n"+effect;s.phase="result";s.remaining=ChoiceResultSeconds(c);s.discount=false;
         if(ch.item>=0)Reward(p,ch.item);if(s.positionProgress&&(c.id=="B02"||c.id.StartsWith("J_")&&c.id.EndsWith("_3")))Reward(p,rng.Next(4));RecordGrowthRace(c.title);return true;
     }
 
+    static float ChoiceResultSeconds(Card card)=>card.id=="B01"?12f:8f;
     public bool ConfirmChoiceResult(){if(s.phase!="result"||!s.choiceResultPending)return false;s.choiceResultPending=false;if(pendingItem>=0){s.remaining=20;return true;}Next();return true;}
     void Reward(Player p,int item){if(p.items.Count<3)p.items.Add(item);else{s.pendingPlayer=p.name;s.result+="\n가방이 가득 찼습니다. 새 보상을 받으려면 하나를 교체하세요.";pendingItem=item;}}
 

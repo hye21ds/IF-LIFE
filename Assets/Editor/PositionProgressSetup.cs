@@ -131,6 +131,48 @@ public static class PositionProgressSetup {
     "the four-player deadline path must cover a disconnect and a full bag decision");
  }
 
+ static void LateChoiceTradeoffs(){
+  var balanced=new[]{20,20,20,20,20};
+  var penniless=new[]{0,25,25,25,25};
+  for(int tile=17;tile<BoardLayout.Count;tile++){
+   if(BoardLayout.IsWarning(tile))continue;
+   var game=New();
+   var player=game.Current;
+   var card=game.content.Get(BoardLayout.CardId(tile));
+   game.s.card=card.id;
+   player.position=tile;
+
+   player.stats=(int[])penniless.Clone();
+   var defaultChoice=card.choices[card.defaultChoice];
+   Check(game.Affordable(player,defaultChoice)&&!game.PreviewChoiceStats(player,defaultChoice).SequenceEqual(penniless),
+     card.id+" always has a meaningful default with no money");
+
+   var results=new System.Collections.Generic.HashSet<string>();
+   for(int index=0;index<card.choices.Length;index++){
+    game.s.phase="choice";
+    player.stats=(int[])balanced.Clone();
+    var projected=game.PreviewChoiceStats(player,card.choices[index]);
+    Check(projected.Sum()==100&&projected.Where((value,stat)=>value>balanced[stat]).Any()&&
+      projected.Where((value,stat)=>value<balanced[stat]).Any()&&results.Add(string.Join(",",projected)),
+      card.id+" keeps distinct real trade-offs at the growth cap");
+    Check(game.Choose(index)&&player.stats.SequenceEqual(projected),card.id+" preview equals the applied late-game choice");
+   }
+  }
+  int[][] profiles={new[]{29,18,18,17,18},new[]{18,15,12,25,30},new[]{20,15,14,30,21}};
+  int[] routes={0,2,1};
+  for(int goal=0;goal<profiles.Length;goal++){
+   var game=New();
+   game.s.card="G131";
+   var player=game.Current;
+   player.goal=goal;
+   player.stats=profiles[goal];
+   player.growthFinishRound=4;
+   player.growthFinishStep=1;
+   Check(game.Choose(routes[goal])&&LifeGame.GoalMet(player)&&player.growthFinishRound==4,
+    "the closing plan can meet or preserve goal "+goal+" without changing the recorded race");
+  }
+ }
+
  public static void Tests(){
   for(int from=0;from<32;from++)for(int a=1;a<=6;a++)for(int b=1;b<=6;b++){
    var g=New();g.Current.position=from;g.Current.route="취업";g.Current.careerId="JOB01";g.s.phase="roll";g.s.positionPrelude=false;g.Roll(a,b);
@@ -147,8 +189,9 @@ public static class PositionProgressSetup {
   for(int count=2;count<=4;count++)UnevenTurns(count);
   TimeoutOnlyMatch(2);
   TimeoutOnlyMatch(4);
+  LateChoiceTradeoffs();
   var jump=New();for(int stage=1;stage<6;stage++)Check(jump.JumpToStage(stage)&&jump.s.stage==stage&&jump.s.players.All(p=>p.position==LifeGame.Starts[stage]&&!p.boardComplete),"stage shortcuts retained");
-  Debug.Log("IF LIFE POSITION PROGRESS PASSED: 1152 arrivals; 108 full and 3 uneven 2/3/4-player games, 2 deadline-only matches, deferred stories, and last-tile retirement");
+  Debug.Log("IF LIFE POSITION PROGRESS PASSED: 1152 arrivals; 108 full and 3 uneven 2/3/4-player games, 2 deadline-only matches, 29 real late-game trade-offs, and last-tile retirement");
  }
  public static void Build(){Tests();CareerReachabilitySetup.Tests(true);LoginSetup.Build();}
 }

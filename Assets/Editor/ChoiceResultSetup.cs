@@ -40,7 +40,21 @@ public static class ChoiceResultSetup {
      LifeGame.GoalChoiceProgress(economic,economic.stats)!="")
       throw new Exception("Goal projection did not show the exact threshold or changed an unchanged goal");
   CheckAutomaticChoiceAndItems(c);
+  CheckFirstReadingTime(c);
   Debug.Log("IF LIFE CHOICE RESULT CHECKS PASSED: choice forecasts, affordability fallback, item cap, automatic result, confirmation, duplicates, snapshots");
+ }
+
+ static void CheckFirstReadingTime(Content catalog){
+  var game=new LifeGame(catalog);
+  game.Add("A",0,0);
+  game.Add("B",1,1);
+  foreach(var player in game.s.players)player.ready=true;
+  if(!game.StartPositionGame()||!game.Choose(game.DefaultChoiceIndex(catalog.Get("B01"))))
+      throw new Exception("Could not open the first result");
+  game.Tick(8f);
+  if(!game.s.choiceResultPending||game.s.remaining!=4f)throw new Exception("The first result needs time to read");
+  game.Tick(4f);
+  if(game.s.phase!="roll"||game.s.turn!=0)throw new Exception("The first result did not continue to the same player's roll");
  }
 
  static void CheckAutomaticChoiceAndItems(Content catalog){
