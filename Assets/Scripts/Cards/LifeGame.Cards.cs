@@ -41,7 +41,26 @@ public partial class LifeGame {
     public bool ConfirmChoiceResult(){if(s.phase!="result"||!s.choiceResultPending)return false;s.choiceResultPending=false;if(pendingItem>=0){s.remaining=20;return true;}Next();return true;}
     void Reward(Player p,int item){if(p.items.Count<3)p.items.Add(item);else{s.pendingPlayer=p.name;s.result+="\n가방이 가득 찼습니다. 새 보상을 받으려면 하나를 교체하세요.";pendingItem=item;}}
 
-    public void ResolveReward(int discard) {var p=s.players.Find(x=>x.name==s.pendingPlayer);if(p==null||pendingItem<0)return;if(discard>=0&&discard<p.items.Count){p.items.RemoveAt(discard);p.items.Add(pendingItem);}pendingItem=-1;s.pendingPlayer="";if(s.phase=="reward")NextStageReward();}
+    public void ResolveReward(int discard)
+    {
+        if (pendingItem < 0 || (s.phase != "reward" && s.phase != "result") ||
+            s.turn < 0 || s.turn >= s.players.Count)
+            return;
+
+        // The turn stays with the recipient while the reward is pending.
+        var items = Current.items;
+        if (discard < -1 || discard >= items.Count)
+            return;
+        if (discard >= 0)
+        {
+            items.RemoveAt(discard);
+            items.Add(pendingItem);
+        }
+        pendingItem = -1;
+        s.pendingPlayer = "";
+        if (s.phase == "reward")
+            NextStageReward();
+    }
 
     public bool UseItem(int index) {
         if((s.phase!="roll"&&s.phase!="choice")||s.itemUsed||index<0||index>=Current.items.Count)return false;
