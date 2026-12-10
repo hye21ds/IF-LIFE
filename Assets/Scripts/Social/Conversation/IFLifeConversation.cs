@@ -5,22 +5,51 @@ using UnityEngine;
 namespace IFLife {
 public partial class IFLifeApp {
     static readonly Rect ConversationPanel=new Rect(30,390,930,405);
+    static readonly Rect EndingConversationPanel=new Rect(622,474,946,342);
     Texture2D conversationReference;
     GUIStyle conversationInput;
     int conversationTab,lastConversationSequence=-1;
     bool conversationPinned=true;
-    Rect ChatRect(float x,float y,float w,float h){return new Rect(30+(x-31)*930/973f,390+(y-407)*405/424f,w*930/973f,h*405/424f);}
+    Rect ActiveConversationPanel=>game.s.phase=="ending"?EndingConversationPanel:ConversationPanel;
+    int ConversationSender=>!network&&game.s.phase=="ending"?Mathf.Clamp(endingChatSpeaker,0,game.s.players.Count-1):FocusPlayer;
+    Rect ChatRect(float x,float y,float w,float h){
+        var panel=ActiveConversationPanel;
+        return new Rect(panel.x+(x-31)*panel.width/973f,panel.y+(y-407)*panel.height/424f,w*panel.width/973f,h*panel.height/424f);
+    }
+    void ResetConversationView(){
+        conversationTab=0;
+        lastConversationSequence=-1;
+        conversationPinned=true;
+        chatScroll=Vector2.zero;
+        chatInput="";
+        endingChatSpeaker=0;
+    }
     void ChatReference(Rect r,Rect source){if(conversationReference!=null)Crop(r,conversationReference,source);}
     bool ChatInputCapturesEvent(bool visible){
         if(!visible)return false;
         var e=Event.current;
-        return ((e.isMouse||e.type==EventType.ScrollWheel)&&ConversationPanel.Contains(e.mousePosition))||
+        return ((e.isMouse||e.type==EventType.ScrollWheel)&&ActiveConversationPanel.Contains(e.mousePosition))||
             (e.isKey&&GUI.GetNameOfFocusedControl()=="conversation.message");
     }
     void ChatScreen(){
+        bool onEnding=game.s.phase=="ending";
+        if(onEnding&&Event.current.type==EventType.KeyDown&&Event.current.keyCode==KeyCode.Escape&&string.IsNullOrEmpty(Input.compositionString)){
+            ToggleEndingConversation();
+            Event.current.Use();
+            return;
+        }
         bool enterRequested=GUI.enabled&&GUI.GetNameOfFocusedControl()=="conversation.message"&&Event.current.type==EventType.KeyDown&&Event.current.keyCode==KeyCode.Return&&string.IsNullOrEmpty(Input.compositionString);if(enterRequested)Event.current.Use();
         if(conversationReference==null)conversationReference=Resources.Load<Texture2D>("Conversation/conversation-reference");
-        if(conversationReference!=null)Crop(ConversationPanel,conversationReference,new Rect(31,407,973,424));else Frame(ConversationPanel);
+        var panel=ActiveConversationPanel;
+        if(conversationReference!=null)Crop(panel,conversationReference,new Rect(31,407,973,424));else Frame(panel);
+        if(onEnding){
+            Fill(new Rect(panel.xMax-174,panel.y+5,164,42),navy);
+            if(Button(new Rect(panel.xMax-162,panel.y+8,146,34),"대화 닫기")){ToggleEndingConversation();return;}
+            if(!network&&Button(new Rect(panel.x+278,panel.y+9,322,33),"보내는 사람 · "+game.s.players[ConversationSender].name+"  ›")){
+                endingChatSpeaker=(ConversationSender+1)%game.s.players.Count;
+                GUI.FocusControl(null);
+            }
+        }
         string[] tabs={"공용 기록", "채팅", "감정표현"};Fill(ChatRect(47,476,657,57),navy);
         for(int i=0;i<3;i++){
             Rect tab=ChatRect(52+i*220,481,207,46);if(Button(tab,"     "+tabs[i],conversationTab==i)){conversationTab=i;chatScroll=Vector2.zero;conversationPinned=false;GUI.FocusControl(null);}
@@ -44,7 +73,7 @@ public partial class IFLifeApp {
         bool canSend=Time.unscaledTime-lastChat>=2&&!string.IsNullOrWhiteSpace(chatInput);bool enter=enterRequested;
         bool submit=Button(ChatRect(575,760,127,46),"➤ 보내기",true,canSend);
         if(enter)submit|=canSend;
-        if(submit){lastChat=Time.unscaledTime;Send("chat",text:chatInput.Trim(),player:FocusPlayer);chatInput="";conversationTab=1;conversationPinned=true;chatScroll.y=100000;GUI.FocusControl("conversation.message");}
+        if(submit){lastChat=Time.unscaledTime;Send("chat",text:chatInput.Trim(),player:ConversationSender);chatInput="";conversationTab=1;conversationPinned=true;chatScroll.y=100000;GUI.FocusControl("conversation.message");}
         for(int i=0;i<6;i++){
             Rect r=ChatRect(729+(i%3)*86,547+(i/3)*83,76,72);
             if(Button(r,"",false,ReactionAvailable))SendMatchReaction(i);

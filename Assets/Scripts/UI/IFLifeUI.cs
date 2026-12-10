@@ -89,6 +89,7 @@ public partial class IFLifeApp {
         if(!NegativeEventVisible)negativeVisualSerial=-1;
         bool blockingTransition=NegativeEventVisible||ItemPopupVisible||DiceVisible;
         bool boardVisible=started&&game.s.players.Count>0&&game.s.phase!="lobby";
+        if(boardVisible&&game.s.phase=="ending")InitializeEndingPresentation(game.s.players.Count);
         bool conversationVisible=boardVisible&&chatOpen&&!boardOnly&&!CareerScreenVisible&&!BoardMoving&&!MenuOverlayOpen&&!blockingTransition;
         bool chatHit=ChatInputCapturesEvent(conversationVisible);
         GUI.enabled=!MenuOverlayOpen&&!blockingTransition&&!chatHit;
@@ -97,7 +98,7 @@ public partial class IFLifeApp {
         else{
             Fill(new Rect(0,0,1600,900),navy);TopBar();
             if(!started||game.s.players.Count==0){GUI.matrix=Matrix4x4.identity;return;}
-            if(game.s.phase=="ending"){Frame(new Rect(18,100,1140,48));OneLine(new Rect(40,107,1095,32),"LIFE MEMORIES  ·  우리의 선택, 서로 다른 삶",18,gold,true,TextAnchor.MiddleCenter);EndingScreen();}
+            if(game.s.phase=="ending")EndingScreen();
             else{
                 StageBar();
                 GUI.enabled=!MenuOverlayOpen&&!blockingTransition&&!chatHit&&!CareerScreenVisible&&!BoardMoving;
@@ -137,10 +138,7 @@ public partial class IFLifeApp {
         ResetCharacterPresentation();
         CloseMatchOverlay();
         boardOnly=chatOpen=false;
-        conversationTab=0;
-        lastConversationSequence=-1;
-        conversationPinned=true;
-        chatInput="";
+        ResetConversationView();
         game.s=new Session();
         notice="";
     }

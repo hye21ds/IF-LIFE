@@ -1,14 +1,25 @@
 # 마지막 엔딩 화면
 
-네이비·골드 참가자 카드와 밝은 회고 패널로 구성합니다. 제공된 디자인에서 글씨 없는 캠퍼스 배경과 능력치 아이콘만 사용하며 이름·승리·직업·엔딩·능력치는 실제 데이터로 표시합니다.
+선택한 사람의 직업 엔딩을 상단에 크게 표시합니다. 아래 참가자 카드를 어디든 누르거나 좌우 방향키를 쓰면 2~4명의 결과를 번갈아 볼 수 있습니다. LAN 참가자는 자신의 결과부터 봅니다.
 
-- 2~4명 참가자 전원 엔딩 카드, 개별 기록 보기
-- 기존 최초 100 도달 승리·공동 승리 판정 유지
-- 선택한 사람의 엔딩 설명, 목표 달성 여부, 성장도, 전체 선택 기록 스크롤
-- 최종 능력치 5종의 실제 수치와 100 기준 막대
-- 재도전은 온라인 방장만 실행, 함께 대화하기는 기존 채팅 연결
-- 저장은 기존 완료 시 저장 절차 유지
+- 엔딩에 반영된 선택과 대표 기억은 왼쪽에 표시합니다. 일반 엔딩에는 실제로 플레이한 장면이 나타납니다.
+- 오른쪽에는 성장도 100 최초 도달 순위와 처음 선택한 인생 목표를 따로 표시합니다. 두 결과와 직업 엔딩은 각각 판정합니다.
+- 회고에서 고른 ‘사람’과 ‘기회’에 따라 상단 일러스트가 달라집니다. 종료 화면의 대화창은 오른쪽 아래에서 열리고, 같은 PC에서는 보낼 사람을 정할 수 있습니다. LAN 재도전은 방장이 시작합니다.
+- 전체 기록은 행별로 필요한 높이를 계산해 스크롤로 표시합니다. 대표 엔딩 36종은 직업과 실제 선택 기록을 사용해 결정합니다.
 
-## 글씨 잘림 보완
-설명·목표·선택 기록은 실제 줄바꿈 높이를 측정한 하나의 스크롤 영역에 표시합니다. 기록 행마다 필요한 높이를 따로 계산합니다. 지난 인생 기록도 고정 2500 높이 대신 실제 문장 높이로 표시합니다.
-공통 본문·제목·버튼은 가로와 세로 공간을 모두 확인해 글꼴을 맞추고, 매우 긴 제한 영역의 문구는 말줄임 처리합니다. 전체 내용은 엔딩/기록 스크롤에서 유지합니다. 한글 여러 줄·좁은 버튼·Unicode 자동 검사는 TextLayoutSetup.Build로 실행합니다.
+## 배경 이미지
+
+내장 ImageGen으로 다음 두 이미지를 만들었습니다. 문구·초상·테두리는 Unity에서 표시합니다.
+
+- [함께한 사람](../Assets/Resources/Endings/ending-city-connections.png)
+- [기억에 남은 기회](../Assets/Resources/Endings/ending-city-opportunity.png)
+
+### 생성 프롬프트
+
+**함께한 사람**
+
+> Use case: illustration-story. Wide 16:9 game ending background for IF LIFE, a painterly isometric Korean university-city board game. At late blue hour small groups of old friends gather by a warm illuminated riverside plaza, tiny people seen from a distance, golden street lamps, brick campus architecture, calm reflections, amber windows. On the left reserve deep indigo dusk and clean, very low-detail shadows for live text. Put the memorable plaza mostly center-right and keep gentle depth. Premium cozy stylized 3D illustration with hand-painted textures, navy and muted gold. Full bleed. No lettering, numbers, logos, frame, icons or UI.
+
+**기억에 남은 기회**
+
+> Use case: illustration-story. Wide 16:9 game ending background for IF LIFE, a cozy painterly isometric Korean university-city board game. A riverside road and graceful bridge leading toward a university district and city skyline in a soft gold dawn. Distant buildings, a few warm glowing windows, subtle indigo shadows, atmospheric amber horizon. The distinctive bridge and skyline sit center-right; left side is deep navy, subdued and spacious for live text. Premium stylized 3D game key art with hand-painted texture, matched navy and muted gold. Full bleed. No lettering, numbers, logos, frame, cards or UI.

@@ -8,7 +8,7 @@ public partial class IFLifeApp {
 
     void SendMatchReaction(int index){
         lastReaction=Time.unscaledTime;
-        Send("reaction",index,player:FocusPlayer);
+        Send("reaction",index,player:ConversationSender);
         conversationPinned=true;
         chatScroll.y=100000;
     }
