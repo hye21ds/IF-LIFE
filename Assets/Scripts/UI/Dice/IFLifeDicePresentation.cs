@@ -23,7 +23,7 @@ public partial class IFLifeApp {
         }
         DrawDiceProgress(new Rect(371,683,807,31),DicePresentationProgress(diceTable==null?0:diceTable.Elapsed,!rolling));
         if(rolling)OneLine(new Rect(360,746,830,43),"바닥에 닿아 완전히 멈추면 결과가 결정됩니다",21,cream,true,TextAnchor.MiddleCenter);
-        else { Frame(new Rect(350,518,900,146),false,true);Frame(new Rect(355,523,890,136));OneLine(new Rect(375,530,850,118),game.s.dice+"칸으로 이동",84,gold,true,TextAnchor.MiddleCenter);OneLine(new Rect(360,746,830,43),"도시의 칸을 따라 이동합니다",21,cream,true,TextAnchor.MiddleCenter); }
+        else { Frame(new Rect(350,385,900,130),false,true);Frame(new Rect(355,390,890,120));OneLine(new Rect(375,394,850,112),game.s.dice+"칸으로 이동",68,gold,true,TextAnchor.MiddleCenter);OneLine(new Rect(360,746,830,43),"도시의 칸을 따라 이동합니다",21,cream,true,TextAnchor.MiddleCenter); }
     }
     void DiceOrbit(Vector3 viewport,int index){
         if(viewport.z<=0)return;Vector2 center=new Vector2(DiceView.x+viewport.x*DiceView.width,DiceView.y+(1-viewport.y)*DiceView.height);float phase=Time.unscaledTime*2.3f+index*Mathf.PI;
@@ -46,5 +46,6 @@ public partial class IFLifeApp {
     }
 }
 }
+
 
 
