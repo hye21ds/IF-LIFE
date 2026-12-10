@@ -24,7 +24,7 @@ public partial class IFLifeApp {
                 s.dicePositionA=diceTable.Position(0);s.dicePositionB=diceTable.Count>1?diceTable.Position(1):Vector3.zero;s.diceRotationA=diceTable.Rotation(0);s.diceRotationB=diceTable.Count>1?diceTable.Rotation(1):Quaternion.identity;
                 game.Roll(diceTable.First,diceTable.Second);diceAwaitingResult=false;diceResultUntil=Time.unscaledTime+DiceResultDuration;
             }
-        }else if(client&&(s.phase=="choice"||s.phase=="result"||s.phase=="career"||s.phase=="navigation-route"||s.phase=="roulette")&&s.diceA>0&&diceAwaitingResult){
+        }else if(client&&(s.phase=="choice"||s.phase=="result"||s.phase=="career"||s.phase=="navigation-route"||s.phase=="roulette"||s.phase=="roulette-result")&&s.diceA>0&&diceAwaitingResult){
             EnsurePhysicalDice();diceTable.ApplyResult(s.dicePositionA,s.diceRotationA,s.dicePositionB,s.diceRotationB);diceAwaitingResult=false;diceResultUntil=Time.unscaledTime+DiceResultDuration;
         }
         if(DiceVisible&&diceTable!=null)diceTable.Render();

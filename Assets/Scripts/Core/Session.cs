@@ -10,6 +10,7 @@ namespace IFLife {
     public bool singleDie;public bool positionProgress,positionPrelude,positionLanding;public string positionLandingCard="";public int positionRound,positionSocialMask,positionChoices;
     public string pendingLandingFollowup="";public int pendingLandingFollowupPlayer=-1;
     public bool freeStageNavigation;public int sharedTurningIndex=-1;public int growthRaceStep;
+    public bool turningResultSpin;
     public bool choiceResultPending;public int[] choiceBefore=new int[0],choiceAfter=new int[0];
     public int systemVersion=2,turningIndex=-1;public bool turningDone;
     public string negativeCard="";public int[] negativeBefore=new int[0],negativeAfter=new int[0];
@@ -17,6 +18,7 @@ namespace IFLife {
     public int conversationSerial;public List<ConversationEntry> conversation=new List<ConversationEntry>();
     public List<Player> players=new List<Player>(); public List<string> feed=new List<string>(),chat=new List<string>();
     public int communitySerial,communityStage;public int[] communityParticipants=new int[0];
+    public CommunityOutcome[] communityOutcomes=new CommunityOutcome[0];
     public int boardMoveSerial,boardMovePlayer,boardMoveFrom,boardMoveTo;
     public int diceA,diceB,diceSeed; public Vector3 dicePositionA,dicePositionB; public Quaternion diceRotationA,diceRotationB;
     public int stage,round,turn,serial,dice; public string phase="lobby",card="",result="",pendingPlayer="";

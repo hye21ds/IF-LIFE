@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Linq;
 using IFLife;
 using UnityEditor;
 using UnityEngine;
@@ -19,9 +20,8 @@ public static class CharacterSetup {
         foreach(string reaction in new[]{"박수","축하","응원","놀람","슬픔","고민"})Require(CharacterArtwork.Reaction(reaction)!=null,"reaction "+reaction);
         Require(CharacterArtwork.Load("Effects/character_shadow")!=null,"shadow");var fx=CharacterArtwork.Load("Effects/stage_up_8frames");Require(fx!=null&&fx.width==2048&&fx.height==256,"8 frame growth effect");
         var state=new Session{stage=4};state.players.Add(new Player{name="테스트",avatar=3,route="진학"});var copy=JsonUtility.FromJson<Session>(JsonUtility.ToJson(state));Require(CharacterArtwork.Body(copy.players[0].avatar,copy.stage)==CharacterArtwork.Body(3,4),"network state preserves appearance selection");
-        var content=JsonUtility.FromJson<Content>(Resources.Load<TextAsset>("Cards/events").text);var model=new LifeGame(content);model.Add("A",0,0);model.Add("B",1,1);model.s.stage=2;model.s.phase="social";model.s.card="C02";model.s.votes=new[]{0,1};model.ResolveSocial();Require(model.s.communityParticipants.Length==1&&model.s.communityParticipants[0]==0&&model.s.communityStage==2&&model.s.communitySerial==1,"final participants and original stage survive stage advance");
-        var shared=JsonUtility.FromJson<Session>(JsonUtility.ToJson(model.s));Require(shared.communityParticipants.Length==1&&shared.communityStage==2,"community snapshot survives network serialization");
-        Debug.Log("IF LIFE CHARACTER CHECKS PASSED: 59 images, all four avatars and six stages");
+        CheckCommunityResults();
+        Debug.Log("IF LIFE CHARACTER CHECKS PASSED: 59 images, four avatars, six stages and timed community results");
     }
     public static void Build(){
         foreach(string path in Directory.GetFiles("Assets/Resources/Characters","*.png",SearchOption.AllDirectories)){
@@ -30,5 +30,54 @@ public static class CharacterSetup {
         }
         Tests();LoginSetup.Build();
     }
+
+    static LifeGame CommunityMatch(int count){
+        var content=JsonUtility.FromJson<Content>(Resources.Load<TextAsset>("Cards/events").text);
+        var model=new LifeGame(content);
+        for(int i=0;i<count;i++){
+            model.Add("P"+i,i,0);
+            model.s.players[i].ready=true;
+        }
+        Require(model.StartPositionGame(),"community match starts");
+        model.s.phase="social";
+        model.s.card="C01";
+        model.s.stage=2;
+        model.s.positionSocialMask=1;
+        model.s.votes=Enumerable.Repeat(-1,count).ToArray();
+        model.s.remaining=15;
+        return model;
+    }
+
+    static void CheckCommunityResults(){
+        var model=CommunityMatch(4);
+        var players=model.s.players;
+        players[0].stats=new[]{24,19,19,19,19};
+        Require(model.Vote(0,0)&&model.Vote(1,0),"joined votes accepted");
+        players[1].connected=false;
+        players[3].connected=false;
+        model.Tick(1);
+        Require(model.s.phase=="social"&&model.s.votes[1]==0&&model.s.votes[3]==-1,"disconnect retains previous vote and cannot skip connected seat");
+        Require(!model.Vote(3,0)&&model.Vote(2,1),"connected seats can settle their own vote");
+        model.Tick(.1f);
+        Require(model.s.phase=="social-result"&&model.s.communityParticipants.SequenceEqual(new[]{0,1})&&model.s.communityStage==2,"settlement latches valid attendance and original stage");
+        Require(model.s.communityOutcomes[0].effect=="돈 -5 · 행복 +5"&&model.s.communityOutcomes[1].effect.Contains("인간관계 +3"),"settlement reflects complete capped stat change");
+        Require(!model.s.communityOutcomes[2].automaticRest&&model.s.communityOutcomes[3].automaticRest,"explicit rest differs from automatic rest");
+        Require(players[0].history.Last().cause.Contains("P1")&&players[0].history.Last().tags.SequenceEqual(new[]{"community"}),"shared memory keeps companion and its own tag");
+        Require(players[2].history.Last().effect=="건강 +3"&&players.All(p=>p.history.Count(h=>h.card=="C01")==1),"every seat records one exact outcome");
+        var snapshot=JsonUtility.FromJson<Session>(JsonUtility.ToJson(model.s));
+        Require(snapshot.phase=="social-result"&&snapshot.communityOutcomes.Length==4&&snapshot.players[0].history.Last().cause.Contains("P1"),"result and memories travel in the session snapshot");
+        model.ResolveSocial();
+        model.Tick(LifeGame.SocialResultDuration-.5f);
+        Require(model.s.phase=="social-result"&&players.All(p=>p.history.Count(h=>h.card=="C01")==1),"result stays briefly without settling again");
+        model.Tick(1);
+        Require(model.s.phase!="social-result"&&model.s.turn==1,"result timer resumes the next turn");
+
+        var timeout=CommunityMatch(2);
+        timeout.Tick(14.5f);
+        Require(timeout.s.phase=="social","connected voters receive all 15 seconds");
+        timeout.Tick(.6f);
+        Require(timeout.s.phase=="social-result"&&timeout.s.communityParticipants.Length==0&&timeout.s.communityOutcomes.All(result=>result.automaticRest),"no votes at the deadline settles as rest");
+    }
+
     static void Require(bool ok,string message){if(!ok)throw new Exception("Character check failed: "+message);}
 }

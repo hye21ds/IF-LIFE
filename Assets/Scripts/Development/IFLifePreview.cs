@@ -110,12 +110,13 @@ public partial class IFLifeApp {
 
     IEnumerator ReviewScreens(){
         string[] allScreens={"01-main","02-lobby","03-board","04-event","05-followup","06-social","07-inventory","08-ending","09-records","10-settings","11-chat","12-four-player-social","13-help","14-player","15-reward","16-result","17-four-ending","18-four-lobby","19-board-full","20-characters-four","21-characters-growth","22-characters-community","23-character-aged","24-characters-reactions","25-conversation-all","26-conversation-chat","27-conversation-reaction","28-conversation-empty","29-conversation-history","30-item-book","31-item-health","32-item-hobby","33-item-social","34-item-money","35-item-discount-ready","36-item-discount-used","37-dice-popup-rolling","38-dice-popup-result","39-negative-warning","40-board-walk","41-career-choice","42-final-growth","43-final-review","44-career-ending","45-turning-wheel","46-negative-bag","47-four-pawn-stack","48-three-ending","49-four-ending-lan-guest","50-four-ending-history","51-four-ending-chat","52-four-ending-general"};
+        string[] gameplayScreens={"53-community-vote-chat","54-community-result","55-first-wheel","56-shared-wheel","57-career-callback","58-community-ending","59-docked-goal"};
         string[] args=Environment.GetCommandLineArgs();
         int filter=Array.IndexOf(args,"-qa-ui-only");
-        var screens=allScreens;
+        var screens=allScreens.Concat(gameplayScreens).ToArray();
         if(filter>=0){
             string[] names=filter+1<args.Length?args[filter+1].Split(',').Select(name=>name.Trim()).Where(name=>name.Length>0).ToArray():Array.Empty<string>();
-            screens=allScreens.Where(screen=>names.Any(name=>screen.IndexOf(name,StringComparison.OrdinalIgnoreCase)>=0)).ToArray();
+            screens=screens.Where(screen=>names.Any(name=>screen.IndexOf(name,StringComparison.OrdinalIgnoreCase)>=0)).ToArray();
             if(screens.Length==0){
                 Debug.LogError("No UI review names matched. Usage: -qa-ui -qa-ui-only ending,43-final-review");
                 Application.Quit(2);
@@ -126,7 +127,8 @@ public partial class IFLifeApp {
         foreach(string name in screens){
             settings=false;showRecords=false;chatOpen=false;inventoryOpen=false;helpOpen=false;inspectedPlayer=-1;boardOnly=false;
             SetupLocal();
-            if(name=="08-ending")PrepareEndingPreview(2);
+            if(gameplayScreens.Contains(name))PrepareGameplayRevisionPreview(name);
+            else if(name=="08-ending")PrepareEndingPreview(2);
             else if(name=="48-three-ending")PrepareEndingPreview(3);
             else if(name=="17-four-ending"||name=="49-four-ending-lan-guest"||name=="50-four-ending-history")
                 PrepareEndingPreview(4,name=="49-four-ending-lan-guest",name=="50-four-ending-history");
@@ -199,6 +201,88 @@ public partial class IFLifeApp {
         }
         if(filter>=0){Application.Quit(0);yield break;}
         SetupLocal();StartGame();qaMode=false;notice="새로운 디자인으로 IF LIFE를 시작합니다.";
+    }
+
+    void PrepareGameplayRevisionPreview(string screen){
+        if(screen=="58-community-ending"){
+            PrepareEndingPreview(4);
+            PrepareCommunityPreview();
+            game.s.players[0].stats[0]-=2;
+            game.Vote(1,0);
+            game.Vote(2,1);
+            game.Vote(3,1);
+            game.ResolveSocial(showResult:true);
+            game.s.phase="ending";
+            SelectEndingPlayer(0);
+            return;
+        }
+        if(screen=="53-community-vote-chat"||screen=="54-community-result"){
+            game.Add("하늘",2,2);
+            game.Add("나래",3,0);
+            foreach(var player in game.s.players)player.ready=true;
+            StartGame();
+            game.s.players[0].stats=new[]{30,18,16,16,17};
+            game.s.players[1].stats=new[]{22,21,19,19,19};
+            game.s.players[2].stats=new[]{4,11,12,10,15};
+            PrepareCommunityPreview();
+            if(screen=="54-community-result"){
+                game.Vote(1,0);
+                game.Vote(2,1);
+                game.Vote(3,1);
+                game.ResolveSocial(showResult:true);
+            }else{
+                chatOpen=true;
+                conversationTab=1;
+                game.RecordConversation("chat",game.s.players[1],"이번에는 같이 갈까요?");
+                game.RecordConversation("chat",game.s.players[0],"저는 참여할게요!");
+            }
+            return;
+        }
+        StartGame();
+        var current=game.Current;
+        if(screen=="55-first-wheel"||screen=="56-shared-wheel"){
+            current.careerId="JOB04";
+            current.route="취업";
+            game.s.stage=3;
+            game.s.phase="roulette";
+            if(screen=="56-shared-wheel"){game.s.sharedTurningIndex=0;game.SpinTurning();}
+            return;
+        }
+        if(screen=="57-career-callback"){
+            current.careerId="JOB05";
+            current.route="창업";
+            game.s.stage=3;
+            game.s.phase="choice";
+            game.s.card="J_JOB05_2";
+            if(!game.Choose(1))throw new InvalidOperationException("Could not prepare job story history.");
+            game.s.phase="choice";
+            game.s.card="J_JOB05_3";
+            game.s.remaining=17;
+            return;
+        }
+        current.position=25;
+        current.furthestBoardStage=4;
+        current.careerId="JOB04";
+        current.route="취업";
+        current.stats[0]=29;
+        current.goal=0;
+        game.s.stage=4;
+        game.s.phase="choice";
+        game.s.positionPrelude=false;
+        game.s.positionLanding=true;
+        game.s.card="G125";
+        game.s.remaining=19;
+        chatOpen=true;
+        conversationTab=1;
+        game.RecordConversation("chat",game.s.players[1],"경제적 안정 목표는 돈이 35 이상이어야 해요.");
+    }
+
+    void PrepareCommunityPreview(){
+        game.s.phase="social";
+        game.s.card="C01";
+        game.s.remaining=15;
+        game.s.votes=Enumerable.Repeat(-1,game.s.players.Count).ToArray();
+        game.Vote(0,0);
     }
 
     IEnumerator CaptureReviewScreen(string root,string name){

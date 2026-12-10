@@ -25,7 +25,12 @@ public partial class IFLifeApp {
     }
 
     int inspectedBoardTile=-1;
-    Rect BoardArea {get{return boardOnly?new Rect(19,145,1104,724):new Rect(19,145,1104,562);}}
+    Rect BoardArea{
+        get{
+            float height=boardOnly?724:BoardChatDockVisible?PlayConversationPanel.yMin-160:562;
+            return new Rect(19,145,1104,height);
+        }
+    }
 
     void DrawBoardPawns(Rect area){
         var players=game.s.players;

@@ -6,6 +6,8 @@ public partial class IFLifeApp {
     Texture2D turningSkin,turningDisk,turningPointer;
     int turningVisualSerial=-1,turningResultSound=-1,lastTurningTick=-1;float turningStarted,lastTurningTickTime=-10;
     static readonly int[] TurningSectors={1,2,3,0};
+    static readonly Color[] TurningSectorColors={new Color(.62f,.18f,.18f),new Color(.97f,.66f,.20f),new Color(.27f,.43f,.23f),new Color(.16f,.40f,.62f)};
+    static readonly string[] TurningLegend={"경제 위기","새로운 배움","함께하는 사람","휴식"};
     Rect TurningRect(float x,float y,float w,float h){return new Rect(x*1600/1672f,y*900/941f,w*1600/1672f,h*900/941f);}
     void TurningText(float x,float y,float w,float h,string text,int size,Color color,bool bold=true){OneLine(TurningRect(x,y,w,h),text,size,color,bold,TextAnchor.MiddleCenter);}
     public static float TurningStopAngle(int index){return Mathf.Repeat((1-Mathf.Clamp(index,0,3))*90,360);}
@@ -13,12 +15,11 @@ public partial class IFLifeApp {
     public static int TurningPointerIndex(float angle){int quarter=((4-Mathf.RoundToInt(Mathf.Repeat(angle,360)/90))%4+4)%4;return TurningSectors[quarter];}
     public static Texture2D BuildTurningDisk(){
         const int size=1024;var texture=new Texture2D(size,size,TextureFormat.RGBA32,false){name="IF LIFE rotating turning wheel",wrapMode=TextureWrapMode.Clamp,filterMode=FilterMode.Bilinear};
-        Color[] tones={new Color(.62f,.18f,.18f),new Color(.97f,.66f,.20f),new Color(.27f,.43f,.23f),new Color(.16f,.40f,.62f)};
         var pixels=new Color32[size*size];
         for(int y=0;y<size;y++)for(int x=0;x<size;x++){
             float dx=x-511.5f,dy=y-511.5f,radius=Mathf.Sqrt(dx*dx+dy*dy);if(radius>511)continue;
             float angle=Mathf.Atan2(dy,dx)*Mathf.Rad2Deg;float quarter=Mathf.Repeat(90-angle+45,360)/90;
-            int sector=TurningSectors[Mathf.FloorToInt(quarter)%4];Color color=tones[sector]*Mathf.Lerp(.63f,1.13f,radius/511);color.a=1;
+            int sector=TurningSectors[Mathf.FloorToInt(quarter)%4];Color color=TurningSectorColors[sector]*Mathf.Lerp(.63f,1.13f,radius/511);color.a=1;
             float edge=Mathf.Min(quarter-Mathf.Floor(quarter),1-(quarter-Mathf.Floor(quarter)))*90*Mathf.Deg2Rad*radius;
             if(edge<4||radius>504)color=new Color(1,.83f,.40f);
             if(radius>509)color.a=Mathf.Clamp01(511-radius);
@@ -47,37 +48,52 @@ public partial class IFLifeApp {
     void DrawTurningDisk(float angle){
         if(turningDisk==null)turningDisk=BuildTurningDisk();Rect wheel=TurningWheelBounds();var matrix=GUI.matrix;
         GUI.matrix=TurningRotationMatrix(matrix,wheel,angle);Image(wheel,turningDisk);
-        float[] xx={282,446,610,446},yy={430,266,430,594};
-        for(int i=0;i<4;i++){
-            string title=game.careers.turnings[i].title;
-            Txt(TurningRect(xx[i],yy[i],180,100),title,24,i==1?ink:cream,true,TextAnchor.MiddleCenter);
-        }
         Circle(wheel.center.x,wheel.center.y,35,gold);Circle(wheel.center.x,wheel.center.y,29,new Color(.40f,.24f,.07f));
         GUI.matrix=matrix;
         // Only a transparent gold tip is overlaid; no rectangular screenshot background.
         if(turningPointer==null)turningPointer=BuildTurningPointer();Image(TurningRect(512,194,48,60),turningPointer);
     }
+    void DrawTurningLegend(int active){
+        for(int i=0;i<TurningLegend.Length;i++){
+            float x=898+i*165;
+            Rect cell=TurningRect(x,164,155,45);
+            Frame(cell,false,i==active);
+            Rect swatch=TurningRect(x+12,178,15,15);
+            Fill(swatch,TurningSectorColors[i]);
+            Outline(swatch,1,new Color(1f,.83f,.4f,.85f));
+            TurningText(x+36,168,111,37,TurningLegend[i],21,i==active?gold:cream);
+        }
+    }
     void TurningWheelScreen(){
         if(turningSkin==null)turningSkin=Resources.Load<Texture2D>("Turning/turning-wheel-skin");
         var s=game.s;var person=game.Current;bool result=s.phase=="roulette-result";
-        if(result&&turningVisualSerial!=s.serial){turningVisualSerial=s.serial;turningStarted=Time.unscaledTime-Mathf.Clamp(8-s.remaining,0,8);lastTurningTick=-1;}
-        float progress=result?Mathf.Clamp01((Time.unscaledTime-turningStarted)/3):0;bool spinning=result&&progress<1;
-        float angle=result?TurningWheelAngle(s.turningIndex,progress):0;
+        if(!result){turningVisualSerial=-1;turningResultSound=-1;}
+        bool animate=result&&s.turningResultSpin;
+        if(animate&&turningVisualSerial!=s.serial){
+            turningVisualSerial=s.serial;
+            float elapsed=Mathf.Max(0,LifeGame.TurningReadSeconds+LifeGame.TurningSpinSeconds-s.remaining);
+            turningStarted=Time.unscaledTime-elapsed;
+            lastTurningTick=-1;
+        }
+        float progress=animate?Mathf.Clamp01((Time.unscaledTime-turningStarted)/LifeGame.TurningSpinSeconds):1;
+        bool spinning=animate&&progress<1;
+        float angle=!result?0:animate?TurningWheelAngle(s.turningIndex,progress):TurningStopAngle(s.turningIndex);
         Fill(new Rect(0,0,1600,900),navy);if(turningSkin!=null)Image(new Rect(0,0,1600,900),turningSkin);
-        TurningText(500,8,690,66,person.name+" · 인생의 전환점 룰렛",43,gold);
+        TurningText(478,8,728,66,person.name+(result&&!animate?" · 이번 판 공통 전환점":" · 인생의 전환점 룰렛"),43,gold);
         TurningText(520,79,650,38,"인생 성장도 "+LifeGame.Growth(person)+" / 100 · "+(game.CareerOf(person)?.name??person.route),24,cream,false);
         DrawTurningDisk(angle);
+        DrawTurningLegend(result&&!spinning?s.turningIndex:-1);
         if(Event.current.type==EventType.Repaint&&spinning){int tick=Mathf.FloorToInt(angle/45);if(tick!=lastTurningTick&&Time.unscaledTime-lastTurningTickTime>.08f){lastTurningTick=tick;lastTurningTickTime=Time.unscaledTime;PlaySound("ui-click",.4f);}}
         if(result&&!spinning){
-            if(Event.current.type==EventType.Repaint&&turningResultSound!=s.serial){turningResultSound=s.serial;PlaySound("stage-up",.6f);}
+            if(animate&&Event.current.type==EventType.Repaint&&turningResultSound!=s.serial){turningResultSound=s.serial;PlaySound("stage-up",.6f);}
             var turning=game.careers.turnings[s.turningIndex];
             TurningText(1001,380,450,92,turning.title,32,gold);
-            Txt(TurningRect(963,514,532,50),turning.description,21,cream,false,TextAnchor.MiddleCenter);
+            Txt(TurningRect(963,510,532,46),turning.description,22,cream,false,TextAnchor.MiddleCenter);
             string effect=person.history.LastOrDefault(h=>h.card==turning.id)?.effect??LifeGame.Effect(new Choice{delta=turning.delta});
-            TurningText(968,565,523,32,effect,21,gold);
+            TurningText(955,561,542,38,(MyTurn?"내 변화 · ":person.name+"의 변화 · ")+effect,23,gold);
         }else {
             TurningText(1162,360,124,111,"?",88,gold);
-            TurningText(960,523,539,58,spinning?"룰렛을 돌려 전환점을 확인하는 중…":"룰렛을 돌려 다음 이벤트를 결정하세요!",23,cream,false);
+            TurningText(938,523,588,58,spinning?"이번 판의 공통 전환점을 뽑는 중…":"한 판에 한 번 뽑아 모두에게 적용합니다.",24,cream,false);
         }
         Rect action=TurningRect(957,649,529,104);bool enabled=MyTurn&&!spinning;
         if(enabled&&action.Contains(Event.current.mousePosition))Fill(action,new Color(1,.94f,.65f,.06f));

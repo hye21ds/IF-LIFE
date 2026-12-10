@@ -58,7 +58,7 @@ public partial class LifeGame {
         }
         if(s.stage>=3&&!Current.personalTurningDone){
             s.positionChoices++;
-            s.phase="roulette";s.remaining=20;
+            BeginTurning();
             return;
         }
 

@@ -4,8 +4,66 @@ namespace IFLife {
 public partial class LifeGame {
     public Career[] CareerOptions(){return careers.careers.Where(c=>c.route==Current.route).ToArray();}
     public bool SelectCareer(int index){if(s.phase!="career"||!string.IsNullOrEmpty(Current.careerId))return false;var options=CareerOptions();if(index<0||index>=options.Length)return false;var job=options[index];Current.careerId=job.id;Current.history.Add(new History{card=job.id,title="직업 선택",choice=job.name,effect="직업 확정"});Current.recent=job.name;s.phase="roll";s.remaining=20;s.serial++;s.boardMoveSerial=0;if(s.positionProgress)ContinuePositionLanding();return true;}
-    public void SpinTurning(){if(s.phase!="roulette")return;if(s.sharedTurningIndex<0)s.sharedTurningIndex=rng.Next(careers.turnings.Length);s.turningIndex=s.sharedTurningIndex;var e=careers.turnings[s.turningIndex];var before=(int[])Current.stats.Clone();Apply(Current,e.delta);var actual=Current.stats.Zip(before,(a,b)=>a-b).ToArray();Current.history.Add(new History{card=e.id,title=e.title,choice=e.description,effect=Effect(new Choice{delta=actual}),tags=e.tags});Current.recent=e.title;s.phase="roulette-result";s.remaining=8;s.serial++;RecordGrowthRace(e.title);}
-    public void NextTurning(){if(s.phase!="roulette-result")return;if(s.positionProgress){Current.personalTurningDone=true;s.turningDone=s.players.All(p=>p.personalTurningDone);s.serial++;s.boardMoveSerial=0;ContinuePositionLanding();return;}s.turn++;s.serial++;if(s.turn<s.players.Count){s.phase="roulette";s.remaining=20;return;}s.turn=0;s.turningDone=true;FinishStage();}
+    public const float TurningSpinSeconds=3;
+    public const float TurningReadSeconds=5;
+
+    void BeginTurning(){
+        if(s.sharedTurningIndex>=0){
+            // A landing can open the result before movement is shown. Keep
+            // its serial here so the board animation can finish first.
+            ShowTurningResult(false);
+            return;
+        }
+        s.turningResultSpin=false;
+        s.phase="roulette";
+        s.remaining=20;
+    }
+
+    public void SpinTurning(){
+        if(s.phase!="roulette")return;
+        bool firstDraw=s.sharedTurningIndex<0;
+        if(firstDraw)s.sharedTurningIndex=rng.Next(careers.turnings.Length);
+        s.serial++;
+        ShowTurningResult(firstDraw);
+    }
+
+    void ShowTurningResult(bool animate){
+        s.turningIndex=s.sharedTurningIndex;
+        s.turningResultSpin=animate;
+        s.phase="roulette-result";
+        s.remaining=TurningReadSeconds+(animate?TurningSpinSeconds:0);
+        var player=Current;
+        var turning=careers.turnings[s.turningIndex];
+        player.personalTurningDone=true;
+        // Practice navigation can revisit this stage within the same match.
+        if(player.history.Any(record=>record.card==turning.id))return;
+        var before=(int[])player.stats.Clone();
+        Apply(player,turning.delta);
+        var actual=player.stats.Zip(before,(after,previous)=>after-previous).ToArray();
+        player.history.Add(new History{card=turning.id,title=turning.title,choice=turning.description,effect=Effect(new Choice{delta=actual}),tags=turning.tags});
+        player.recent=turning.title;
+        RecordGrowthRace(turning.title);
+    }
+
+    public void NextTurning(){
+        if(s.phase!="roulette-result")return;
+        s.turningResultSpin=false;
+        s.serial++;
+        if(s.positionProgress){
+            s.turningDone=s.players.All(player=>player.personalTurningDone);
+            s.boardMoveSerial=0;
+            ContinuePositionLanding();
+            return;
+        }
+        s.turn++;
+        if(s.turn<s.players.Count){
+            BeginTurning();
+            return;
+        }
+        s.turn=0;
+        s.turningDone=true;
+        FinishStage();
+    }
     void OpenCompletion(){
         s.serial++;s.boardMoveSerial=0;
         for(int offset=0;offset<s.players.Count;offset++){int index=(s.turn+offset)%s.players.Count;if(Growth(s.players[index])<100){s.turn=index;s.phase="growth";s.remaining=20;return;}}
@@ -14,6 +72,7 @@ public partial class LifeGame {
     }
     public bool CompleteReview(){if(s.phase!="review"||s.stage!=5||Growth(Current)!=100||string.IsNullOrEmpty(Current.careerId))return false;Current.finalReview=true;Current.finalEndingId=ResolveCareerEnding(Current).id;s.turn=(s.turn+1)%s.players.Count;OpenCompletion();return true;}
     void TickCareer(){
+        if(s.phase=="roulette-result"&&s.turningResultSpin&&s.remaining>TurningReadSeconds)return;
         if(s.remaining>0&&Current.connected)return;
         if(s.phase=="navigation-route")SelectNavigationRoute(0);
         else if(s.phase=="career"){

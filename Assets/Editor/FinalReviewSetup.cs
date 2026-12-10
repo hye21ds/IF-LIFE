@@ -15,6 +15,9 @@ public static class FinalReviewSetup {
   if(IFLifeApp.FinalReviewHighlights(p)[0]!=job)throw new Exception("Opportunity choice did not lead the review");
   p.review="사람";
   if(IFLifeApp.FinalReviewHighlights(p)[0]!=relation)throw new Exception("People choice did not lead the review");
+  var gathering=new History{card="C01",title="동아리 환영 모임",choice="참여하기",cause="종서와 함께했다",tags=new[]{"community"}};
+  p.history.Add(gathering);
+  if(IFLifeApp.FinalReviewHighlights(p)[0]!=gathering)throw new Exception("Actual shared gathering missing from the people recap");
   var peopleFallback=new Player{review="사람"};
   var chosenTheme=new History{card="B12",title="마지막 회고",choice="함께한 사람을 돌아본다"};
   peopleFallback.history.Add(chosenTheme);

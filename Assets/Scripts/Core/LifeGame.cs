@@ -40,7 +40,7 @@ public partial class LifeGame {
         else if(s.phase=="choice"&&(s.remaining<=0||!Current.connected))Choose(content.Get(s.card).defaultChoice);
         else if(s.phase=="result"&&s.remaining<=0){if(pendingItem>=0)ResolveReward(-1);Next();}
         else if(s.phase=="reward"&&s.remaining<=0)ResolveReward(-1);
-        else if(s.phase=="social"&&(s.remaining<=0||s.votes.All(v=>v>=0)))ResolveSocial();
+        else if(s.phase=="social"||s.phase=="social-result")TickSocial();
     }
 }
 }

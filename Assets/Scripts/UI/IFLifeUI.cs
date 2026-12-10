@@ -61,6 +61,9 @@ public partial class IFLifeApp {
     bool MatchInProgress {get{return started&&game.s.players.Count>0&&game.s.running;}}
     bool MenuOverlayOpen {get{return showAchievements||inventoryOpen||helpOpen||settings||showRecords||inspectedPlayer>=0||inspectedBoardTile>=0;}}
     bool LocalDecisionPaused {get{return !network&&MatchInProgress&&MenuOverlayOpen;}}
+    bool ConversationVisible=>started&&game.s.players.Count>0&&game.s.phase!="lobby"&&chatOpen&&!boardOnly&&
+        !CareerScreenVisible&&!BoardMoving&&!MenuOverlayOpen&&!NegativeEventVisible&&!ItemPopupVisible&&!DiceVisible;
+    bool BoardChatDockVisible=>ConversationVisible&&game.s.phase!="ending";
 
     void CloseMatchOverlay(){
         showAchievements=inventoryOpen=helpOpen=settings=showRecords=false;
@@ -71,7 +74,7 @@ public partial class IFLifeApp {
     void OverlayTurnStatus(){
         if(!MatchInProgress)return;
         var s=game.s;
-        string phase=s.phase=="social"?"공동 활동":game.Current.name+"의 차례";
+        string phase=s.phase=="social"?"공동 활동":s.phase=="social-result"?"공동 활동 결과":game.Current.name+"의 차례";
         string status=phase+" · "+(network?TurnSeconds+"초 남음":"선택 시간 일시 정지");
         Frame(new Rect(334,843,932,48),false,true);
         OneLine(new Rect(353,850,691,34),status,20,cream,true);
@@ -90,7 +93,7 @@ public partial class IFLifeApp {
         bool blockingTransition=NegativeEventVisible||ItemPopupVisible||DiceVisible;
         bool boardVisible=started&&game.s.players.Count>0&&game.s.phase!="lobby";
         if(boardVisible&&game.s.phase=="ending")InitializeEndingPresentation(game.s.players.Count);
-        bool conversationVisible=boardVisible&&chatOpen&&!boardOnly&&!CareerScreenVisible&&!BoardMoving&&!MenuOverlayOpen&&!blockingTransition;
+        bool conversationVisible=ConversationVisible;
         bool chatHit=ChatInputCapturesEvent(conversationVisible);
         GUI.enabled=!MenuOverlayOpen&&!blockingTransition&&!chatHit;
         if(!started)MainScreen();
@@ -110,7 +113,7 @@ public partial class IFLifeApp {
                 }else{
                     if(BoardMoving)BoardMovementPanel();
                     else EventScreen();
-                    if(!boardOnly)PlayerStrip(conversationVisible);
+                    if(!boardOnly&&!conversationVisible)PlayerStrip();
                     MatchConversationControls();
                 }
             }

@@ -38,7 +38,7 @@ public partial class IFLifeApp {
         if(EventAction(new Rect(1137,832,207,47),chatOpen&&!boardOnly?"대화 닫기":"도시의 대화",10,false,!BoardMoving)){
             chatOpen=boardOnly||!chatOpen;
             if(chatOpen)boardOnly=false;
-            else GUI.FocusControl(null);
+            else ClosePlayConversation();
         }
         if(EventAction(new Rect(1356,832,231,47),"나의 가방  "+game.s.players[FocusPlayer].items.Count+" / 3",11,false,!BoardMoving))inventoryOpen=true;
     }

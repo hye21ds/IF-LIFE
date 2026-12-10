@@ -16,7 +16,8 @@ public partial class IFLifeApp {
             add(core.LastOrDefault(h=>h.tags!=null&&h.tags.Contains("expansion"))??
                 core.LastOrDefault(h=>h.card!=null&&h.card.StartsWith("JOB"))??preference);
         else if(p.review=="사람")
-            add(core.LastOrDefault(h=>h.tags!=null&&h.tags.Contains("relations"))??
+            add(core.LastOrDefault(IsSharedCommunityMemory)??
+                core.LastOrDefault(h=>h.tags!=null&&h.tags.Contains("relations"))??
                 core.LastOrDefault(h=>(h.effect??"").Contains("인간관계 +"))??preference);
         add(core.LastOrDefault(h=>h.card!=null&&h.card.StartsWith("J_")&&h.tags!=null&&h.tags.Contains("expansion"))??core.LastOrDefault(h=>h.card!=null&&h.card.StartsWith("JOB"))??core.FirstOrDefault(h=>h.card!=null&&h.card.StartsWith("J_")));
         add(core.LastOrDefault(h=>!chosen.Contains(h)&&((h.tags!=null&&h.tags.Contains("crisis"))||(!string.IsNullOrEmpty(h.effect)&&h.effect.Contains("건강")))));
@@ -25,6 +26,7 @@ public partial class IFLifeApp {
         foreach(var h in memories.Reverse())add(h);
         return chosen.ToArray();
     }
+    static bool IsSharedCommunityMemory(History h)=>h?.tags!=null&&h.tags.Contains("community");
     void FinalReviewCrop(Rect target,Rect source){if(finalReviewReference!=null)GUI.DrawTextureWithTexCoords(target,finalReviewReference,new Rect(source.x/1672f,1-(source.y+source.height)/941f,source.width/1672f,source.height/941f));}
     void FinalLifeReviewScreen(){
         if(finalReviewReference==null)finalReviewReference=Resources.Load<Texture2D>("Endings/final-review-reference");
@@ -48,7 +50,8 @@ public partial class IFLifeApp {
                 else if(relations)FinalReviewCrop(new Rect(234,y+15,47,40),new Rect(251,555,47,40));
                 else EventIcon(15,new Rect(238,y+18,39,36));
                 Txt(new Rect(302,y+9,270,53),h.title,22,cream,true,TextAnchor.MiddleLeft);
-                Txt(new Rect(625,y+9,740,54),h.choice+"\n"+(string.IsNullOrEmpty(h.effect)?"능력치 변화 없음":h.effect),19,cream,false,TextAnchor.MiddleLeft);
+                string story=IsSharedCommunityMemory(h)&&!string.IsNullOrEmpty(h.cause)?h.cause:h.choice;
+                Txt(new Rect(625,y+9,740,54),story+"\n"+(string.IsNullOrEmpty(h.effect)?"능력치 변화 없음":h.effect),19,cream,false,TextAnchor.MiddleLeft);
             }else{
                 OneLine(new Rect(302,y+13,270,45),"선택 기록 없음",21,faint,true);Txt(new Rect(625,y+13,740,45),"이 자리에 표시할 추가 선택 기록이 없습니다.",19,faint);
             }

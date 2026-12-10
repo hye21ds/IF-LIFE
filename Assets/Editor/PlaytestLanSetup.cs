@@ -54,6 +54,7 @@ public static class PlaytestLanSetup {
                 Invoke(hostApp,"BroadcastNetworkState");
                 var playing=AwaitState(newcomer,s=>s.state.running&&s.state.positionProgress);
                 Require(playing.player==2,"refilled room changed the wrong seat");
+                CheckSharedEvents(hostApp,host,newcomer,game);
 
                 game.s.phase="ending";
                 game.s.running=false;
@@ -87,11 +88,49 @@ public static class PlaytestLanSetup {
                     !(bool)typeof(IFLifeApp).GetProperty("DiceVisible",InstanceMembers).GetValue(guestApp)&&
                     ((string)Get(guestApp,"notice")).Contains("끊겼습니다"),"host loss did not return the guest to the menu");
             }
-            Debug.Log("IF LIFE LAN PLAYTEST PASSED: async join/cancel/reject, LAN adapter filtering, queued departures, replacement join, identity remap, rematch, and host loss during dice.");
+            Debug.Log("IF LIFE LAN PLAYTEST PASSED: join/cancel/reject, departures, rematch, community vote and result, chat and reactions, shared turning result, and host loss during dice.");
         }finally{
             UnityEngine.Object.DestroyImmediate(clientObject);
             UnityEngine.Object.DestroyImmediate(hostObject);
         }
+    }
+
+    static void CheckSharedEvents(IFLifeApp app,NetworkSessionManager host,NetworkSessionManager guest,LifeGame game){
+        var state=game.s;
+        state.phase="social";
+        state.card="C01";
+        state.remaining=15;
+        state.votes=Enumerable.Repeat(-1,state.players.Count).ToArray();
+        foreach(var player in state.players)player.stats[0]=20;
+        guest.Send(guest.server,JsonUtility.ToJson(new Packet{type="vote",player=0,serial=state.serial,sequence=1,value=0}));
+        guest.Send(guest.server,JsonUtility.ToJson(new Packet{type="chat",sequence=2,text="같이 참여해요"}));
+        guest.Send(guest.server,JsonUtility.ToJson(new Packet{type="reaction",sequence=3,value=1}));
+        WaitFor(()=>state.votes[2]==0&&state.conversation.Any(entry=>entry.kind=="reaction"),()=>Pump(app,host),"guest community vote, chat, and reaction");
+        Require(state.votes[0]==-1,"guest vote overrode the host's choice");
+        Require(game.Vote(0,0)&&game.Vote(1,1)&&game.Vote(3,1),"remaining community votes");
+        game.Tick(0);
+        Invoke(app,"BroadcastNetworkState");
+        var community=AwaitState(guest,packet=>packet.state.phase=="social-result").state;
+        Require(community.communityParticipants.SequenceEqual(new[]{0,2})&&
+            community.communityOutcomes[2].joined&&community.communityOutcomes[2].effect.Contains("인간관계 +3")&&
+            community.players[2].history.Any(entry=>entry.card=="C01"&&entry.cause.Contains("방장"))&&
+            community.conversation.Any(entry=>entry.playerName=="새 참가자"&&entry.text=="같이 참여해요")&&
+            community.conversation.Any(entry=>entry.playerName=="새 참가자"&&entry.kind=="reaction"),
+            "the guest did not receive the activity members, actual effect, history, and reactions");
+
+        state.turn=0;
+        state.phase="roulette";
+        game.SpinTurning();
+        Invoke(app,"BroadcastNetworkState");
+        var first=AwaitState(guest,packet=>packet.state.phase=="roulette-result"&&packet.state.turn==0).state;
+        Require(first.turningResultSpin&&first.sharedTurningIndex>=0,"the first host draw did not animate on the guest");
+        state.turn=2;
+        state.phase="roulette";
+        game.SpinTurning();
+        Invoke(app,"BroadcastNetworkState");
+        var second=AwaitState(guest,packet=>packet.state.phase=="roulette-result"&&packet.state.turn==2).state;
+        Require(!second.turningResultSpin&&second.turningIndex==first.turningIndex&&second.players[2].personalTurningDone,
+            "the guest did not receive the same result without a new spin");
     }
 
     static void TestJoinHandshake(IFLifeApp hostApp,IFLifeApp guestApp){

@@ -175,7 +175,9 @@ public partial class IFLifeApp {
         }
 
         var featured=memories.FirstOrDefault();
-        var rows=evidence.Concat(memories).Distinct().Take(3).ToArray();
+        var community=person.history.LastOrDefault(IsSharedCommunityMemory);
+        var shared=community==null?Array.Empty<History>():new[]{community};
+        var rows=evidence.Concat(shared).Concat(memories).Distinct().Take(3).ToArray();
         for(int i=0;i<rows.Length;i++){
             var entry=rows[i];
             float y=550+i*81;
@@ -184,11 +186,12 @@ public partial class IFLifeApp {
             bool isEvidence=evidence.Contains(entry);
             Fill(new Rect(row.x,row.y+4,3,row.height-8),isEvidence?new Color(.73f,.48f,.17f):new Color(.66f,.59f,.45f));
             string feature=person.review=="사람"?"함께한 사람":person.review=="기회"?"기억에 남은 기회":"대표 기억";
-            string role=isEvidence?"엔딩에 반영":entry==featured?feature:"선택 기록";
+            bool groupMemory=IsSharedCommunityMemory(entry);
+            string role=isEvidence?"엔딩에 반영":groupMemory?"함께한 모임":entry==featured?feature:"선택 기록";
             OneLine(new Rect(71,y+9,164,23),role,15,new Color(.36f,.25f,.14f),true);
-            OneLine(new Rect(245,y+6,677,31),string.IsNullOrEmpty(entry.title)?entry.choice:entry.title,21,ink,true);
-            string detail=string.IsNullOrEmpty(entry.title)?entry.effect:entry.choice;
-            OneLine(new Rect(245,y+37,677,25),detail,18,ink);
+            OneLine(new Rect(245,y+4,677,28),string.IsNullOrEmpty(entry.title)?entry.choice:entry.title,21,ink,true);
+            string detail=groupMemory?entry.cause+"\n"+entry.effect:string.IsNullOrEmpty(entry.title)?entry.effect:entry.choice;
+            Txt(new Rect(245,y+32,677,39),detail,18,ink);
         }
         if(rows.Length==0)OneLine(new Rect(55,567,896,36),"이번 인생의 선택 기록이 없습니다.",19,muted);
     }

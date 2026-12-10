@@ -37,7 +37,7 @@ public partial class LifeGame {
 
     void AdvanceStage(){
         if(s.positionProgress){EndPositionTurn();return;}
-        if(s.stage==2&&!s.turningDone){s.turn=0;s.phase="roulette";s.remaining=20;s.serial++;return;}
+        if(s.stage==2&&!s.turningDone){s.turn=0;s.serial++;BeginTurning();return;}
         if(s.stage==1||s.stage==3){s.rewardPlayers=Enumerable.Range(0,s.players.Count).ToList();NextStageReward();return;}FinishStage();
     }
 

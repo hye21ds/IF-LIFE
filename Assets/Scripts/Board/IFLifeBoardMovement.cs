@@ -37,7 +37,7 @@ public partial class IFLifeApp {
     }
     string BoardMoveLabel(){
         var s=game.s;
-        if(s.boardMoveTo<=s.boardMoveFrom||s.boardMovePlayer!=s.turn||s.phase=="roll"||s.phase=="rolling"||s.phase=="social")return "";
+        if(s.boardMoveTo<=s.boardMoveFrom||s.boardMovePlayer!=s.turn||s.phase=="roll"||s.phase=="rolling"||s.phase=="social"||s.phase=="social-result")return "";
         string destination=s.positionProgress&&s.boardMoveTo>=BoardLayout.Count?"완주":BoardLayout.Index(VisibleMoveDestination)+"번 칸";
         return game.Current.name+" · "+s.boardMoveFrom+"번 → "+destination+" · 주사위 "+s.dice;
     }
