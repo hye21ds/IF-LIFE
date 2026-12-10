@@ -9,15 +9,17 @@ public static class DicePresentationSetup {
         var skin=Resources.Load<Texture2D>("Dice/UI/dice-plaza-skin");if(skin==null||skin.width!=1526||skin.height!=1030)throw new Exception("Dice popup skin missing or resized");
         if(IFLifeApp.DicePresentationProgress(0,false)!=0||IFLifeApp.DicePresentationProgress(14,false)>=1||IFLifeApp.DicePresentationProgress(1,true)!=1)throw new Exception("Progress must complete only on settled result");
         float old=0;for(int i=0;i<140;i++){float current=IFLifeApp.DicePresentationProgress(i/10f,false);if(current<old||current<0||current>.94f)throw new Exception("Invalid rolling progress");old=current;}
-        CheckNetworkResultAfterRolling();
-        Debug.Log("IF LIFE DICE PRESENTATION CHECKS PASSED: plaza skin, live progress, missed LAN roll, and final phase transition");
+        CheckNetworkResultAfterRolling(withSeed:false);
+        CheckNetworkResultAfterRolling(withSeed:true);
+        Debug.Log("IF LIFE DICE PRESENTATION CHECKS PASSED: first-roll plaza, seeded LAN replay, single authoritative result and final phase transition");
     }
-    static void CheckNetworkResultAfterRolling(){
+    static void CheckNetworkResultAfterRolling(bool withSeed){
         const BindingFlags members=BindingFlags.Instance|BindingFlags.NonPublic;
         var go=new GameObject("LAN dice presentation test");
         go.SetActive(false);
+        var app=go.AddComponent<IFLifeApp>();
+        var type=typeof(IFLifeApp);
         try{
-            var app=go.AddComponent<IFLifeApp>();
             var model=new LifeGame(JsonUtility.FromJson<Content>(Resources.Load<TextAsset>("Cards/events").text));
             model.Add("게스트",0,0);
             var s=model.s;
@@ -26,19 +28,31 @@ public static class DicePresentationSetup {
             s.phase="choice";
             s.serial=s.boardMoveSerial=12;
             s.diceA=s.dice=4;
-            var type=typeof(IFLifeApp);
+            s.singleDie=true;
+            s.diceSeed=withSeed?182549:0;
             type.GetField("game",members).SetValue(app,model);
             type.GetField("client",members).SetValue(app,true);
             type.GetField("started",members).SetValue(app,true);
-            type.GetMethod("UpdatePhysicalDice",members).Invoke(app,null);
+            var receiveResult=type.GetMethod("UpdateRemoteDiceResult",members);
+            receiveResult.Invoke(app,new object[]{s});
 
             if(!(bool)type.GetProperty("DiceVisible",members).GetValue(app)||
                 !(bool)type.GetField("quickDicePresentation",members).GetValue(app)||
                 (int)type.GetField("diceVisualSerial",members).GetValue(app)!=12)
                 throw new Exception("A client that misses rolling must still show the board move once");
 
+            if((bool)type.GetField("diceAwaitingResult",members).GetValue(app)!=withSeed||
+                (type.GetField("diceTable",members).GetValue(app)!=null)!=withSeed)
+                throw new Exception("Only a seeded snapshot can replay the physical roll");
+            if(withSeed){
+                type.GetField("diceReplayUntil",members).SetValue(app,-100f);
+                receiveResult.Invoke(app,new object[]{s});
+                if((bool)type.GetField("diceAwaitingResult",members).GetValue(app)||s.diceA!=4||s.dice!=4||s.phase!="choice")
+                    throw new Exception("A guest replay cannot change the host's confirmed result or turn");
+            }
+
             type.GetField("diceResultUntil",members).SetValue(app,-100f);
-            type.GetMethod("UpdatePhysicalDice",members).Invoke(app,null);
+            receiveResult.Invoke(app,new object[]{s});
             if((bool)type.GetProperty("DiceVisible",members).GetValue(app))
                 throw new Exception("Repeated host snapshots must not replay the dice banner");
 
@@ -47,10 +61,11 @@ public static class DicePresentationSetup {
             s.phase="social";
             s.serial=13;
             s.boardMoveSerial=0;
-            type.GetMethod("UpdatePhysicalDice",members).Invoke(app,null);
+            receiveResult.Invoke(app,new object[]{s});
             if((bool)type.GetProperty("DiceVisible",members).GetValue(app))
                 throw new Exception("The rolling overlay must not block a shared activity");
         }finally{
+            type.GetMethod("ResetPhysicalDice",members).Invoke(app,null);
             UnityEngine.Object.DestroyImmediate(go);
         }
     }

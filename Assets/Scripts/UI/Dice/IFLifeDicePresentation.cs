@@ -39,22 +39,25 @@ public partial class IFLifeApp {
     }
 
     void DrawQuickDice(bool rolling){
-        var panel=new Rect(367,367,408,112);
+        var panel=new Rect(354,278,442,261);
         Frame(panel,false,!rolling);
         if(rolling){
-            EventIcon(4,new Rect(panel.x+22,panel.y+24,40,36));
-            OneLine(new Rect(panel.x+80,panel.y+15,panel.width-104,45),"주사위 굴리는 중",29,cream,true);
-            DrawDiceProgress(new Rect(panel.x+26,panel.y+76,panel.width-52,12),DicePresentationProgress(diceTable==null?0:diceTable.Elapsed,false));
+            OneLine(new Rect(panel.x+16,panel.y+11,panel.width-32,41),"주사위 굴리는 중",28,cream,true,TextAnchor.MiddleCenter);
+            var tray=new Rect(panel.x+24,panel.y+58,panel.width-48,panel.height-78);
+            Fill(tray,new Color(.10f,.16f,.22f));
+            if(diceTable?.Texture!=null)GUI.DrawTexture(tray,diceTable.Texture,ScaleMode.ScaleToFit,true);
             return;
         }
 
         var s=game.s;
-        Dice(new Rect(panel.x+22,panel.y+22,68,68),s.diceA);
+        bool twoDice=s.diceB>0;
+        Dice(new Rect(panel.center.x-(twoDice?100:45),panel.y+41,90,90),s.diceA);
+        if(twoDice)Dice(new Rect(panel.center.x+10,panel.y+41,90,90),s.diceB);
         int distance=Mathf.Max(0,VisibleMoveDestination-s.boardMoveFrom);
         string label=distance<s.dice?distance+"칸만 이동":distance+"칸 이동";
-        OneLine(new Rect(panel.x+116,panel.y+12,panel.width-133,45),label,34,gold,true);
+        OneLine(new Rect(panel.x+16,panel.y+145,panel.width-32,53),label,37,gold,true,TextAnchor.MiddleCenter);
         string destination=BoardLayout.Names[BoardLayout.Index(VisibleMoveDestination)];
-        OneLine(new Rect(panel.x+119,panel.y+65,panel.width-140,29),destination,20,cream);
+        OneLine(new Rect(panel.x+16,panel.y+203,panel.width-32,30),destination,21,cream,false,TextAnchor.MiddleCenter);
     }
 
     void DrawDiceResultGlints(Rect banner){

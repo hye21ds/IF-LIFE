@@ -111,7 +111,27 @@ public sealed class PhysicalDiceTable : IDisposable {
     }
     public Vector3 DieViewport(int die){return camera==null?Vector3.zero:camera.WorldToViewportPoint(bodies[die].position);}
     public Vector3 GroundViewport(int die){Vector3 position=bodies[die].position;position.y=origin.y+.02f;return camera==null?Vector3.zero:camera.WorldToViewportPoint(position);}
-    public void Render(){if(camera!=null&&Texture!=null){Vector3 midpoint=Vector3.zero;foreach(var body in bodies)midpoint+=body.position;midpoint/=Count;camera.transform.position=midpoint+new Vector3(0,6,-12);camera.transform.LookAt(midpoint);float extent=0,extentX=0;foreach(var body in bodies){Vector3 local=camera.transform.InverseTransformPoint(body.position);extent=Mathf.Max(extent,Mathf.Abs(local.y));extentX=Mathf.Max(extentX,Mathf.Abs(local.x));}camera.orthographicSize=Mathf.Max(Count==1?1.9f:2.5f,Mathf.Max((extent+.95f)*1.95f,(extentX+.95f)/(camera.aspect*.92f)));camera.Render();}}
+    public void Render(bool closeUp=false){
+        if(camera==null||Texture==null)return;
+        Vector3 midpoint=Vector3.zero;
+        foreach(var body in bodies)midpoint+=body.position;
+        midpoint/=Count;
+        camera.transform.position=midpoint+new Vector3(0,6,-12);
+        camera.transform.LookAt(midpoint);
+
+        float extentY=0,extentX=0;
+        foreach(var body in bodies){
+            Vector3 local=camera.transform.InverseTransformPoint(body.position);
+            extentY=Mathf.Max(extentY,Mathf.Abs(local.y));
+            extentX=Mathf.Max(extentX,Mathf.Abs(local.x));
+        }
+        bool closeSingleDie=closeUp&&Count==1;
+        float minimum=closeSingleDie?1.34f:Count==1?1.9f:2.5f;
+        float vertical=(extentY+.95f)*(closeSingleDie?1.35f:1.95f);
+        float horizontal=(extentX+.95f)/(camera.aspect*.92f);
+        camera.orthographicSize=Mathf.Max(minimum,Mathf.Max(vertical,horizontal));
+        camera.Render();
+    }
     public void Dispose(){
         if(camera!=null)camera.targetTexture=null;if(Texture!=null)Texture.Release();
         foreach(var obj in owned)if(obj!=null){if(Application.isPlaying)UnityEngine.Object.Destroy(obj);else UnityEngine.Object.DestroyImmediate(obj);}
