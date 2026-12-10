@@ -2,24 +2,97 @@ using System;
 using System.Linq;
 namespace IFLife {
 public partial class LifeGame {
+    static readonly int[][] GoalThresholds={
+        new[]{35,0,0,0,0},
+        new[]{0,0,0,25,25},
+        new[]{15,15,15,15,15}
+    };
+    static readonly int[][] LegacyGoalThresholds={
+        new[]{90,0,0,0,0},
+        new[]{0,0,0,70,60},
+        new[]{40,50,60,50,50}
+    };
+
     public Career CareerOf(Player p){return careers.careers.FirstOrDefault(c=>c.id==p.careerId);}
-    public static int TagCount(Player p,string tag){return p.history.Count(h=>h.tags!=null&&h.tags.Contains(tag));}
-    public static bool Recovered(Player p){bool crisis=false;foreach(var h in p.history){if(h.tags==null)continue;if(h.tags.Contains("crisis"))crisis=true;if(crisis&&h.tags.Contains("retry"))return true;}return false;}
-    public bool EndingMatches(Player p,Ending e){return Enumerable.Range(0,5).All(i=>p.stats[i]>=e.minStats[i]&&p.stats[i]<=e.maxStats[i])&&TagCount(p,e.requiredTag)>=e.minTagCount&&(!e.requiresRecovery||Recovered(p));}
-    public Ending ResolveCareerEnding(Player p){
-        var choices=AllEndings.Where(e=>e.careerId==p.careerId).ToArray();if(choices.Length!=3)throw new InvalidOperationException("직업 선택 정보가 없습니다.");
-        var eligible=choices.Where(e=>EndingMatches(p,e)).OrderByDescending(e=>e.requiresRecovery?100+TagCount(p,"retry"):TagCount(p,e.requiredTag)).ThenByDescending(e=>e.priority).ThenBy(e=>e.id).FirstOrDefault();
-        if(eligible!=null)return eligible;
-        // Every career always has an ending: compare recorded decisions first, then distance
-        // to the stat conditions. No random or name-based tie breaking.
-        return choices.OrderByDescending(e=>TagCount(p,e.requiredTag)+(e.requiresRecovery&&Recovered(p)?100:0)).ThenBy(e=>Enumerable.Range(0,5).Sum(i=>Math.Max(0,e.minStats[i]-p.stats[i])+Math.Max(0,p.stats[i]-e.maxStats[i]))).ThenByDescending(e=>e.priority).ThenBy(e=>e.id).First();
+
+    static bool HasTag(History record,string tag){return record?.tags!=null&&record.tags.Contains(tag);}
+    public static int TagCount(Player player,string tag){return player.history.Count(record=>HasTag(record,tag));}
+
+    static bool TryGetRecovery(Player player,out History crisis,out History retry) {
+        crisis=null;
+        retry=null;
+        foreach(var record in player.history) {
+            if(crisis!=null&&HasTag(record,"retry")) {
+                retry=record;
+                return true;
+            }
+            if(HasTag(record,"crisis"))crisis=record;
+        }
+        return false;
     }
+
+    public static bool Recovered(Player player){return TryGetRecovery(player,out _,out _);}
+
+    public bool EndingMatches(Player p,Ending e) {
+        return e.minStats!=null&&e.maxStats!=null&&
+            Enumerable.Range(0,5).All(i=>p.stats[i]>=e.minStats[i]&&p.stats[i]<=e.maxStats[i])&&
+            TagCount(p,e.requiredTag)>=e.minTagCount&&(!e.requiresRecovery||Recovered(p));
+    }
+
+    Ending CareerFallback(Player player) {
+        var career=CareerOf(player);
+        return new Ending {
+            id="END_"+player.careerId+"_GENERAL",
+            careerId=player.careerId,
+            title=career==null?"나만의 길을 걸은 인생":career.name+"의 인생 기록",
+            description=career==null?"지금까지 고른 선택과 기억을 돌아보며 나만의 이야기를 마쳤습니다.":
+                "직업을 고르고, 그 뒤의 순간마다 선택을 쌓아 왔습니다. 이번 삶을 대표할 장면을 기록에서 돌아볼 수 있습니다."
+        };
+    }
+
+    public Ending ResolveCareerEnding(Player player) {
+        return AllEndings.Where(ending=>ending.careerId==player.careerId&&EndingMatches(player,ending))
+            .OrderByDescending(ending=>ending.requiresRecovery?100+TagCount(player,"retry"):TagCount(player,ending.requiredTag))
+            .ThenByDescending(ending=>ending.priority).ThenBy(ending=>ending.id,StringComparer.Ordinal)
+            .FirstOrDefault()??CareerFallback(player);
+    }
+
+    public History[] EndingEvidence(Player player,Ending ending) {
+        if(!EndingMatches(player,ending))return Array.Empty<History>();
+        if(ending.requiresRecovery&&TryGetRecovery(player,out var crisis,out var retry))return new[]{crisis,retry};
+        return player.history.Where(record=>HasTag(record,ending.requiredTag)).Reverse().Take(2).ToArray();
+    }
+
     public static bool EndingUnlocked(Player p){return p.systemVersion<2||(p.finalReview&&Growth(p)==100);}
-    public Ending GetEnding(Player p){
+
+    public Ending GetEnding(Player p) {
         if(p.systemVersion<2)return content.endings.FirstOrDefault(e=>e.route==p.route&&e.a==(p.a>=2))??new Ending{title="이전 인생 기록",description="이전 버전의 기록입니다."};
         if(!EndingUnlocked(p))return new Ending{title="마지막 성장·회고 후 공개",description="6단계와 마지막 회고를 완료하면 엔딩이 열립니다."};
+        if(p.finalEndingId=="END_"+p.careerId+"_GENERAL")return CareerFallback(p);
         return AllEndings.FirstOrDefault(e=>e.id==p.finalEndingId&&e.careerId==p.careerId)??ResolveCareerEnding(p);
     }
-    public static bool GoalMet(Player p){var v=p.stats;if(p.systemVersion<2)return p.goal==0?v[0]>=90:p.goal==1?v[3]>=70&&v[4]>=60:v[2]>=60&&v[1]>=50&&v[3]>=50&&v[4]>=50&&v[0]>=40;return p.goal==0?v[0]>=35:p.goal==1?v[3]>=25&&v[4]>=25:v.All(x=>x>=15);}
+
+    static int GoalIndex(int goal){return Math.Max(0,Math.Min(Goals.Length-1,goal));}
+    static int[] RequiredStats(Player player){return (player.systemVersion<2?LegacyGoalThresholds:GoalThresholds)[GoalIndex(player.goal)];}
+
+    public static string GoalCriteria(int goal) {
+        var required=GoalThresholds[GoalIndex(goal)];
+        if(required.All(value=>value==required[0]))return "모든 능력치 "+required[0]+" 이상";
+        return string.Join(" · ",Enumerable.Range(0,required.Length).Where(i=>required[i]>0)
+            .Select(i=>StatNames[i]+" "+required[i]+" 이상"));
+    }
+
+    public static string GoalProgress(Player player,bool detailed=false) {
+        var required=RequiredStats(player);
+        if(!detailed&&required.All(value=>value>0))
+            return "기준 달성 "+Enumerable.Range(0,required.Length).Count(i=>player.stats[i]>=required[i])+"/"+required.Length;
+        return string.Join(" · ",Enumerable.Range(0,required.Length).Where(i=>required[i]>0)
+            .Select(i=>StatNames[i]+" "+player.stats[i]+"/"+required[i]));
+    }
+
+    public static bool GoalMet(Player player) {
+        var required=RequiredStats(player);
+        return Enumerable.Range(0,required.Length).All(i=>player.stats[i]>=required[i]);
+    }
 }
 }

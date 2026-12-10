@@ -12,7 +12,7 @@ public static class CareerReachabilitySetup {
     while(g.s.phase!="ending"&&safety++<1500){switch(g.s.phase){
      case "roll":g.Roll(roll==0?6:roll==1?2:(roll/6+1),roll==0?6:roll==1?3:(roll%6+1));break;
      case "career":g.SelectCareer(Array.FindIndex(g.CareerOptions(),c=>c.id==job.id));break;
-     case "choice":var card=g.content.Get(g.s.card);int option=card.id=="B01"?(g.Affordable(g.Current,card.choices[opening])?opening:card.defaultChoice):card.id=="B02"?Array.IndexOf(new[]{"취업","창업","진학"},job.route):card.id.StartsWith("J_")?(pattern/(g.s.stage==2?1:g.s.stage==3?3:9))%3:card.defaultChoice;if(!g.Affordable(g.Current,card.choices[option]))option=card.defaultChoice;g.Choose(option);break;
+     case "choice":var card=g.content.Get(g.s.card);int option=card.id=="B01"?(g.Affordable(g.Current,card.choices[opening])?opening:card.defaultChoice):card.id=="B02"?Array.IndexOf(new[]{"취업","창업","진학"},job.route):card.id.StartsWith("J_")?(pattern/(card.stage==2?1:card.stage==3?3:9))%3:card.defaultChoice;if(!g.Affordable(g.Current,card.choices[option]))option=card.defaultChoice;g.Choose(option);break;
      case "result":g.DismissItemCard();if(g.pendingItem>=0)g.ResolveReward(-1);g.Next();break;
      case "social":for(int i=0;i<2;i++)g.Vote(i,1);g.ResolveSocial();break;
      case "reward":g.ResolveReward(-1);break;

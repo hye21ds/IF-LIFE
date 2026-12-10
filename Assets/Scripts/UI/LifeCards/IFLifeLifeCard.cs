@@ -17,7 +17,10 @@ public partial class IFLifeApp {
         Image(lifeCardCanvas,lifeCardReference);
         LifeCardBlank(502,91,529,66,true);LifeCardText(505,89,524,70,p.name+"의 인생 카드",44,cream);
         LifeCardCrop(new Rect(507,207,3,48),508,207,315,48);LifeCardText(510,207,312,48,game.CareerOf(p)?.name??(string.IsNullOrEmpty(p.route)?"아직 정하지 않은 길":p.route),29,navy);
-        LifeCardCrop(new Rect(1027,207,3,48),1027,207,236,48);LifeCardText(1028,207,233,48,LifeGame.Goals[Mathf.Clamp(p.goal,0,LifeGame.Goals.Length-1)],29,navy);
+        LifeCardCrop(new Rect(1027,207,3,48),1027,207,236,48);
+        LifeCardText(1028,207,233,48,LifeGame.Goals[Mathf.Clamp(p.goal,0,LifeGame.Goals.Length-1)],29,navy);
+        LifeCardBlank(930,251,430,33);
+        LifeCardText(931,250,428,34,LifeGame.GoalProgress(p),24,ink,false);
         LifeCardBlank(550,285,860,50);LifeCardText(550,285,860,50,"인생 성장도 "+LifeGame.Growth(p)+" / 100",26,navy);if(game.CareerOf(p)!=null)EventIcon(game.CareerOf(p).icon,LifeCardRect(415,205,55,55));
         Rect face=LifeCardRect(130,64,188,188);DrawCharacterPortrait(face,p.avatar,CharacterStageFor(p));
 
@@ -26,7 +29,10 @@ public partial class IFLifeApp {
             LifeCardCrop(new Rect(222,490,92,16),x,490,224,16);
             float progress=Mathf.Clamp01(p.stats[i]/100f);if(progress>0)LifeCardCrop(new Rect(97+i*281.5f,490,110,16),x,490,224*progress,16);
         }
-        LifeCardCrop(new Rect(1400,585,3,52),565,585,861,52);LifeCardText(566,583,857,56,string.IsNullOrEmpty(p.recent)?"아직 새로운 이야기를 기다리는 중입니다.":p.recent,27,ink,false);
+        var featured=p.finalReview?System.Linq.Enumerable.FirstOrDefault(FinalReviewHighlights(p)):null;
+        string memory=featured!=null?(string.IsNullOrEmpty(featured.choice)?featured.title:featured.choice):p.recent;
+        LifeCardCrop(new Rect(1400,585,3,52),565,585,861,52);
+        LifeCardText(566,583,857,56,string.IsNullOrEmpty(memory)?"아직 새로운 이야기를 기다리는 중입니다.":memory,27,ink,false);
         string activity=p.activities.Count==0?"기록된 공동 활동이 아직 없습니다.":p.activities[p.activities.Count-1];
         LifeCardCrop(new Rect(1400,713,3,53),567,713,860,53);LifeCardText(568,711,855,57,activity,27,ink,false);
         Rect back=LifeCardRect(446,841,647,112);if(back.Contains(Event.current.mousePosition))Fill(back,new Color(1,.85f,.42f,.07f));if(GUI.Button(back,new GUIContent("","도시로 돌아가기"),GUIStyle.none))inspectedPlayer=-1;

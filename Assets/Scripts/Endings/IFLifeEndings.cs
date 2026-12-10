@@ -13,74 +13,148 @@ public partial class IFLifeApp {
     void EndingDesignCrop(Rect target,Rect source){
         if(endingDesignReference!=null)GUI.DrawTextureWithTexCoords(target,endingDesignReference,new Rect(source.x/1608f,1-(source.y+source.height)/978f,source.width/1608f,source.height/978f));
     }
-    void EndingScreen(){
+    bool endingSelectionInitialized,showEndingHistory;
+
+    void EndingScreen() {
         if(endingDesignReference==null)endingDesignReference=Resources.Load<Texture2D>("Endings/ending-design-reference");
-        if(game.s.players.Count==0)return;
-        Frame(new Rect(18,169,1564,685),true);
-        // Only the text-free campus corners are reused; all results remain live text.
-        EndingDesignCrop(new Rect(25,177,278,108),new Rect(25,194,278,108));
-        EndingDesignCrop(new Rect(1301,177,274,108),new Rect(1301,194,274,108));
-        OneLine(new Rect(235,183,1130,62),RaceHeader(),34,ink,true,TextAnchor.MiddleCenter);
-        OneLine(new Rect(230,245,1140,30),game.s.freeStageNavigation?"단계 이동을 사용한 자유 진행 · 각자의 엔딩과 기록을 확인하세요":"6단계 완주 · 같은 라운드 100 도달은 공동 순위 · 새로운 인생에 다시 도전하세요",18,muted,false,TextAnchor.MiddleCenter);
-        selectedPlayer=Mathf.Clamp(selectedPlayer,0,game.s.players.Count-1);
-        float step=1524f/game.s.players.Count;
-        for(int i=0;i<game.s.players.Count;i++){
-            var p=game.s.players[i];float x=38+i*step,w=step-14;bool winner=game.RaceWinner(p);
-            Frame(new Rect(x,289,w,218),false,winner);
-            // Navy inset keeps the winner border gold without obscuring the artwork.
-            Frame(new Rect(x+5,294,w-10,208));
-            DrawCharacterPortrait(new Rect(x+20,306,84,84),p.avatar,5);
-            OneLine(new Rect(x+116,306,w-137,37),p.name+" · "+(game.CareerOf(p)?.name??p.route),24,cream,true);
-            OneLine(new Rect(x+116,351,w-137,31),game.RaceOutcome(p),17,winner?gold:faint,true);
-            EventIcon(15,new Rect(x+22,404,43,40));
-            OneLine(new Rect(x+79,398,w-100,48),game.GetEnding(p).title,game.s.players.Count>2?20:29,gold,true);
-            if(Button(new Rect(x+22,452,w-44,39),(winner?"승리한 인생의 기록 보기":"다음 도전을 위한 기록 보기")+"  ›",selectedPlayer==i)){selectedPlayer=i;historyScroll=Vector2.zero;}
+        int count=game.s.players.Count;
+        if(count==0)return;
+
+        if(!endingSelectionInitialized) {
+            selectedPlayer=network?Mathf.Clamp(me,0,count-1):0;
+            historyScroll=Vector2.zero;
+            showEndingHistory=false;
+            endingSelectionInitialized=true;
         }
+        selectedPlayer=Mathf.Clamp(selectedPlayer,0,count-1);
+
+        Frame(new Rect(18,158,1564,696),true);
+        EndingDesignCrop(new Rect(25,166,278,96),new Rect(25,194,278,108));
+        EndingDesignCrop(new Rect(1301,166,274,96),new Rect(1301,194,274,108));
+        OneLine(new Rect(235,172,1130,50),RaceHeader(),34,ink,true,TextAnchor.MiddleCenter);
+        OneLine(new Rect(230,226,1140,32),game.s.freeStageNavigation?"각자의 엔딩과 기록을 확인하세요":"같은 라운드에 성장도 100을 기록하면 공동 순위입니다.",18,muted,false,TextAnchor.MiddleCenter);
+
+        float step=1524f/count;
+        for(int i=0;i<count;i++) {
+            var player=game.s.players[i];
+            float x=38+i*step,w=step-12;
+            bool active=selectedPlayer==i;
+            Frame(new Rect(x,267,w,151),false,active);
+            DrawCharacterPortrait(new Rect(x+17,283,57,57),player.avatar,5);
+            string owner=network&&i==me?" · 나":"";
+            OneLine(new Rect(x+87,278,w-103,31),player.name+owner,24,cream,true);
+            string career=game.CareerOf(player)?.name??player.route;
+            OneLine(new Rect(x+87,310,w-103,27),career+" · "+EndingRankLabel(player),18,game.RaceWinner(player)?gold:faint,true);
+            OneLine(new Rect(x+20,341,w-40,27),game.GetEnding(player).title,20,gold,true);
+            if(Button(new Rect(x+18,373,w-36,32),active?"선택한 인생":"이 인생 보기",active)&&!active) {
+                selectedPlayer=i;
+                historyScroll=Vector2.zero;
+                showEndingHistory=false;
+            }
+        }
+
         var person=game.s.players[selectedPlayer];
-        Frame(new Rect(38,520,770,312),true);
-        // Description, goal and every history row share one measured scroll layout.
-        // Long Korean text increases the content height rather than overlapping the rule.
-        string description=game.GetEnding(person).description;
-        string goal=LifeGame.GoalMet(person)?"인생 목표 · 달성했습니다":"인생 목표 · 다음 도전에서 다시 도전";
-        float descriptionHeight=TextBlockHeight(description,680,20,true);
-        float goalHeight=TextBlockHeight(goal,680,18,true);
-        float headingY=descriptionHeight+goalHeight+26;
-        var important=person.history.Where(h=>h.tags!=null&&h.tags.Length>0).Reverse().Take(3).ToArray();
-        float[] rowHeights=person.history.Select(h=>TextBlockHeight("▸ "+h.title+" / "+h.choice,664,18,true)+TextBlockHeight((string.IsNullOrEmpty(h.cause)?"":h.cause+"\n")+(string.IsNullOrEmpty(h.effect)?"능력치 변화 없음":h.effect),642,16,false)+18).ToArray();
-        float contentHeight=headingY+47+rowHeights.Sum()+12;
-        historyScroll=GUI.BeginScrollView(new Rect(64,538,720,274),historyScroll,new Rect(0,0,694,Math.Max(274,contentHeight)));
-        Txt(new Rect(4,0,680,descriptionHeight),description,20,ink,true);
-        Txt(new Rect(4,descriptionHeight+6,680,goalHeight),goal,18,ink,true);
-        Rule(4,headingY-8,680);
-        OneLine(new Rect(4,headingY,680,34),"성장도 "+LifeGame.Growth(person)+"/100 · 중요 선택 "+important.Length+"개 · 전체 기록 "+person.history.Count+"개",19,ink,true);
-        float historyY=headingY+47;
-        for(int n=person.history.Count-1;n>=0;n--){
-            var h=person.history[n];string title="▸ "+h.title+" / "+h.choice;
-            string effect=(string.IsNullOrEmpty(h.cause)?"":h.cause+"\n")+(string.IsNullOrEmpty(h.effect)?"능력치 변화 없음":h.effect);
-            float titleHeight=TextBlockHeight(title,664,18,true),effectHeight=TextBlockHeight(effect,642,16,false);
-            Txt(new Rect(4,historyY,664,titleHeight),title,18,ink,true);
-            Txt(new Rect(26,historyY+titleHeight+4,642,effectHeight),effect,16,muted);
-            historyY+=rowHeights[n];
-        }
-        GUI.EndScrollView();
-        Frame(new Rect(828,528,727,220),true);
-        Rect[] icons={new Rect(879,594,50,50),new Rect(1020,594,50,50),new Rect(1157,594,50,50),new Rect(1293,594,50,50),new Rect(1425,594,58,50)};
-        Color[] colors={new Color(.91f,.65f,.13f),new Color(.18f,.48f,.82f),new Color(.77f,.18f,.21f),new Color(.58f,.26f,.73f),new Color(.35f,.60f,.24f)};
-        for(int j=0;j<5;j++){
-            float x=846+j*138;
-            EndingDesignCrop(new Rect(x+40,551,48,48),icons[j]);
-            OneLine(new Rect(x,605,128,30),LifeGame.StatNames[j],23,ink,true,TextAnchor.MiddleCenter);
-            OneLine(new Rect(x,646,128,43),person.stats[j].ToString(),35,ink,true,TextAnchor.MiddleCenter);
-            Fill(new Rect(x+9,711,110,9),new Color(.79f,.75f,.68f));
-            Fill(new Rect(x+9,711,110*Mathf.Clamp01(person.stats[j]/100f),9),colors[j]);
-        }
-        OneLine(new Rect(851,770,680,37),person.name+"의 인생 성장도  "+LifeGame.Growth(person)+" / 100",23,muted,true,TextAnchor.MiddleCenter);
+        var ending=game.GetEnding(person);
+        DrawEndingMemories(person,ending);
+        DrawEndingStats(person);
+
         if(Button(new Rect(1036,105,266,45),network&&client?"방장의 재도전 대기":"↻ 새 인생 다시 도전",true,!network||!client))Send("retry");
         if(Button(new Rect(1315,105,264,45),"함께 대화하기"))chatOpen=!chatOpen;
     }
 
+    string EndingRankLabel(Player person) {
+        if(game.s.freeStageNavigation)return "자유 진행";
+        if(person.growthFinishStep==0)return "도달 기록 없음";
+        int rank=game.RaceRank(person);
+        bool tied=game.s.players.Count(player=>game.RaceRank(player)==rank)>1;
+        return (tied?"공동 ":"")+rank+"위";
+    }
+
+    void DrawEndingMemories(Player person,Ending ending) {
+        Frame(new Rect(38,432,903,403),true);
+        OneLine(new Rect(60,445,600,35),person.name+" · "+ending.title,25,ink,true);
+        if(Button(new Rect(692,443,226,40),showEndingHistory?"대표 기록으로 돌아가기":"전체 기록 보기  ›",showEndingHistory)) {
+            showEndingHistory=!showEndingHistory;
+            historyScroll=Vector2.zero;
+        }
+        const float width=828;
+        if(!showEndingHistory) {
+            float descriptionHeight=TextBlockHeight(ending.description,width,19,false);
+            Txt(new Rect(60,491,width,descriptionHeight),ending.description,19,ink);
+            float y=503+descriptionHeight;
+            var memories=FinalReviewHighlights(person);
+            var evidence=game.EndingEvidence(person,ending);
+            if(memories.Length>0) {
+                string theme=person.review=="기회"?"기억에 남는 기회":person.review=="사람"?"함께한 사람":"대표 기억";
+                OneLine(new Rect(60,y,width,27),theme+"  ·  "+HistoryCaption(memories[0]),19,ink,true);
+                y+=39;
+            }
+            var rows=evidence.Length>0?evidence:memories.Skip(1).Take(2).ToArray();
+            if(rows.Length>0) {
+                Rule(60,y+5,width);
+                y+=16;
+                OneLine(new Rect(60,y,width,27),evidence.Length>0?"엔딩에 반영된 선택":"이번 삶의 다른 선택",19,ink,true);
+                y+=29;
+                foreach(var row in rows) {
+                    OneLine(new Rect(60,y,width,28),HistoryCaption(row),19,ink);
+                    y+=34;
+                }
+            }
+            return;
+        }
+
+        var records=person.history.Where(record=>record!=null).Reverse().ToArray();
+        if(records.Length==0) {
+            OneLine(new Rect(60,504,width,36),"기록된 선택이 없습니다.",19,muted);
+            return;
+        }
+        var notes=records.Select(record=>(string.IsNullOrEmpty(record.cause)?"":record.cause+"\n")+
+            (string.IsNullOrEmpty(record.effect)?"능력치 변화 없음":record.effect)).ToArray();
+        var titleHeights=records.Select(record=>TextBlockHeight(HistoryCaption(record),width,19,true)).ToArray();
+        var noteHeights=notes.Select(note=>TextBlockHeight(note,width-18,17,false)).ToArray();
+        float total=titleHeights.Sum()+noteHeights.Sum()+records.Length*16;
+        historyScroll=GUI.BeginScrollView(new Rect(60,495,858,320),historyScroll,new Rect(0,0,836,Mathf.Max(total,320)));
+        float rowY=0;
+        for(int i=0;i<records.Length;i++) {
+            Txt(new Rect(0,rowY,width,titleHeights[i]),HistoryCaption(records[i]),19,ink,true);
+            Txt(new Rect(17,rowY+titleHeights[i]+4,width-18,noteHeights[i]),notes[i],17,muted);
+            rowY+=titleHeights[i]+noteHeights[i]+16;
+        }
+        GUI.EndScrollView();
+    }
+
+    static string HistoryCaption(History record) {
+        if(string.IsNullOrEmpty(record.title))return record.choice;
+        if(string.IsNullOrEmpty(record.choice))return record.title;
+        return record.title+"  /  "+record.choice;
+    }
+
+    void DrawEndingStats(Player person) {
+        Frame(new Rect(956,432,605,403),true);
+        OneLine(new Rect(978,446,561,35),"이번 판 순위 · "+EndingRankLabel(person),24,ink,true);
+        Rule(978,493,561);
+        int goal=Mathf.Clamp(person.goal,0,LifeGame.Goals.Length-1);
+        OneLine(new Rect(978,505,561,32),"인생 목표 · "+LifeGame.Goals[goal],22,ink,true);
+        Txt(new Rect(978,540,561,54),LifeGame.GoalProgress(person,true),18,ink,false);
+        OneLine(new Rect(978,595,561,27),LifeGame.GoalMet(person)?"목표 달성":"목표 미달성",19,ink,true);
+        Rule(978,635,561);
+        OneLine(new Rect(978,647,561,32),"인생 성장도  "+LifeGame.Growth(person)+" / 100",22,ink,true);
+
+        Rect[] icons={new Rect(879,594,50,50),new Rect(1020,594,50,50),new Rect(1157,594,50,50),new Rect(1293,594,50,50),new Rect(1425,594,58,50)};
+        for(int i=0;i<5;i++) {
+            float x=977+i*113;
+            EndingDesignCrop(new Rect(x+35,696,40,40),icons[i]);
+            OneLine(new Rect(x,743,108,26),LifeGame.StatNames[i],17,ink,true,TextAnchor.MiddleCenter);
+            OneLine(new Rect(x,773,108,37),person.stats[i].ToString(),27,ink,true,TextAnchor.MiddleCenter);
+        }
+    }
+
     void SaveCompletedRecord(){
-        if(saved||qaMode||game?.s.phase!="ending"||Time.unscaledTime<nextRecordSaveAttempt)return;
+        if(game?.s.phase!="ending"){
+            endingSelectionInitialized=false;
+            return;
+        }
+        if(saved||qaMode||Time.unscaledTime<nextRecordSaveAttempt)return;
         try{
             WriteCompletedRecord(RecordsPath,game.s);
             saved=true;

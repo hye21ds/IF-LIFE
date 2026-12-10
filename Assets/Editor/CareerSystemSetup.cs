@@ -16,6 +16,31 @@ public static class CareerSystemSetup {
    var snapshot=JsonUtility.FromJson<Session>(JsonUtility.ToJson(g.s));Check(snapshot.players[0].careerId==p.careerId&&LifeGame.Growth(snapshot.players[0])==100&&snapshot.players[0].history.Count==p.history.Count,"snapshot career/stats/records");
   }
   var locked=New();locked.Current.stats=new[]{20,20,20,20,20};locked.Current.careerId="JOB01";Check(!LifeGame.EndingUnlocked(locked.Current)&&locked.GetEnding(locked.Current).id==null,"100 alone does not unlock");
+  var story=New();
+  var recovery=story.AllEndings.First(ending=>ending.requiresRecovery);
+  var traveler=story.Current;
+  traveler.careerId=recovery.careerId;
+  traveler.stats=(int[])recovery.fixtureStats.Clone();
+  var retry=new History{title="새 시작",tags=new[]{"retry"}};
+  var crisis=new History{title="위기",tags=new[]{"crisis"}};
+  traveler.history.Add(retry);
+  Check(!LifeGame.Recovered(traveler)&&story.ResolveCareerEnding(traveler).id.EndsWith("_GENERAL"),"retry without a crisis uses generic ending");
+  traveler.history.Add(crisis);
+  Check(!LifeGame.Recovered(traveler)&&story.ResolveCareerEnding(traveler).id.EndsWith("_GENERAL"),"wrong recovery order");
+  traveler.history.Clear();
+  traveler.history.Add(new History{tags=new[]{"crisis","retry"}});
+  Check(!LifeGame.Recovered(traveler),"one selection cannot establish a prior crisis");
+  traveler.history.Clear();
+  traveler.history.Add(crisis);
+  traveler.history.Add(retry);
+  Check(story.ResolveCareerEnding(traveler).id==recovery.id&&story.EndingEvidence(traveler,recovery).SequenceEqual(new[]{crisis,retry}),"actual crisis and later retry are the recovery evidence");
+  traveler.history.Clear();
+  traveler.finalReview=true;
+  traveler.finalEndingId=story.ResolveCareerEnding(traveler).id;
+  var generalRecord=JsonUtility.FromJson<Player>(JsonUtility.ToJson(traveler));
+  Check(story.GetEnding(generalRecord).id==traveler.finalEndingId&&!story.AllEndings.Any(e=>e.id==traveler.finalEndingId),"generic ending survives save without modifying catalog");
+  var goalPlayer=new Player{systemVersion=2,goal=1,stats=new[]{10,15,20,25,30}};
+  Check(LifeGame.GoalMet(goalPlayer)&&LifeGame.GoalProgress(goalPlayer).Contains("행복 25/25"),"goal status uses the displayed thresholds");
   for(int players=2;players<=4;players+=2)for(int jobIndex=0;jobIndex<12;jobIndex++){
    var g=New();while(g.s.players.Count<players)g.Add("P"+g.s.players.Count,g.s.players.Count,2);foreach(var p in g.s.players)p.ready=true;g.Start();int limit=0;
    while(g.s.phase!="ending"&&limit++<2000){Check(g.s.players.All(p=>LifeGame.Growth(p)<=100&&p.stats.All(v=>v>=0)),"full game bounds");

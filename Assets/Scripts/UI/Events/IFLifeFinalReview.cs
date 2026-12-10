@@ -6,13 +6,24 @@ namespace IFLife {
 public partial class IFLifeApp {
     Texture2D finalReviewReference;GUIStyle finalReviewGold;
     public static History[] FinalReviewHighlights(Player p){
-        var all=(p.history??new List<History>()).Where(h=>h!=null&&(!string.IsNullOrEmpty(h.title)||!string.IsNullOrEmpty(h.choice))&&h.card!="B12").ToArray();
-        var core=all.Where(h=>h.card==null||!h.card.StartsWith("GROW")).ToArray();var chosen=new List<History>();
+        var all=(p.history??new List<History>()).Where(h=>h!=null&&(!string.IsNullOrEmpty(h.title)||!string.IsNullOrEmpty(h.choice))).ToArray();
+        var memories=all.Where(h=>h.card!="B12").ToArray();
+        var core=memories.Where(h=>h.card==null||!h.card.StartsWith("GROW")).ToArray();
+        var chosen=new List<History>();
         Action<History> add=h=>{if(h!=null&&!chosen.Contains(h)&&chosen.Count<3)chosen.Add(h);};
+        var preference=all.LastOrDefault(h=>h.card=="B12");
+        if(p.review=="기회")
+            add(core.LastOrDefault(h=>h.tags!=null&&h.tags.Contains("expansion"))??
+                core.LastOrDefault(h=>h.card!=null&&h.card.StartsWith("JOB"))??preference);
+        else if(p.review=="사람")
+            add(core.LastOrDefault(h=>h.tags!=null&&h.tags.Contains("relations"))??
+                core.LastOrDefault(h=>(h.effect??"").Contains("인간관계 +"))??preference);
         add(core.LastOrDefault(h=>h.card!=null&&h.card.StartsWith("J_")&&h.tags!=null&&h.tags.Contains("expansion"))??core.LastOrDefault(h=>h.card!=null&&h.card.StartsWith("JOB"))??core.FirstOrDefault(h=>h.card!=null&&h.card.StartsWith("J_")));
         add(core.LastOrDefault(h=>!chosen.Contains(h)&&((h.tags!=null&&h.tags.Contains("crisis"))||(!string.IsNullOrEmpty(h.effect)&&h.effect.Contains("건강")))));
         add(core.LastOrDefault(h=>!chosen.Contains(h)&&h.tags!=null&&h.tags.Contains("relations")));
-        foreach(var h in core.Reverse())add(h);foreach(var h in all.Reverse())add(h);return chosen.ToArray();
+        foreach(var h in core.Reverse())add(h);
+        foreach(var h in memories.Reverse())add(h);
+        return chosen.ToArray();
     }
     void FinalReviewCrop(Rect target,Rect source){if(finalReviewReference!=null)GUI.DrawTextureWithTexCoords(target,finalReviewReference,new Rect(source.x/1672f,1-(source.y+source.height)/941f,source.width/1672f,source.height/941f));}
     void FinalLifeReviewScreen(){
@@ -25,7 +36,9 @@ public partial class IFLifeApp {
         Rule(183,282,1234);
         OneLine(new Rect(200,298,1200,44),"6단계의 마지막 이야기를 마쳤습니다. 중요한 선택을 돌아보세요.",25,cream,false,TextAnchor.MiddleCenter);
         FinalReviewCrop(new Rect(210,350,27,31),new Rect(214,358,31,34));
-        OneLine(new Rect(253,346,390,40),"이번 삶의 핵심 선택",25,gold,true);Fill(new Rect(600,368,800,1),gold*.6f);
+        string theme=p.review=="기회"?" · 기억에 남는 기회":p.review=="사람"?" · 함께한 사람":"";
+        OneLine(new Rect(253,346,550,40),"이번 삶의 핵심 선택"+theme,25,gold,true);
+        Fill(new Rect(835,368,565,1),gold*.6f);
         for(int i=0;i<3;i++){
             float y=391+i*78;Frame(new Rect(210,y,1180,70));var h=i<highlights.Length?highlights[i]:null;
             if(h!=null){

@@ -19,16 +19,17 @@ public partial class LifeGame {
     public void Log(string t) { s.feed.Add(t); if(s.feed.Count>5)s.feed.RemoveAt(0);var player=s.players.FirstOrDefault(p=>t.StartsWith(p.name+" · ",StringComparison.Ordinal));RecordConversation("record",player,player==null?t:t.Substring(player.name.Length+3)); }
     public bool Start() { if(s.players.Count<2 || s.players.Any(p=>!p.ready)) return false; s.running=true;s.stage=0;s.round=0;s.turn=0; BeginTurn(); return true; }
     public static int Growth(Player p){return p.stats.Sum();}
-    public static void Apply(Player p,int[] delta) {
+    public static void Apply(Player p,int[] delta) {ApplyToStats(p.stats,delta);}
+    static void ApplyToStats(int[] stats,int[] delta) {
         // Losses release capacity first. Positive gains share remaining capacity proportionally;
         // largest remainders, then stat index, resolve rounding deterministically.
-        for(int i=0;i<5;i++)if(delta[i]<0)p.stats[i]=Math.Max(0,p.stats[i]+delta[i]);
-        int capacity=Math.Max(0,100-Growth(p)),positive=delta.Where(x=>x>0).Sum();
+        for(int i=0;i<5;i++)if(delta[i]<0)stats[i]=Math.Max(0,stats[i]+delta[i]);
+        int capacity=Math.Max(0,100-stats.Sum()),positive=delta.Where(x=>x>0).Sum();
         if(positive==0)return;
-        if(positive<=capacity){for(int i=0;i<5;i++)p.stats[i]+=Math.Max(0,delta[i]);return;}
+        if(positive<=capacity){for(int i=0;i<5;i++)stats[i]+=Math.Max(0,delta[i]);return;}
         int[] gains=new int[5];for(int i=0;i<5;i++)gains[i]=(int)((long)Math.Max(0,delta[i])*capacity/positive);
         int left=capacity-gains.Sum();foreach(int i in Enumerable.Range(0,5).OrderByDescending(i=>(long)Math.Max(0,delta[i])*capacity%positive).ThenBy(i=>i)){if(left--<=0)break;gains[i]++;}
-        for(int i=0;i<5;i++)p.stats[i]+=gains[i];
+        for(int i=0;i<5;i++)stats[i]+=gains[i];
     }
     public int pendingItem {get{return s.rewardItem;}set{s.rewardItem=value;}}
     public void Tick(float dt){

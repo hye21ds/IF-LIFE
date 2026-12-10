@@ -11,7 +11,15 @@ public static class FinalReviewSetup {
   var empty=IFLifeApp.FinalReviewHighlights(new Player());if(empty.Length!=0)throw new Exception("Empty history invented selections");
   var shortHistory=new Player();shortHistory.history.Add(new History{card="GROW_learning_1",title="배움",choice="나누기"});if(IFLifeApp.FinalReviewHighlights(shortHistory).Length!=1)throw new Exception("Short history fallback");
   var snapshot=JsonUtility.FromJson<Player>(JsonUtility.ToJson(p));if(!IFLifeApp.FinalReviewHighlights(snapshot).Select(h=>h.card).SequenceEqual(highlights.Select(h=>h.card)))throw new Exception("Highlight snapshot differs");
-  Debug.Log("IF LIFE FINAL REVIEW CHECKS PASSED: real history only, unique highlights, short/empty histories, deterministic snapshot, supplied icons");
+  p.review="기회";
+  if(IFLifeApp.FinalReviewHighlights(p)[0]!=job)throw new Exception("Opportunity choice did not lead the review");
+  p.review="사람";
+  if(IFLifeApp.FinalReviewHighlights(p)[0]!=relation)throw new Exception("People choice did not lead the review");
+  var peopleFallback=new Player{review="사람"};
+  var chosenTheme=new History{card="B12",title="마지막 회고",choice="함께한 사람을 돌아본다"};
+  peopleFallback.history.Add(chosenTheme);
+  if(!IFLifeApp.FinalReviewHighlights(peopleFallback).SequenceEqual(new[]{chosenTheme}))throw new Exception("Review theme fallback invented records");
+  Debug.Log("IF LIFE FINAL REVIEW CHECKS PASSED: theme controls the featured memory, real history only, short/empty histories, deterministic snapshot, supplied icons");
  }
  public static void Build(){Tests();TurningWheelSetup.Build();}
 }
