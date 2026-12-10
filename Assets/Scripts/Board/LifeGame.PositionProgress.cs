@@ -14,6 +14,7 @@ public partial class LifeGame {
     public int StageOf(Player p){return s.positionProgress?(p.boardComplete||p.furthestBoardStage>=5?5:BoardLayout.StageAt(p.position)):s.stage;}
     public bool HasReachedBoardEnd(Player player)=>s.positionProgress&&player.position>=BoardLayout.Count-1;
     public bool PositionChoiceLimitReached=>s.positionProgress&&s.positionChoices>=PositionChoicesPerTurn;
+    static string LastBoardStory=>BoardLayout.CardId(BoardLayout.Count-1);
     bool HasRecord(string id){return Current.history.Any(h=>h.card==id);}
 
     void BeginPositionTurn(){
@@ -83,12 +84,14 @@ public partial class LifeGame {
 
     void OpenPositionChoice(string id){
         s.positionChoices++;
-        s.round=id.StartsWith("J_",StringComparison.Ordinal)||id=="B12"?1:0;
+        s.round=id.StartsWith("J_",StringComparison.Ordinal)?1:0;
         Open(id);
     }
 
     void QueuePositionStories(){
         var stories=Current.pendingPositionStories;
+        // An older session can have the former memory-theme card queued.
+        stories.Remove("B12");
         if(!string.IsNullOrEmpty(s.positionLandingCard)){
             stories.Add(s.positionLandingCard);
             s.positionLandingCard="";
@@ -102,13 +105,13 @@ public partial class LifeGame {
             string id="J_"+Current.careerId+"_"+stage;
             if(!HasRecord(id)&&!stories.Contains(id))stories.Add(id);
         }
-        if(HasReachedBoardEnd(Current)&&!HasRecord("B12")&&!stories.Contains("B12"))stories.Add("B12");
+        if(HasReachedBoardEnd(Current)&&!HasRecord(LastBoardStory)&&!stories.Contains(LastBoardStory))stories.Add(LastBoardStory);
     }
 
     void FinishPositionTurn(){
         QueuePositionStories();
         s.positionLanding=false;
-        if(HasReachedBoardEnd(Current)&&HasRecord("B12")&&Current.pendingPositionStories.Count==0)Current.boardComplete=true;
+        if(HasReachedBoardEnd(Current)&&HasRecord(LastBoardStory)&&Current.pendingPositionStories.Count==0)Current.boardComplete=true;
         EndPositionTurn();
     }
 

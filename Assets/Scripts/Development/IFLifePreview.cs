@@ -13,7 +13,7 @@ public partial class IFLifeApp {
 
     public static void CompletePreviewMatch(LifeGame model)=>AdvancePreviewTo(model,"ending");
 
-    static void AdvancePreviewTo(LifeGame model,string target){
+    static void AdvancePreviewTo(LifeGame model,string target,bool shareWalk=false){
         int remainingSteps=1000;
         while(model.s.phase!=target&&remainingSteps-->0){
             switch(model.s.phase){
@@ -27,7 +27,10 @@ public partial class IFLifeApp {
                     break;
                 case "reward":model.ResolveReward(-1);break;
                 case "social":
-                    for(int i=0;i<model.s.players.Count;i++)model.Vote(i,1);
+                    for(int i=0;i<model.s.players.Count;i++){
+                        bool joins=shareWalk&&model.s.card=="C02"&&model.Vote(i,0);
+                        if(!joins)model.Vote(i,1);
+                    }
                     model.ResolveSocial();
                     break;
                 case "navigation-route":model.SelectNavigationRoute(0);break;
@@ -115,7 +118,7 @@ public partial class IFLifeApp {
     IEnumerator ReviewScreens(){
         string[] allScreens={"01-main","02-lobby","03-board","04-event","05-followup","06-social","07-inventory","08-ending","09-records","10-settings","11-chat","12-four-player-social","13-help","14-player","15-reward","16-result","17-four-ending","18-four-lobby","19-board-full","20-characters-four","21-characters-growth","22-characters-community","23-character-aged","24-characters-reactions","25-conversation-all","26-conversation-chat","27-conversation-reaction","28-conversation-empty","29-conversation-history","30-item-book","31-item-health","32-item-hobby","33-item-social","34-item-money","35-item-discount-ready","36-item-discount-used","37-dice-popup-rolling","38-dice-popup-result","39-negative-warning","40-board-walk","41-career-choice","42-final-growth","43-final-review","44-career-ending","45-turning-wheel","46-negative-bag","47-four-pawn-stack","48-three-ending","49-four-ending-lan-guest","50-four-ending-history","51-four-ending-chat","52-four-ending-general"};
         string[] gameplayScreens={"53-community-vote-chat","54-community-result","55-first-wheel","56-shared-wheel","57-career-callback","58-community-ending","59-docked-goal"};
-        string[] journeyScreens={"60-guest-entry","61-first-choice-result","62-first-dice","63-last-tile","64-leave-match","65-deferred-story","66-retirement-at-cap","67-journal-retirement"};
+        string[] journeyScreens={"60-guest-entry","61-first-choice-result","62-first-dice","63-last-tile","64-leave-match","65-deferred-story","66-retirement-at-cap","67-journal-retirement","68-ending-two-host","69-ending-two-guest","70-ending-shared-scene","71-ending-achievement","72-ending-relations"};
         string[] args=Environment.GetCommandLineArgs();
         int filter=Array.IndexOf(args,"-qa-ui-only");
         var screens=allScreens.Concat(gameplayScreens).Concat(journeyScreens).ToArray();
@@ -164,12 +167,14 @@ public partial class IFLifeApp {
                 StartGame();if(name=="04-event"){game.s.round=1;game.s.phase="choice";game.s.card="B01";}
                 if(name=="42-final-growth"||name=="43-final-review"){
                     game.rng=new System.Random(132);
-                    AdvancePreviewTo(game,"review");
+                    AdvancePreviewTo(game,"ending");
                     if(name=="42-final-growth"){
                         game.s.phase="growth";
+                        game.s.running=true;
                         game.s.remaining=20;
                         game.Current.stats=new[]{17,20,14,19,18};
                         game.Current.reflectionCount=0;
+                        game.Current.finalReview=false;
                     }
                 }else if(name.StartsWith("41-")||name.StartsWith("44-")||name.StartsWith("45-")){
                     game.s.stage=2;foreach(var p in game.s.players){p.route="취업";p.careerId=name.StartsWith("41-")?"":"JOB01";}
@@ -225,6 +230,25 @@ public partial class IFLifeApp {
             authUsername=authPassword="";
             return;
         }
+        if(screen.StartsWith("68-")||screen.StartsWith("69-")||screen.StartsWith("70-")){
+            StartGame();
+            game.rng=new System.Random(132);
+            AdvancePreviewTo(game,"ending",shareWalk:true);
+            if(game.s.players.Any(p=>LifeGame.SharedEndingMemory(p)?.card!="C02"))
+                throw new InvalidOperationException("Both players must have the actual neighborhood walk in the ending.");
+            network=true;
+            client=screen.StartsWith("69-");
+            me=client?1:0;
+            InitializeEndingPresentation(game.s.players.Count);
+            showSharedEndingScene=screen.StartsWith("70-");
+            return;
+        }
+        if(screen.StartsWith("71-")||screen.StartsWith("72-")){
+            PrepareEndingPreview(2);
+            var person=game.s.players[0];
+            person.finalEndingId=screen.StartsWith("71-")?"END_JOB01_1":"END_JOB01_2";
+            return;
+        }
         StartGame();
         if(screen=="64-leave-match"){
             RequestReturnHome();
@@ -247,8 +271,7 @@ public partial class IFLifeApp {
             if(p.position!=31||game.s.card!="G131")throw new InvalidOperationException("The final board tile did not open its story.");
             game.s.boardMoveSerial=0;
             if(screen=="67-journal-retirement"){
-                if(!game.Choose(2)||!game.ConfirmChoiceResult()||game.s.card!="B12"||!game.Choose(1))
-                    throw new InvalidOperationException("The final tile did not lead to the closing memory.");
+                if(!game.Choose(2))throw new InvalidOperationException("Could not show the retirement choice result.");
             }
             return;
         }

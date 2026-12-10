@@ -23,6 +23,7 @@ public partial class IFLifeApp {
         if(game.pendingItem>=0)return "가방에 새 카드와 바꿀 자리를 고릅니다.";
         if(s.positionPrelude&&s.card=="B01")return "이어서 주사위 하나를 굴립니다.";
         if(s.positionProgress&&s.card=="B12")return "모두 완주하면 마지막 성장과 회고를 진행합니다.";
+        if(s.positionProgress&&s.card=="G131")return "남은 이야기를 마치고 모두 완주하면 엔딩으로 이어집니다.";
         if(game.PositionChoiceLimitReached&&(game.Current.pendingPositionStories.Count>0||
             !string.IsNullOrEmpty(s.positionLandingCard)||!string.IsNullOrEmpty(s.pendingLandingFollowup)))
             return "아직 보지 않은 이야기는 내 다음 차례에 이어집니다.";

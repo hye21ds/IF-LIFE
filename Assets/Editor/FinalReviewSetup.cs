@@ -23,33 +23,49 @@ public static class FinalReviewSetup {
   peopleFallback.history.Add(chosenTheme);
   if(!IFLifeApp.FinalReviewHighlights(peopleFallback).SequenceEqual(new[]{chosenTheme}))throw new Exception("Review theme fallback invented records");
   CheckSharedEndingReveal();
+  CheckEndingArtwork();
   Debug.Log("IF LIFE FINAL REVIEW CHECKS PASSED: real memories, deterministic snapshot, shared reveal, and independent rank and goals");
+ }
+
+ static void CheckEndingArtwork(){
+  string expansion=IFLifeApp.EndingSceneArtwork(new Ending{requiredTag="expansion"});
+  string relations=IFLifeApp.EndingSceneArtwork(new Ending{requiredTag="relations"});
+  string recovery=IFLifeApp.EndingSceneArtwork(new Ending{requiredTag="retry",requiresRecovery=true});
+  if(new[]{expansion,relations,recovery}.Distinct().Count()!=3)throw new Exception("Ending themes must use distinct artwork");
+  foreach(string path in new[]{expansion,relations,recovery,"Events/club-gathering-plaza","Events/river-walk-memory","Events/culture-courtyard-memory"}){
+   var art=Resources.Load<Texture2D>(path);
+   if(art==null||Mathf.Abs((float)art.width/art.height-16f/9)>0.025f)
+    throw new Exception("Missing landscape ending art: "+path);
+  }
  }
 
  static void CheckSharedEndingReveal(){
   var game=new LifeGame(JsonUtility.FromJson<Content>(Resources.Load<TextAsset>("Cards/events").text));
   game.Add("민서",0,0);
   game.Add("하늘",1,1);
-  game.Add("서윤",2,2);
+  game.s.players[0].goal=2;
   foreach(var player in game.s.players){
    player.stats=new[]{20,20,20,20,20};
    player.careerId="JOB01";
    player.boardComplete=true;
   }
   game.s.stage=5;
-  game.s.phase="review";
+  game.s.phase="growth";
   game.s.running=true;
   game.s.positionProgress=true;
   game.s.positionRound=8;
   game.RecordGrowthRace("완주");
-  for(int reviewed=1;reviewed<game.s.players.Count;reviewed++){
-   if(!game.CompleteReview()||game.s.phase!="review"||game.s.players.Count(player=>player.finalReview)!=reviewed)
-    throw new Exception("The shared ending appeared before all reviews were finished");
-  }
-  if(!game.CompleteReview()||game.s.phase!="ending"||game.s.players.Any(player=>!player.finalReview))
-   throw new Exception("The final review did not reveal everyone's ending");
+  game.s.turn=1;
+  game.Current.stats[0]--;
+  if(game.s.players.Any(LifeGame.EndingUnlocked)||!game.Grow(1)||game.s.phase!="ending"||
+     game.s.players.Any(player=>!LifeGame.EndingUnlocked(player)||string.IsNullOrEmpty(player.finalEndingId)))
+   throw new Exception("The last growth choice must reveal both endings together");
   if(!game.s.players.All(game.RaceWinner)||game.s.players.Count(LifeGame.GoalMet)!=1)
    throw new Exception("Tied race result was conflated with the individual life goals");
+  var snapshot=JsonUtility.FromJson<Session>(JsonUtility.ToJson(game.s));
+  if(snapshot.running||snapshot.phase!="ending"||
+     !snapshot.players.Select(player=>player.finalEndingId).SequenceEqual(game.s.players.Select(player=>player.finalEndingId)))
+   throw new Exception("Both endings must arrive in one finished snapshot");
  }
 
  public static void Build(){Tests();TurningWheelSetup.Build();}

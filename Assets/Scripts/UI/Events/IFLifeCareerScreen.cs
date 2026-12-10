@@ -37,7 +37,7 @@ public partial class IFLifeApp {
                 if(Button(new Rect(x+30,637,360,42),i==1?"이 선택으로 계속 · 기본":"이 선택으로 계속",true,MyTurn))Send("grow",i);
             }
             var nextGrowth=LifeGame.Growth(p)+game.ReflectionDelta(p,0).Sum();
-            OneLine(new Rect(170,711,1260,36),"이번 선택 후 성장도 "+nextGrowth+" / 100 · 전원이 100에 닿으면 마지막 회고가 시작됩니다.",20,cream,true,TextAnchor.MiddleCenter);
+            OneLine(new Rect(170,711,1260,36),"이번 선택 후 성장도 "+nextGrowth+" / 100 · 전원이 준비되면 엔딩이 함께 열립니다.",20,cream,true,TextAnchor.MiddleCenter);
         }else if(s.phase=="review"){
             Txt(new Rect(200,314,1200,60),"6단계의 마지막 이야기를 마쳤습니다. 중요한 선택을 돌아보세요.",26,cream,true,TextAnchor.MiddleCenter);
             var important=p.history.Where(h=>h.tags!=null&&h.tags.Length>0).Reverse().Take(3).ToArray();for(int i=0;i<important.Length;i++)Txt(new Rect(200,414+i*67,1200,57),"• "+important[i].title+" · "+important[i].choice,21,cream);

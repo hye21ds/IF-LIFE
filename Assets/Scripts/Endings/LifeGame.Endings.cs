@@ -18,6 +18,31 @@ public partial class LifeGame {
     static bool HasTag(History record,string tag){return record?.tags!=null&&record.tags.Contains(tag);}
     public static int TagCount(Player player,string tag){return player.history.Count(record=>HasTag(record,tag));}
 
+    static bool IsSharedEndingRecord(History record){
+        return record!=null&&record.index==0&&(record.card=="C01"||record.card=="C02"||record.card=="C03")&&
+            HasTag(record,"community");
+    }
+
+    public static History SharedEndingMemory(Player person){
+        return person?.history?.LastOrDefault(IsSharedEndingRecord);
+    }
+
+    public Player[] SharedEndingCompanions(Player person,History memory){
+        if(s?.players==null||person?.history==null||!IsSharedEndingRecord(memory)||!person.history.Contains(memory))
+            return Array.Empty<Player>();
+        return s.players.Where(player=>player!=null&&player!=person&&SharedAttendeeRecord(player,memory)!=null).ToArray();
+    }
+
+    public int SharedEndingStage(Player player,History memory){
+        var appearance=SharedAttendeeRecord(player,memory);
+        return appearance!=null&&appearance.communityOccurrence>0?appearance.communityAvatarStage:content.Get(memory.card).stage;
+    }
+
+    static History SharedAttendeeRecord(Player player,History memory){
+        return player.history?.LastOrDefault(record=>IsSharedEndingRecord(record)&&record.card==memory.card&&
+            record.communityOccurrence==memory.communityOccurrence);
+    }
+
     static bool TryGetRecovery(Player player,out History crisis,out History retry) {
         crisis=null;
         retry=null;
@@ -67,7 +92,7 @@ public partial class LifeGame {
 
     public Ending GetEnding(Player p) {
         if(p.systemVersion<2)return content.endings.FirstOrDefault(e=>e.route==p.route&&e.a==(p.a>=2))??new Ending{title="이전 인생 기록",description="이전 버전의 기록입니다."};
-        if(!EndingUnlocked(p))return new Ending{title="마지막 성장·회고 후 공개",description="6단계와 마지막 회고를 완료하면 엔딩이 열립니다."};
+        if(!EndingUnlocked(p))return new Ending{title="완주와 마지막 성장 후 공개",description="모두가 보드와 마지막 성장을 마치면 엔딩이 열립니다."};
         if(p.finalEndingId=="END_"+p.careerId+"_GENERAL")return CareerFallback(p);
         return AllEndings.FirstOrDefault(e=>e.id==p.finalEndingId&&e.careerId==p.careerId)??ResolveCareerEnding(p);
     }

@@ -35,8 +35,10 @@ public partial class IFLifeApp {
             EventIcon(20,new Rect(606,14,27,30));
             OneLine(new Rect(644,12,372,35),status,27,cream,true,TextAnchor.MiddleCenter);
         }
-        if(EventAction(new Rect(1053,12,134,39),"아이템 카드",0))inventoryOpen=true;
-        if(EventAction(new Rect(1197,12,119,39),"게임 안내",1)){rulesPage=0;helpOpen=true;}
+        if(!started||game.s.phase!="ending"){
+            if(EventAction(new Rect(1053,12,134,39),"아이템 카드",0))inventoryOpen=true;
+            if(EventAction(new Rect(1197,12,119,39),"게임 안내",1)){rulesPage=0;helpOpen=true;}
+        }
         if(EventAction(new Rect(1327,12,81,39),"설정",2)){practicePickerOpen=false;settings=true;}
         if(EventAction(new Rect(1418,12,164,39),"메인 메뉴",3)){
             GUI.FocusControl(null);

@@ -27,10 +27,10 @@ public static class GrowthRaceSetup {
    var g=New(count);g.s.stage=5;g.s.phase="growth";foreach(var p in g.s.players){p.route="취업";p.careerId="JOB01";p.stats=new[]{initial,0,0,0,0};p.vacation="여행";p.history.Add(new History{card="B01",title="첫 여름방학",choice="여행"});}
    Check(g.ReflectionMemory(g.Current).Contains("여행")&&g.ReflectionScene(g.Current).id=="travel","actual vacation memory controls first scene");
    int steps=0;while(g.s.phase=="growth"&&steps++<count*3+1)Check(g.Grow(option),"valid narrative choice");
-   Check(g.s.phase=="review"&&g.s.players.All(p=>LifeGame.Growth(p)==100&&p.reflectionCount<=3),"at most three scenes, exact 100 even from zero");
+   Check(g.s.phase=="ending"&&g.s.players.All(p=>p.finalReview&&LifeGame.Growth(p)==100&&p.reflectionCount<=3),"at most three scenes, exact 100 even from zero and immediate ending");
    Check(g.s.players.All(p=>p.history.Where(h=>h.card.StartsWith("GROW")).All(h=>!string.IsNullOrEmpty(h.cause)&&h.tags.SequenceEqual(new[]{"reflection"}))),"memory saved without farming ending tags");
    var closingState=JsonUtility.FromJson<Session>(JsonUtility.ToJson(g.s));Check(closingState.players.All(p=>p.reflectionCount>0&&p.growthFinishRound>0&&p.history.Any(h=>!string.IsNullOrEmpty(h.cause))),"closing memory and rank synchronize");Check(!g.Grow(0)&&!g.Grow(4),"reject repeated/invalid reflection outside growth");
-   while(g.s.phase=="review")Check(g.CompleteReview(),"final review");Check(g.s.phase=="ending"&&g.s.players.All(g.RaceWinner),"same reflection round ties");
+   Check(g.s.players.All(g.RaceWinner),"same reflection round ties");
    Check(g.RetryMatch()&&g.s.players.All(p=>p.reflectionCount==0&&p.growthFinishRound==0&&p.history.Count==0),"retry clears closing/race state");
   }
   var nav=New();var before=(int[])nav.Current.stats.Clone();nav.Current.history.Add(new History{card="KEEP",title="기록 보존"});

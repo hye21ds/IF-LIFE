@@ -74,8 +74,8 @@ public partial class IFLifeApp {
         var scene=new Rect(271,375,600,232);
         Frame(scene);
         var artwork=new Rect(scene.x+6,scene.y+6,scene.width-12,scene.height-12);
-        if(clubGatheringPlaza==null)clubGatheringPlaza=Resources.Load<Texture2D>("Events/club-gathering-plaza");
-        if(clubGatheringPlaza!=null)GUI.DrawTexture(artwork,clubGatheringPlaza,ScaleMode.ScaleAndCrop);
+        var sceneTexture=SharedSceneTexture(s.card);
+        if(sceneTexture!=null)GUI.DrawTexture(artwork,sceneTexture,ScaleMode.ScaleAndCrop);
         Fill(artwork,new Color(.015f,.027f,.05f,.34f));
         Fill(new Rect(artwork.x,artwork.y,artwork.width,43),new Color(.015f,.027f,.05f,.77f));
         var card=game.content.Get(s.card);

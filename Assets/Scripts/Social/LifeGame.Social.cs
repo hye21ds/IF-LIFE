@@ -57,6 +57,8 @@ public partial class LifeGame {
             }
             player.history.Add(new History{
                 card=card.id,title=card.title,index=joined?0:1,
+                communityOccurrence=joined&&together?s.communitySerial:0,
+                communityAvatarStage=s.positionProgress?StageOf(player):s.communityStage,
                 choice=joined?(together?"함께 참여했다":"혼자 참여했다"):(autoRest?"자동으로 쉬었다":"쉬어 가기로 했다"),
                 effect=effect,cause=cause,tags=joined&&together?new[]{"community"}:Array.Empty<string>()
             });

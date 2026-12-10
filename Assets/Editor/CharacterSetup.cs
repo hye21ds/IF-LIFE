@@ -21,7 +21,8 @@ public static class CharacterSetup {
         Require(CharacterArtwork.Load("Effects/character_shadow")!=null,"shadow");var fx=CharacterArtwork.Load("Effects/stage_up_8frames");Require(fx!=null&&fx.width==2048&&fx.height==256,"8 frame growth effect");
         var state=new Session{stage=4};state.players.Add(new Player{name="테스트",avatar=3,route="진학"});var copy=JsonUtility.FromJson<Session>(JsonUtility.ToJson(state));Require(CharacterArtwork.Body(copy.players[0].avatar,copy.stage)==CharacterArtwork.Body(3,4),"network state preserves appearance selection");
         CheckCommunityResults();
-        Debug.Log("IF LIFE CHARACTER CHECKS PASSED: 59 images, four avatars, six stages and timed community results");
+        CheckSharedEndingMemory();
+        Debug.Log("IF LIFE CHARACTER CHECKS PASSED: 59 images, four avatars, six stages, timed community results and accurate memories for endings");
     }
     public static void Build(){
         foreach(string path in Directory.GetFiles("Assets/Resources/Characters","*.png",SearchOption.AllDirectories)){
@@ -77,6 +78,55 @@ public static class CharacterSetup {
         Require(timeout.s.phase=="social","connected voters receive all 15 seconds");
         timeout.Tick(.6f);
         Require(timeout.s.phase=="social-result"&&timeout.s.communityParticipants.Length==0&&timeout.s.communityOutcomes.All(result=>result.automaticRest),"no votes at the deadline settles as rest");
+    }
+
+    static void CheckSharedEndingMemory(){
+        var model=CommunityMatch(4);
+        var players=model.s.players;
+        players[2].name="라라, 두 번째";
+        SettleCommunity(model,"C01",0,0,1,1);
+        var first=LifeGame.SharedEndingMemory(players[0]);
+        Require(first?.card=="C01"&&model.SharedEndingCompanions(players[0],first).SequenceEqual(new[]{players[1]}),
+            "first shared scene uses only its actual participant");
+
+        SettleCommunity(model,"C02",0,1,0,1);
+        SettleCommunity(model,"C03",0,1,1,1);
+        var latest=LifeGame.SharedEndingMemory(players[0]);
+        Require(latest?.card=="C02"&&latest.title=="동네 산책"&&latest.cause.Contains(players[2].name),
+            "later solo participation does not replace a shared scene");
+        Require(model.SharedEndingCompanions(players[0],latest).SequenceEqual(new[]{players[2]}),
+            "companions match the displayed scene and do not split a comma in a name");
+        Require(LifeGame.SharedEndingMemory(players[1])?.card=="C01"&&
+            LifeGame.SharedEndingMemory(players[3])==null&&model.SharedEndingCompanions(players[1],latest).Length==0,
+            "rest is not a shared scene and one seat cannot use another seat's history item");
+        players[3].history.Add(new History{card="G131",index=0,tags=new[]{"community"}});
+        players[3].history.Add(new History{card="C03",index=1,tags=new[]{"community"}});
+        Require(LifeGame.SharedEndingMemory(players[3])==null,
+            "a non-activity card or a rest record cannot be a shared scene");
+
+        var archive=new LifeGame(model.content){s=JsonUtility.FromJson<Session>(JsonUtility.ToJson(model.s))};
+        var archivePlayer=archive.s.players[0];
+        var restored=LifeGame.SharedEndingMemory(archivePlayer);
+        Require(restored?.card=="C02"&&archive.SharedEndingCompanions(archivePlayer,restored)
+            .Select(player=>player.name).SequenceEqual(new[]{"라라, 두 번째"}),
+            "an ending snapshot reconstructs its shared scene and exact participant");
+
+        players[1].position=15;
+        players[1].furthestBoardStage=2;
+        SettleCommunity(model,"C02",0,0,1,1);
+        var replay=LifeGame.SharedEndingMemory(players[0]);
+        Require(replay.communityOccurrence!=latest.communityOccurrence&&
+            model.SharedEndingCompanions(players[0],replay).SequenceEqual(new[]{players[1]})&&
+            model.SharedEndingStage(players[1],replay)==2,
+            "a repeat of the same activity uses its own companions and their recorded appearance");
+    }
+
+    static void SettleCommunity(LifeGame model,string card,params int[] votes){
+        model.s.phase="social";
+        model.s.card=card;
+        model.s.votes=Enumerable.Repeat(-1,model.s.players.Count).ToArray();
+        for(int i=0;i<votes.Length;i++)Require(model.Vote(i,votes[i]),"fixture vote");
+        model.ResolveSocial(showResult:true);
     }
 
     static void Require(bool ok,string message){if(!ok)throw new Exception("Character check failed: "+message);}

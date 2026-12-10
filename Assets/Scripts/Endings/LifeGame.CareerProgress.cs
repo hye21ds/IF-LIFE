@@ -65,12 +65,32 @@ public partial class LifeGame {
         FinishStage();
     }
     void OpenCompletion(){
-        s.serial++;s.boardMoveSerial=0;
-        for(int offset=0;offset<s.players.Count;offset++){int index=(s.turn+offset)%s.players.Count;if(Growth(s.players[index])<100){s.turn=index;s.phase="growth";s.remaining=20;return;}}
-        for(int offset=0;offset<s.players.Count;offset++){int index=(s.turn+offset)%s.players.Count;if(!s.players[index].finalReview){s.turn=index;s.phase="review";s.remaining=20;return;}}
-        s.turn=0;s.phase="ending";s.running=false;
+        s.serial++;
+        s.boardMoveSerial=0;
+        for(int offset=0;offset<s.players.Count;offset++){
+            int index=(s.turn+offset)%s.players.Count;
+            if(Growth(s.players[index])>=100)continue;
+            s.turn=index;
+            s.phase="growth";
+            s.remaining=20;
+            return;
+        }
+
+        foreach(var player in s.players){
+            player.finalEndingId=ResolveCareerEnding(player).id;
+            // Preserve the completed-ending marker in the saved session format.
+            player.finalReview=true;
+        }
+        s.turn=0;
+        s.phase="ending";
+        s.remaining=0;
+        s.running=false;
     }
-    public bool CompleteReview(){if(s.phase!="review"||s.stage!=5||Growth(Current)!=100||string.IsNullOrEmpty(Current.careerId))return false;Current.finalReview=true;Current.finalEndingId=ResolveCareerEnding(Current).id;s.turn=(s.turn+1)%s.players.Count;OpenCompletion();return true;}
+    public bool CompleteReview(){
+        if(s.phase!="review"||s.stage!=5)return false;
+        OpenCompletion();
+        return true;
+    }
     void TickCareer(){
         if(s.phase=="roulette-result"&&s.turningResultSpin&&s.remaining>TurningReadSeconds)return;
         if(s.remaining>0&&Current.connected)return;

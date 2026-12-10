@@ -18,6 +18,7 @@ public static class PlaytestLanSetup {
         var guestApp=clientObject.AddComponent<IFLifeApp>();
         try{
             TestJoinHandshake(hostApp,guestApp);
+            CheckTwoPlayerEndingOverLan(hostApp,guestApp);
             Require(NetworkSessionManager.IsLanAdapter(NetworkInterfaceType.Wireless80211,"Wi-Fi","Intel Wireless")&&
                 NetworkSessionManager.IsLanAdapter(NetworkInterfaceType.Ethernet,"이더넷","Realtek PCIe Ethernet")&&
                 !NetworkSessionManager.IsLanAdapter(NetworkInterfaceType.Ethernet,"VirtualBox Host-Only Network","VirtualBox")&&
@@ -92,6 +93,79 @@ public static class PlaytestLanSetup {
         }finally{
             UnityEngine.Object.DestroyImmediate(clientObject);
             UnityEngine.Object.DestroyImmediate(hostObject);
+        }
+    }
+
+    static void CheckTwoPlayerEndingOverLan(IFLifeApp hostApp,IFLifeApp guestApp){
+        using(var host=new NetworkSessionManager()){
+            host.Host(0);
+            var game=TestGame();
+            game.rng=new System.Random(132);
+            game.Add("방장",0,0);
+            LoadNetworkView(hostApp,host,game,false);
+            Set(guestApp,"game",TestGame());
+            Set(guestApp,"playerName","게스트");
+            Set(guestApp,"previewAvatar",1);
+            Set(guestApp,"previewGoal",1);
+            Set(guestApp,"qaMode",true);
+            var guest=StartJoin(guestApp,host.Port);
+            try{
+                WaitFor(()=>(bool)Get(guestApp,"started"),
+                    ()=>{Pump(hostApp,host);Pump(guestApp,guest);},"two-player ending room join");
+                Invoke(guestApp,"Send","ready",0,"",-1);
+                WaitFor(()=>game.s.players[1].ready,()=>Pump(hostApp,host),"guest ready");
+                Invoke(hostApp,"Send","ready",0,"",0);
+                Invoke(hostApp,"StartGame");
+                Require(game.s.running&&game.s.phase=="choice"&&game.s.card=="B01","two-player room did not start");
+
+                void SyncGuest(){
+                    Invoke(hostApp,"BroadcastNetworkState");
+                    WaitFor(()=>guestApp.Game.s.serial==game.s.serial&&guestApp.Game.s.phase==game.s.phase,
+                        ()=>Pump(guestApp,guest),"guest receives "+game.s.phase+" at "+game.s.serial);
+                }
+
+                bool guestChoseOpening=false;
+                bool sharedWalk=false;
+                int remainingSteps=1200;
+                SyncGuest();
+                while(game.s.phase!="ending"&&remainingSteps-->0){
+                    Require(game.s.phase!="review"&&game.s.card!="B12","an obsolete review prompt blocked the match");
+                    if(game.s.phase=="choice"&&game.s.turn==1&&game.s.card=="B01"&&!guestChoseOpening){
+                        SyncGuest();
+                        int opening=guestApp.Game.DefaultChoiceIndex(guestApp.Game.content.Get("B01"));
+                        Invoke(guestApp,"Send","choose",opening,"",-1);
+                        WaitFor(()=>game.s.phase=="result",()=>Pump(hostApp,host),"guest's first decision reaches the host");
+                        guestChoseOpening=true;
+                        continue;
+                    }
+                    if(game.s.phase=="social"&&game.s.card=="C02"){
+                        SyncGuest();
+                        Require(game.Vote(0,0),"host can join the neighborhood walk");
+                        Invoke(guestApp,"Send","vote",0,"",-1);
+                        WaitFor(()=>game.s.votes[1]==0,()=>Pump(hostApp,host),"guest joins the neighborhood walk");
+                        game.Tick(0);
+                        Require(game.s.phase=="social-result"&&game.s.communityParticipants.SequenceEqual(new[]{0,1}),
+                            "both players participated in the same walk");
+                        SyncGuest();
+                        sharedWalk=true;
+                    }
+                    float deadline=game.s.itemPopupRemaining>0?game.s.itemPopupRemaining:game.s.remaining;
+                    game.Tick(Math.Max(deadline,.1f));
+                }
+                Require(guestChoseOpening&&sharedWalk&&game.s.phase=="ending"&&
+                    game.s.players.All(player=>player.boardComplete&&LifeGame.EndingUnlocked(player)),
+                    "both network players must finish the board and unlock their endings");
+                SyncGuest();
+                Require((int)Get(guestApp,"me")==1&&!guestApp.Game.s.running&&
+                    guestApp.Game.s.players.Select(player=>player.finalEndingId).SequenceEqual(game.s.players.Select(player=>player.finalEndingId))&&
+                    guestApp.Game.s.players[0].history.Any(entry=>entry.card=="C02"&&entry.index==0&&entry.tags.Contains("community")&&entry.cause.Contains("게스트"))&&
+                    guestApp.Game.s.players[1].history.Any(entry=>entry.card=="C02"&&entry.index==0&&entry.tags.Contains("community")&&entry.cause.Contains("방장")),
+                    "the final snapshot must give both seats their endings and their real shared memory");
+                Debug.Log("IF LIFE TWO-PLAYER ENDING PASSED: real localhost join, guest choice and community vote, complete board, shared memory and simultaneous ending IDs.");
+            }finally{
+                Invoke(guestApp,"ReturnHome");
+                Invoke(hostApp,"ReturnHome");
+            }
         }
     }
 

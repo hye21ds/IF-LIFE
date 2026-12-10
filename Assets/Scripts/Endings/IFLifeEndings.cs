@@ -5,33 +5,19 @@ using System.Linq;
 using UnityEngine;
 
 namespace IFLife {
-// 엔딩 회고와 지난 인생 기록 화면
 public partial class IFLifeApp {
-    Texture2D endingDesignReference, endingOpportunityArt, endingConnectionsArt, endingArtShade;
+    Texture2D endingAchievementArt,endingRelationshipsArt,endingComebackArt,endingArtShade,endingWalkArt,endingCultureArt;
     float nextRecordSaveAttempt;
-    bool endingSelectionInitialized,showEndingHistory,confirmEndingRetry;
+    bool endingSelectionInitialized,showEndingHistory,showSharedEndingScene,confirmEndingRetry;
     int endingChatSpeaker;
-    static readonly Rect EndingHero=new Rect(32,84,1536,259);
-    static readonly Rect EndingJournalPanel=new Rect(32,487,942,322);
-    static readonly Rect EndingResultsPanel=new Rect(990,487,578,322);
     static readonly Color EndingInk=new Color(.058f,.082f,.125f);
     static readonly Color EndingGold=new Color(.94f,.73f,.39f);
-    static readonly Rect[] EndingStatIcons={
-        new Rect(879,594,50,50),new Rect(1020,594,50,50),new Rect(1157,594,50,50),
-        new Rect(1293,594,50,50),new Rect(1425,594,58,50)
-    };
-
-    void EndingDesignCrop(Rect target,Rect source){
-        if(endingDesignReference!=null)
-            GUI.DrawTextureWithTexCoords(target,endingDesignReference,new Rect(source.x/1608f,1-(source.y+source.height)/978f,source.width/1608f,source.height/978f));
-    }
 
     void InitializeEndingPresentation(int count){
         if(endingSelectionInitialized)return;
         selectedPlayer=network?Mathf.Clamp(me,0,count-1):0;
         historyScroll=Vector2.zero;
-        showEndingHistory=false;
-        confirmEndingRetry=false;
+        showEndingHistory=showSharedEndingScene=confirmEndingRetry=false;
         chatOpen=false;
         endingChatSpeaker=0;
         endingSelectionInitialized=true;
@@ -43,40 +29,43 @@ public partial class IFLifeApp {
         InitializeEndingPresentation(count);
         selectedPlayer=Mathf.Clamp(selectedPlayer,0,count-1);
         bool enabled=GUI.enabled;
-        if(!confirmEndingRetry)HandleEndingKeys(count);
-        GUI.enabled=enabled&&!confirmEndingRetry;
-        OneLine(new Rect(34,347,1140,24),"플레이어를 선택해 각자의 엔딩 보기",18,cream,true);
-        DrawEndingPlayers(count);
+        HandleEndingKeys(count);
+        GUI.enabled=enabled&&!showEndingHistory&&!showSharedEndingScene&&!confirmEndingRetry;
+
         var person=game.s.players[selectedPlayer];
         var outcome=game.GetEnding(person);
-        var memories=FinalReviewHighlights(person);
-        DrawEndingHero(person,outcome,memories.FirstOrDefault());
-        DrawEndingMemories(person,outcome,memories);
-        DrawEndingStats(person);
+        var memory=LifeGame.SharedEndingMemory(person);
+        DrawEndingHero(person,outcome,memory!=null);
+        if(memory!=null)DrawEndingMemoryCard(person,memory);
 
-        if(Button(new Rect(1015,825,235,44),chatOpen?"대화 닫기":"함께 대화하기"))ToggleEndingConversation();
-        if(Button(new Rect(1262,825,306,44),network&&client?"방장의 새 게임 대기 중":"새 게임 준비  ›",true,!network||!client)){
+        DrawEndingPlayers(count);
+        if(Button(new Rect(918,817,185,52),"전체 기록")){
+            GUI.FocusControl(null);
+            chatOpen=false;
+            historyScroll=Vector2.zero;
+            showEndingHistory=true;
+        }
+        if(Button(new Rect(1115,817,190,52),chatOpen?"대화 닫기":"함께 대화하기"))ToggleEndingConversation();
+        if(Button(new Rect(1317,817,251,52),network&&client?"방장의 새 게임 대기 중":"새 게임 준비  ›",true,!network||!client)){
             if(!network)Send("retry");
             else{
-                if(chatOpen)ToggleEndingConversation();
+                chatOpen=false;
                 confirmEndingRetry=true;
             }
         }
+
         GUI.enabled=enabled;
         if(confirmEndingRetry)DrawEndingRetryConfirmation();
+        else if(showEndingHistory)DrawEndingDetails(person,outcome);
+        else if(showSharedEndingScene&&memory!=null)DrawEndingMemoryDialog(person,memory);
     }
 
     void DrawEndingRetryConfirmation(){
-        if(GUI.enabled&&Event.current.type==EventType.KeyDown&&Event.current.keyCode==KeyCode.Escape){
-            confirmEndingRetry=false;
-            Event.current.Use();
-            return;
-        }
         Fill(new Rect(0,69,1600,831),new Color(0,0,0,.67f));
         Frame(new Rect(425,304,750,284),true);
         OneLine(new Rect(468,331,664,50),"새 게임 대기실을 열까요?",31,ink,true,TextAnchor.MiddleCenter);
         Rule(481,397,638);
-        Txt(new Rect(475,421,650,47),"연결된 참가자 모두가 함께 대기실로 이동합니다.",23,ink,false,TextAnchor.MiddleCenter);
+        OneLine(new Rect(475,421,650,47),"연결된 참가자 모두가 함께 대기실로 이동합니다.",23,ink,false,TextAnchor.MiddleCenter);
         if(Button(new Rect(476,495,309,55),"엔딩 계속 보기"))confirmEndingRetry=false;
         if(Button(new Rect(815,495,309,55),"함께 대기실로",true))Send("retry");
     }
@@ -84,18 +73,20 @@ public partial class IFLifeApp {
     void SelectEndingPlayer(int player){
         if(selectedPlayer==player)return;
         selectedPlayer=player;
-        showEndingHistory=false;
+        showEndingHistory=showSharedEndingScene=false;
         historyScroll=Vector2.zero;
     }
 
     void HandleEndingKeys(int count){
         if(!GUI.enabled||Event.current.type!=EventType.KeyDown)return;
         if(Event.current.keyCode==KeyCode.Escape){
-            if(chatOpen)ToggleEndingConversation();
+            if(confirmEndingRetry)confirmEndingRetry=false;
+            else if(showSharedEndingScene)showSharedEndingScene=false;
             else if(showEndingHistory){showEndingHistory=false;historyScroll=Vector2.zero;}
+            else if(chatOpen)ToggleEndingConversation();
             else return;
         }else{
-            if(chatOpen)return;
+            if(chatOpen||showEndingHistory||showSharedEndingScene||confirmEndingRetry)return;
             int step=Event.current.keyCode==KeyCode.LeftArrow?-1:Event.current.keyCode==KeyCode.RightArrow?1:0;
             if(step==0)return;
             SelectEndingPlayer((selectedPlayer+step+count)%count);
@@ -114,52 +105,95 @@ public partial class IFLifeApp {
     }
 
     void DrawEndingPlayers(int count){
-        const float gap=12;
-        float width=(EndingHero.width-gap*(count-1))/count;
+        const float gap=10;
+        float width=Mathf.Min(352,(858-gap*(count-1))/count);
         for(int i=0;i<count;i++){
             var person=game.s.players[i];
-            var card=new Rect(EndingHero.x+i*(width+gap),376,width,95);
+            var card=new Rect(32+i*(width+gap),796,width,80);
             bool selected=i==selectedPlayer;
             string control="ending.player."+i;
             bool hover=GUI.enabled&&card.Contains(Event.current.mousePosition);
             Fill(card,selected?new Color(.18f,.17f,.17f):hover?new Color(.12f,.17f,.24f):EndingInk);
             Outline(card,selected||GUI.GetNameOfFocusedControl()==control?2:1,selected?EndingGold:new Color(.38f,.32f,.23f));
-            if(selected)Fill(new Rect(card.x+1,card.y+1,3,card.height-2),EndingGold);
-            DrawCharacterPortrait(new Rect(card.x+15,card.y+16,59,59),person.avatar,5);
-            float left=card.x+88;
-            bool self=network&&i==me;
-            OneLine(new Rect(left,card.y+13,width-104,30),person.name+(self?"  ·  나":""),24,cream,true);
-            string career=game.CareerOf(person)?.name??person.route;
-            string rank=EndingRankLabel(person);
-            string detail=string.IsNullOrEmpty(career)?rank:career+"  ·  "+rank;
-            OneLine(new Rect(left,card.y+51,width-104,26),detail,17,game.RaceWinner(person)?EndingGold:faint);
+            DrawCharacterPortrait(new Rect(card.x+13,card.y+13,54,54),person.avatar,5);
+            float left=card.x+80;
+            string name=person.name+(network&&i==me?" · 나":"");
+            OneLine(new Rect(left,card.y+10,width-90,32),name,22,cream,true);
+            OneLine(new Rect(left,card.y+44,width-90,26),EndingRankLabel(person),17,game.RaceWinner(person)?EndingGold:faint);
             GUI.SetNextControlName(control);
             if(GUI.Button(card,new GUIContent("",person.name+"의 엔딩 보기"),GUIStyle.none))SelectEndingPlayer(i);
         }
     }
 
-    void DrawEndingHero(Player person,Ending ending,History memory){
-        if(endingOpportunityArt==null)endingOpportunityArt=Resources.Load<Texture2D>("Endings/ending-city-opportunity");
-        if(endingConnectionsArt==null)endingConnectionsArt=Resources.Load<Texture2D>("Endings/ending-city-connections");
-        bool connections=person.review=="사람"||(person.review!="기회"&&ending.requiredTag=="relations");
-        var artwork=connections?endingConnectionsArt:endingOpportunityArt;
-        Fill(EndingHero,EndingInk);
-        if(artwork!=null){
-            var artRect=new Rect(EndingHero.x+476,EndingHero.y+1,EndingHero.width-477,EndingHero.height-2);
-            GUI.DrawTexture(artRect,artwork,ScaleMode.ScaleAndCrop,false);
-            DrawEndingArtShade(new Rect(artRect.x,artRect.y,731,artRect.height));
+    public static string EndingSceneArtwork(Ending ending){
+        if(ending.requiredTag=="expansion")return "Endings/epilogue-rooftop";
+        if(ending.requiredTag=="relations")return "Endings/epilogue-courtyard";
+        return "Endings/epilogue-bridge";
+    }
+
+    Texture2D EndingSceneTexture(Ending ending){
+        string path=EndingSceneArtwork(ending);
+        if(ending.requiredTag=="expansion"){
+            if(endingAchievementArt==null)endingAchievementArt=Resources.Load<Texture2D>(path);
+            return endingAchievementArt;
         }
-        Outline(EndingHero,1,new Color(.59f,.47f,.29f));
-        Fill(new Rect(48,EndingHero.y+23,43,2),EndingGold);
-        DrawCharacterPortrait(new Rect(62,145,97,97),person.avatar,5);
+        if(ending.requiredTag=="relations"){
+            if(endingRelationshipsArt==null)endingRelationshipsArt=Resources.Load<Texture2D>(path);
+            return endingRelationshipsArt;
+        }
+        if(endingComebackArt==null)endingComebackArt=Resources.Load<Texture2D>(path);
+        return endingComebackArt;
+    }
+
+    void DrawEndingHero(Player person,Ending ending,bool hasSharedScene){
+        var hero=new Rect(32,84,1536,hasSharedScene?514:690);
+        var artwork=EndingSceneTexture(ending);
+        Fill(hero,EndingInk);
+        if(artwork!=null)GUI.DrawTexture(hero,artwork,ScaleMode.ScaleAndCrop,false);
+        DrawEndingArtShade(new Rect(hero.x,hero.y,hero.width*.73f,hero.height));
+        Outline(hero,1,new Color(.64f,.50f,.29f));
+        float scale=Mathf.Min(369,hero.height*.63f);
+        DrawEndingActor(person,5,hero.x+hero.width*.77f,hero.yMax-55,scale);
+
+        float textY=hero.y+(hasSharedScene?92:148);
         string career=game.CareerOf(person)?.name??person.route;
-        string attribution=string.IsNullOrEmpty(career)?person.name+"의 인생":person.name+"  ·  "+career;
-        OneLine(new Rect(184,113,713,35),attribution,24,EndingGold,true);
-        OneLine(new Rect(182,157,870,83),ending.title,52,cream,true);
-        string description=ending.id!=null&&ending.id.EndsWith("_GENERAL",StringComparison.Ordinal)&&memory!=null
-            ? "기억에 남은 순간 · "+(string.IsNullOrEmpty(memory.title)?memory.choice:memory.title)
-            : ending.description;
-        Txt(new Rect(184,251,651,75),description,21,cream);
+        OneLine(new Rect(93,textY,741,39),string.IsNullOrEmpty(career)?person.name:person.name+" · "+career,25,EndingGold,true);
+        Txt(new Rect(89,textY+57,803,114),ending.title,53,cream,true);
+
+        string sentence=EndingCaption(person,ending);
+        if(!string.IsNullOrEmpty(sentence))Txt(new Rect(94,textY+186,741,65),sentence,24,cream);
+
+        string rank=EndingRankLabel(person);
+        string award=game.RaceWinner(person)?(rank.StartsWith("공동",StringComparison.Ordinal)?"공동 우승":"우승"):rank;
+        string rankSummary=person.growthFinishRound>0&&!game.s.freeStageNavigation?award+" · "+person.growthFinishRound+"라운드":award;
+        EndingBadge(new Rect(94,textY+295,242,52),rankSummary,game.RaceWinner(person)?EndingGold:cream);
+        EndingBadge(new Rect(350,textY+295,390,52),GoalCaption(person),LifeGame.GoalMet(person)?new Color(.70f,.90f,.73f):cream);
+    }
+
+    string EndingCaption(Player person,Ending ending){
+        if(ending.id!=null&&ending.id.EndsWith("_GENERAL",StringComparison.Ordinal)){
+            var story=person.history.LastOrDefault(h=>h!=null&&!string.IsNullOrEmpty(h.card)&&h.card.StartsWith("J_",StringComparison.Ordinal)&&!string.IsNullOrEmpty(h.choice));
+            return story?.choice??"";
+        }
+        string narrative=ending.description??"";
+        int end=narrative.IndexOf(". ",StringComparison.Ordinal);
+        return end<0?narrative:narrative.Substring(0,end+1);
+    }
+
+    string GoalCaption(Player person){
+        int index=Mathf.Clamp(person.goal,0,LifeGame.Goals.Length-1);
+        return LifeGame.Goals[index]+" · "+(LifeGame.GoalMet(person)?"달성":"미달성");
+    }
+
+    void EndingBadge(Rect r,string text,Color tint){
+        Fill(r,new Color(.035f,.056f,.10f,.87f));
+        Outline(r,1,new Color(.63f,.49f,.28f,.9f));
+        OneLine(new Rect(r.x+16,r.y+4,r.width-32,r.height-8),text,22,tint,true);
+    }
+
+    void DrawEndingActor(Player person,int stage,float x,float foot,float height){
+        CharacterImage(new Rect(x-height*.25f,foot-height*.06f,height*.5f,height*.18f),CharacterArtwork.Load("Effects/character_shadow"));
+        CharacterImage(new Rect(x-height/3f,foot-height*352f/384f,height*2f/3f,height),CharacterArtwork.Body(person.avatar,stage));
     }
 
     void DrawEndingArtShade(Rect area){
@@ -169,7 +203,8 @@ public partial class IFLifeApp {
             var pixels=new Color[64];
             for(int i=0;i<pixels.Length;i++){
                 pixels[i]=EndingInk;
-                pixels[i].a=1-Mathf.SmoothStep(0,1,i/(float)(pixels.Length-1));
+                float fade=Mathf.InverseLerp(.34f,1,i/(float)(pixels.Length-1));
+                pixels[i].a=.92f*(1-Mathf.SmoothStep(0,1,fade));
             }
             endingArtShade.SetPixels(pixels);
             endingArtShade.Apply(false,true);
@@ -187,100 +222,110 @@ public partial class IFLifeApp {
         return (tied?"공동 ":"")+rank+"위";
     }
 
-    void DrawEndingMemories(Player person,Ending ending,History[] memories){
-        Frame(EndingJournalPanel,true);
-        var evidence=game.EndingEvidence(person,ending);
-        string title=showEndingHistory?"이 인생의 전체 기록":evidence.Length>0?"직업 엔딩과 선택 기록":"이 인생에 남은 선택";
-        OneLine(new Rect(55,504,560,35),title,25,ink,true);
-        if(Button(new Rect(710,501,240,40),showEndingHistory?"대표 기록으로 돌아가기":"전체 기록 보기  ›",showEndingHistory)){
-            showEndingHistory=!showEndingHistory;
-            historyScroll=Vector2.zero;
+    Texture2D SharedSceneTexture(string card){
+        if(card=="C02"){
+            if(endingWalkArt==null)endingWalkArt=Resources.Load<Texture2D>("Events/river-walk-memory");
+            return endingWalkArt;
         }
-        if(showEndingHistory){
-            DrawFullEndingHistory(person);
-            return;
+        if(card=="C03"){
+            if(endingCultureArt==null)endingCultureArt=Resources.Load<Texture2D>("Events/culture-courtyard-memory");
+            return endingCultureArt;
         }
-
-        var featured=memories.FirstOrDefault();
-        var community=person.history.LastOrDefault(IsSharedCommunityMemory);
-        var shared=community==null?Array.Empty<History>():new[]{community};
-        var rows=evidence.Concat(shared).Concat(memories).Distinct().Take(3).ToArray();
-        for(int i=0;i<rows.Length;i++){
-            var entry=rows[i];
-            float y=550+i*81;
-            var row=new Rect(55,y,896,73);
-            Fill(row,i%2==0?new Color(.92f,.875f,.785f):new Color(.95f,.91f,.83f));
-            bool isEvidence=evidence.Contains(entry);
-            Fill(new Rect(row.x,row.y+4,3,row.height-8),isEvidence?new Color(.73f,.48f,.17f):new Color(.66f,.59f,.45f));
-            string feature=person.review=="사람"?"함께한 사람":person.review=="기회"?"기억에 남은 기회":"대표 기억";
-            bool groupMemory=IsSharedCommunityMemory(entry);
-            string role=isEvidence?"엔딩에 반영":groupMemory?"함께한 모임":entry==featured?feature:"선택 기록";
-            OneLine(new Rect(71,y+9,164,23),role,15,new Color(.36f,.25f,.14f),true);
-            OneLine(new Rect(245,y+4,677,28),string.IsNullOrEmpty(entry.title)?entry.choice:entry.title,21,ink,true);
-            string detail=groupMemory?entry.cause+"\n"+entry.effect:string.IsNullOrEmpty(entry.title)?entry.effect:entry.choice;
-            Txt(new Rect(245,y+32,677,39),detail,18,ink);
-        }
-        if(rows.Length==0)OneLine(new Rect(55,567,896,36),"이번 인생의 선택 기록이 없습니다.",19,muted);
+        if(clubGatheringPlaza==null)clubGatheringPlaza=Resources.Load<Texture2D>("Events/club-gathering-plaza");
+        return clubGatheringPlaza;
     }
 
-    void DrawFullEndingHistory(Player person){
+    void DrawEndingMemoryCard(Player person,History memory){
+        var card=new Rect(32,614,1536,161);
+        var scene=new Rect(702,615,865,159);
+        Frame(card);
+        var companions=game.SharedEndingCompanions(person,memory);
+        DrawEndingMemoryScene(scene,person,memory,companions,false);
+        OneLine(new Rect(59,633,580,33),"함께한 장면",21,EndingGold,true);
+        OneLine(new Rect(57,667,594,46),memory.title,34,cream,true);
+        string names=companions.Length==0?memory.cause:string.Join(" · ",companions.Select(p=>p.name));
+        OneLine(new Rect(60,723,410,29),names,21,cream);
+        if(Button(new Rect(476,714,201,42),"장면 크게 보기")){
+            GUI.FocusControl(null);
+            chatOpen=false;
+            showSharedEndingScene=true;
+        }
+    }
+
+    void DrawEndingMemoryScene(Rect scene,Player person,History memory,Player[] companions,bool large){
+        Fill(scene,EndingInk);
+        var artwork=SharedSceneTexture(memory.card);
+        if(artwork!=null)GUI.DrawTexture(scene,artwork,ScaleMode.ScaleAndCrop,false);
+        if(companions.Length==0)return;
+        var participants=game.s.players.Where(p=>p==person||companions.Contains(p)).ToArray();
+        float size=large?Mathf.Min(235,scene.height*.45f):scene.height*.73f;
+        float step=large?166:117;
+        float foot=scene.yMax-(large?88:30);
+        for(int i=0;i<participants.Length;i++){
+            var player=participants[i];
+            float x=scene.center.x+(i-(participants.Length-1)/2f)*step;
+            DrawEndingActor(player,game.SharedEndingStage(player,memory),x,foot,size);
+            float w=step-10;
+            var label=new Rect(x-w/2,foot+4,w,large?36:23);
+            Fill(label,new Color(.034f,.06f,.11f,.89f));
+            OneLine(label,player.name,large?20:16,cream,true,TextAnchor.MiddleCenter);
+        }
+    }
+
+    void DrawEndingMemoryDialog(Player person,History memory){
+        Fill(new Rect(0,65,1600,835),new Color(0,0,0,.77f));
+        Frame(new Rect(250,111,1100,703));
+        OneLine(new Rect(284,130,1040,61),memory.title,33,cream,true);
+        DrawEndingMemoryScene(new Rect(269,206,1062,527),person,memory,game.SharedEndingCompanions(person,memory),true);
+        if(Button(new Rect(1095,751,229,45),"엔딩으로 돌아가기",true))showSharedEndingScene=false;
+    }
+
+    void DrawEndingDetails(Player person,Ending ending){
+        Fill(new Rect(0,65,1600,835),new Color(0,0,0,.77f));
+        Frame(new Rect(200,117,1200,703),true);
+        OneLine(new Rect(248,145,860,49),person.name+"의 전체 기록",33,ink,true);
+        if(Button(new Rect(1175,150,181,42),"닫기",true))showEndingHistory=false;
+        Rule(248,204,1104);
+        OneLine(new Rect(250,224,500,30),GoalCaption(person)+"  ·  "+LifeGame.GoalProgress(person,true),20,ink,true);
+        string rank=person.growthFinishRound>0&&!game.s.freeStageNavigation?EndingRankLabel(person)+" · "+person.growthFinishRound+"라운드에 처음 100 도달":EndingRankLabel(person);
+        OneLine(new Rect(769,224,568,30),rank,19,muted,false,TextAnchor.MiddleRight);
+        for(int i=0;i<5;i++){
+            var stat=new Rect(250+i*220,272,205,59);
+            Fill(stat,new Color(.88f,.84f,.73f));
+            EventIcon(14+i,new Rect(stat.x+12,stat.y+14,28,27));
+            OneLine(new Rect(stat.x+48,stat.y+9,stat.width-59,41),LifeGame.StatNames[i]+"  "+person.stats[i],22,ink,true);
+        }
+        string why=ending.description??"";
+        if(!string.IsNullOrEmpty(why))Txt(new Rect(250,348,1100,63),why,20,ink);
+        DrawFullEndingHistory(person,ending,new Rect(250,424,1100,360));
+    }
+
+    void DrawFullEndingHistory(Player person,Ending ending,Rect viewport){
         var records=person.history.Where(record=>record!=null).Reverse().ToArray();
         if(records.Length==0){
-            OneLine(new Rect(55,567,896,36),"이번 인생의 선택 기록이 없습니다.",19,muted);
+            OneLine(viewport,"이번 인생의 선택 기록이 없습니다.",19,muted);
             return;
         }
-        const float width=850;
-        var notes=records.Select(record=>(string.IsNullOrEmpty(record.cause)?"":record.cause+"\n")+
-            (string.IsNullOrEmpty(record.effect)?"능력치 변화 없음":record.effect)).ToArray();
-        var titleHeights=records.Select(record=>TextBlockHeight(HistoryCaption(record),width,19,true)).ToArray();
+        var evidence=new HashSet<History>(game.EndingEvidence(person,ending));
+        float width=viewport.width-33;
+        var titles=records.Select(h=>{
+            string caption=string.IsNullOrEmpty(h.title)?h.choice:string.IsNullOrEmpty(h.choice)?h.title:h.title+"  /  "+h.choice;
+            return evidence.Contains(h)?"엔딩에 반영 · "+caption:caption;
+        }).ToArray();
+        var notes=records.Select(h=>(string.IsNullOrEmpty(h.cause)?"":h.cause+"\n")+
+            (string.IsNullOrEmpty(h.effect)?"능력치 변화 없음":h.effect)).ToArray();
+        var titleHeights=titles.Select(title=>TextBlockHeight(title,width,19,true)).ToArray();
         var noteHeights=notes.Select(note=>TextBlockHeight(note,width-18,17,false)).ToArray();
         float total=titleHeights.Sum()+noteHeights.Sum()+records.Length*16;
-        historyScroll=GUI.BeginScrollView(new Rect(55,552,896,232),historyScroll,new Rect(0,0,872,Mathf.Max(total,232)));
+        historyScroll=GUI.BeginScrollView(viewport,historyScroll,new Rect(0,0,viewport.width-14,Mathf.Max(total,viewport.height)));
         float rowY=0;
         for(int i=0;i<records.Length;i++){
-            Txt(new Rect(0,rowY,width,titleHeights[i]),HistoryCaption(records[i]),19,ink,true);
-            Txt(new Rect(17,rowY+titleHeights[i]+4,width-18,noteHeights[i]),notes[i],17,muted);
+            Color titleColor=evidence.Contains(records[i])?new Color(.49f,.29f,.13f):ink;
+            Txt(new Rect(0,rowY,width,titleHeights[i]),titles[i],19,titleColor,true);
+            Txt(new Rect(0,rowY+titleHeights[i]+4,width-18,noteHeights[i]),notes[i],17,muted);
             rowY+=titleHeights[i]+noteHeights[i]+16;
         }
         GUI.EndScrollView();
-    }
-
-    static string HistoryCaption(History record){
-        if(string.IsNullOrEmpty(record.title))return record.choice;
-        if(string.IsNullOrEmpty(record.choice))return record.title;
-        return record.title+"  /  "+record.choice;
-    }
-
-    void DrawEndingStats(Player person){
-        if(endingDesignReference==null)endingDesignReference=Resources.Load<Texture2D>("Endings/ending-design-reference");
-        Frame(EndingResultsPanel,true);
-        OneLine(new Rect(1015,506,233,29),"성장도 100 도달 순위",18,ink,true);
-        string rank=EndingRankLabel(person);
-        string rankOutcome=game.RaceWinner(person)?(rank.StartsWith("공동",StringComparison.Ordinal)?"공동 우승":"우승"):rank;
-        OneLine(new Rect(1015,535,247,49),rankOutcome,32,ink,true);
-        if(game.s.freeStageNavigation)
-            OneLine(new Rect(1015,586,230,24),"단계 이동을 사용한 판",17,muted);
-        else if(person.growthFinishRound>0){
-            OneLine(new Rect(1015,586,236,23),person.growthFinishRound+"라운드에 처음 100 도달",17,muted);
-            OneLine(new Rect(1015,608,236,23),"같은 라운드는 공동 순위",17,muted);
-        }
-        Fill(new Rect(1260,508,1,122),new Color(.68f,.52f,.29f,.55f));
-        int goal=Mathf.Clamp(person.goal,0,LifeGame.Goals.Length-1);
-        bool reached=LifeGame.GoalMet(person);
-        var statusInk=reached?new Color(.12f,.34f,.24f):new Color(.51f,.25f,.13f);
-        OneLine(new Rect(1280,506,267,29),"개인 인생 목표",18,ink,true);
-        OneLine(new Rect(1280,535,267,31),LifeGame.Goals[goal],23,ink,true);
-        OneLine(new Rect(1280,572,267,28),reached?"목표 달성":"목표 미달성",19,statusInk,true);
-        OneLine(new Rect(1280,601,267,25),"엔딩 시점의 능력치 기준",17,muted);
-        Txt(new Rect(1015,639,525,31),LifeGame.GoalProgress(person,true),18,ink);
-        Rule(1015,673,527);
-        OneLine(new Rect(1015,684,524,25),"최종 성장도  "+LifeGame.Growth(person)+" / 100",19,ink,true);
-        for(int i=0;i<5;i++){
-            float x=1015+i*105;
-            EndingDesignCrop(new Rect(x+35,719,29,29),EndingStatIcons[i]);
-            OneLine(new Rect(x,751,99,20),LifeGame.StatNames[i],15,ink,true,TextAnchor.MiddleCenter);
-            OneLine(new Rect(x,770,99,28),person.stats[i].ToString(),23,ink,true,TextAnchor.MiddleCenter);
-        }
     }
 
     void SaveCompletedRecord(){
