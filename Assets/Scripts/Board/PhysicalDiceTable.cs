@@ -9,7 +9,8 @@ public sealed class PhysicalDiceTable : IDisposable {
     readonly Scene scene;
     readonly PhysicsScene physics;
     readonly GameObject root;
-    readonly Rigidbody[] bodies=new Rigidbody[2];
+    readonly Rigidbody[] bodies;
+    public int Count {get{return bodies.Length;}}
     readonly Vector3 origin=new Vector3(10000,10000,10000);
     readonly List<UnityEngine.Object> owned=new List<UnityEngine.Object>();
     readonly bool graphics;
@@ -25,8 +26,9 @@ public sealed class PhysicalDiceTable : IDisposable {
     static readonly Vector3[] Normals={Vector3.up,Vector3.down,Vector3.right,Vector3.left,Vector3.forward,Vector3.back};
     static readonly int[] Values={1,6,3,4,2,5};
     public int First {get{return UpperFace(bodies[0].rotation);}}
-    public int Second {get{return UpperFace(bodies[1].rotation);}}
-    public PhysicalDiceTable(bool graphics=true){
+    public int Second {get{return Count>1?UpperFace(bodies[1].rotation):0;}}
+    public PhysicalDiceTable(bool graphics=true,int count=2){
+        bodies=new Rigidbody[Mathf.Clamp(count,1,2)];
         this.graphics=graphics;
 #if UNITY_EDITOR
         if(!Application.isPlaying){scene=SceneManager.GetActiveScene();editorPhysics=true;previousSimulationMode=Physics.simulationMode;Physics.simulationMode=SimulationMode.Script;}else
@@ -43,8 +45,8 @@ public sealed class PhysicalDiceTable : IDisposable {
         Box("Back rail",new Vector3(0,.65f,2.8f),new Vector3(8.3f,1.6f,.25f),surface,tray);
         Box("Front rail",new Vector3(0,.65f,-2.8f),new Vector3(8.3f,1.6f,.25f),surface,tray);
         Mesh rounded=graphics?RoundedCube():null;
-        for(int i=0;i<2;i++){
-            var die=Box("Physical die "+(i+1),new Vector3(i==0?-1.4f:1.4f,3,0),Vector3.one,surface,ivory);
+        for(int i=0;i<Count;i++){
+            var die=Box("Physical die "+(i+1),new Vector3(Count==1?0:i==0?-1.4f:1.4f,3,0),Vector3.one,surface,ivory);
             if(graphics){die.GetComponent<MeshFilter>().sharedMesh=rounded;AddPips(die.transform,gold);}
             if(graphics){var sound=die.AddComponent<DiceContactSound>();sound.contact=speed=>Impact?.Invoke(speed);}
             var body=die.AddComponent<Rigidbody>();body.mass=1;body.linearDamping=.18f;body.angularDamping=.32f;body.maxAngularVelocity=35;body.collisionDetectionMode=CollisionDetectionMode.ContinuousDynamic;body.solverIterations=12;body.solverVelocityIterations=6;bodies[i]=body;
@@ -82,7 +84,7 @@ public sealed class PhysicalDiceTable : IDisposable {
     float Range(float min,float max){return min+(float)random.NextDouble()*(max-min);}
     public void Throw(int seed){
         random=new System.Random(seed);Elapsed=0;quiet=0;accumulator=0;nudges=0;Settled=false;
-        for(int i=0;i<2;i++){var b=bodies[i];b.isKinematic=false;b.position=origin+new Vector3(i==0?-1.7f:1.7f,2.8f+i*.6f,Range(-.8f,.8f));b.rotation=Quaternion.Euler(Range(0,360),Range(0,360),Range(0,360));b.linearVelocity=new Vector3(i==0?Range(1,3):Range(-3,-1),Range(1,3),Range(-1.2f,1.2f));b.angularVelocity=new Vector3(Range(8,20),Range(-18,18),Range(-20,20));b.WakeUp();}
+        for(int i=0;i<Count;i++){var b=bodies[i];b.isKinematic=false;b.position=origin+new Vector3(Count==1?0:i==0?-1.7f:1.7f,2.8f+i*.6f,Range(-.8f,.8f));b.rotation=Quaternion.Euler(Range(0,360),Range(0,360),Range(0,360));b.linearVelocity=new Vector3(i==0?Range(1,3):Range(-3,-1),Range(1,3),Range(-1.2f,1.2f));b.angularVelocity=new Vector3(Range(8,20),Range(-18,18),Range(-20,20));b.WakeUp();}
     }
     public void Advance(float dt){accumulator+=Mathf.Min(dt,.15f);while(accumulator>=1f/60){Step();accumulator-=1f/60;}}
     public void Step(){
@@ -92,18 +94,24 @@ public sealed class PhysicalDiceTable : IDisposable {
         if(Elapsed>1&&quiet>.45f&&flat){Settled=true;return;}
         // A die balanced on an edge is physically nudged rather than assigned a result.
         if(quiet>.5f&&!flat&&nudges<4){nudges++;quiet=0;foreach(var b in bodies){b.AddForce(Vector3.up*.9f,ForceMode.Impulse);b.AddTorque(new Vector3(.35f,.15f,.29f),ForceMode.Impulse);}}
-        if(Elapsed>=14){Settled=true;} // Bounded recovery if an unusual collision never fully sleeps.
+        if(Elapsed>=14){
+            // Recover an edge/rail balance using its current upper face, never rerolling its value.
+            foreach(var b in bodies){Vector3 normal=Normals[0];float best=-2;foreach(var n in Normals){float dot=Vector3.Dot(b.rotation*n,Vector3.up);if(dot>best){best=dot;normal=n;}}
+                b.rotation=Quaternion.FromToRotation(b.rotation*normal,Vector3.up)*b.rotation;
+                Vector3 local=b.position-origin;b.position=origin+new Vector3(Mathf.Clamp(local.x,-3.3f,3.3f),.5f,Mathf.Clamp(local.z,-2.1f,2.1f));b.linearVelocity=Vector3.zero;b.angularVelocity=Vector3.zero;b.Sleep();}
+            Settled=true;
+        }
     }
     public static int UpperFace(Quaternion rotation){float best=-2;int result=1;for(int i=0;i<6;i++){float dot=Vector3.Dot(rotation*Normals[i],Vector3.up);if(dot>best){best=dot;result=Values[i];}}return result;}
     public static float FaceAlignment(Quaternion rotation){float best=-2;foreach(var n in Normals)best=Mathf.Max(best,Vector3.Dot(rotation*n,Vector3.up));return best;}
     public Vector3 Position(int die){return bodies[die].position-origin;}
     public Quaternion Rotation(int die){return bodies[die].rotation;}
     public void ApplyResult(Vector3 first,Quaternion firstRotation,Vector3 second,Quaternion secondRotation){
-        for(int i=0;i<2;i++){bodies[i].isKinematic=true;bodies[i].position=origin+(i==0?first:second);bodies[i].rotation=i==0?firstRotation:secondRotation;}Settled=true;
+        for(int i=0;i<Count;i++){bodies[i].isKinematic=true;bodies[i].position=origin+(i==0?first:second);bodies[i].rotation=i==0?firstRotation:secondRotation;}Settled=true;
     }
     public Vector3 DieViewport(int die){return camera==null?Vector3.zero:camera.WorldToViewportPoint(bodies[die].position);}
     public Vector3 GroundViewport(int die){Vector3 position=bodies[die].position;position.y=origin.y+.02f;return camera==null?Vector3.zero:camera.WorldToViewportPoint(position);}
-    public void Render(){if(camera!=null&&Texture!=null){Vector3 midpoint=(bodies[0].position+bodies[1].position)/2;camera.transform.position=midpoint+new Vector3(0,6,-12);camera.transform.LookAt(midpoint);float extent=0,extentX=0;foreach(var body in bodies){Vector3 local=camera.transform.InverseTransformPoint(body.position);extent=Mathf.Max(extent,Mathf.Abs(local.y));extentX=Mathf.Max(extentX,Mathf.Abs(local.x));}camera.orthographicSize=Mathf.Max(2.5f,Mathf.Max((extent+.95f)*1.95f,(extentX+.95f)/(camera.aspect*.92f)));camera.Render();}}
+    public void Render(){if(camera!=null&&Texture!=null){Vector3 midpoint=Vector3.zero;foreach(var body in bodies)midpoint+=body.position;midpoint/=Count;camera.transform.position=midpoint+new Vector3(0,6,-12);camera.transform.LookAt(midpoint);float extent=0,extentX=0;foreach(var body in bodies){Vector3 local=camera.transform.InverseTransformPoint(body.position);extent=Mathf.Max(extent,Mathf.Abs(local.y));extentX=Mathf.Max(extentX,Mathf.Abs(local.x));}camera.orthographicSize=Mathf.Max(Count==1?1.9f:2.5f,Mathf.Max((extent+.95f)*1.95f,(extentX+.95f)/(camera.aspect*.92f)));camera.Render();}}
     public void Dispose(){
         if(camera!=null)camera.targetTexture=null;if(Texture!=null)Texture.Release();
         foreach(var obj in owned)if(obj!=null){if(Application.isPlaying)UnityEngine.Object.Destroy(obj);else UnityEngine.Object.DestroyImmediate(obj);}
