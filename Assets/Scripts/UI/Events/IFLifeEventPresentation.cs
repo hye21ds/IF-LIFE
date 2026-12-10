@@ -28,7 +28,7 @@ public partial class IFLifeApp {
         if(s.phase=="roll"||s.phase=="rolling"){
             Txt(new Rect(x,232,w,49),"어떤 하루가 기다릴까요?",26,ink,true,TextAnchor.MiddleCenter);
             Txt(new Rect(x+13,301,w-26,75),"주사위를 굴려 도시를 걸어보세요.\n도착한 칸에서 새로운 선택을 만납니다.",18,ink,false,TextAnchor.MiddleCenter);
-            GoldDice(new Rect(x+102,383,198,151));
+            GoldDice(game.s.singleDie?new Rect(x+46,347,310,195):new Rect(x+102,383,198,151));
             if(EventAction(new Rect(x,551,w,58),MyTurn?"주사위 굴리기":"친구의 차례를 기다리는 중",4,true,MyTurn&&s.phase=="roll"))Send("roll");
             return;
         }
