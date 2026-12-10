@@ -39,12 +39,18 @@ public partial class IFLifeApp {
     }
     void Fill(Rect r,Color c){var old=GUI.color;GUI.color=c;GUI.DrawTexture(r,white);GUI.color=old;}
     void Frame(Rect r,bool light=false,bool bright=false){if(Event.current.type==EventType.Repaint)(bright?goldFrame:light?lightFrame:darkFrame).Draw(r,GUIContent.none,false,false,false,false);}
-    void Txt(Rect r,string text,int size=18,Color? color=null,bool bold=false,TextAnchor align=TextAnchor.UpperLeft,bool serif=false){uiText.font=serif?titleFont:font;uiText.fontSize=size;uiText.fontStyle=bold?FontStyle.Bold:FontStyle.Normal;uiText.alignment=align;uiText.normal.textColor=color??cream;GUI.Label(r,text??"",uiText);}
-    void OneLine(Rect r,string text,int size=18,Color? color=null,bool bold=false,TextAnchor align=TextAnchor.MiddleLeft){uiText.font=font;uiText.fontSize=size;uiText.fontStyle=bold?FontStyle.Bold:FontStyle.Normal;uiText.alignment=align;uiText.normal.textColor=color??cream;uiText.wordWrap=false;while(uiText.fontSize>12&&uiText.CalcSize(new GUIContent(text)).x>r.width)uiText.fontSize--;string display=text;while(display.Length>2&&uiText.CalcSize(new GUIContent(display)).x>r.width)display=display.Substring(0,display.Length-2)+"…";GUI.Label(r,new GUIContent(display,text),uiText);uiText.wordWrap=true;}
+    void Txt(Rect r,string text,int size=18,Color? color=null,bool bold=false,TextAnchor align=TextAnchor.UpperLeft,bool serif=false){
+        uiText.font=serif?titleFont:font;uiText.fontStyle=bold?FontStyle.Bold:FontStyle.Normal;uiText.alignment=align;uiText.normal.textColor=color??cream;
+        string display=FitLabel(uiText,text,r,size,true);GUI.Label(r,new GUIContent(display,text??""),uiText);
+    }
+    void OneLine(Rect r,string text,int size=18,Color? color=null,bool bold=false,TextAnchor align=TextAnchor.MiddleLeft){
+        uiText.font=font;uiText.fontStyle=bold?FontStyle.Bold:FontStyle.Normal;uiText.alignment=align;uiText.normal.textColor=color??cream;
+        string display=FitLabel(uiText,text,r,size,false);GUI.Label(r,new GUIContent(display,text??""),uiText);uiText.wordWrap=true;
+    }
     bool Button(Rect r,string text,bool primary=false,bool enabled=true){
         bool hover=r.Contains(Event.current.mousePosition);var old=GUI.color;GUI.color=enabled?(hover?new Color(1.12f,1.10f,1.04f):Color.white):new Color(.58f,.58f,.58f);Frame(r,false,primary);GUI.color=old;
         uiButton.fontSize=r.height<39?15:18;uiButton.fontStyle=primary?FontStyle.Bold:FontStyle.Normal;while(uiButton.fontSize>12&&uiButton.CalcSize(new GUIContent(text)).x>r.width)uiButton.fontSize--;uiButton.normal.textColor=enabled?cream:faint;uiButton.hover.textColor=gold;uiButton.active.textColor=Color.white;uiButton.focused.textColor=cream;
-        bool previous=GUI.enabled;GUI.enabled=previous&&enabled;bool result=GUI.Button(r,text,uiButton);GUI.enabled=previous;return result;
+        bool previous=GUI.enabled;GUI.enabled=previous&&enabled;string display=FitLabel(uiButton,text,r,uiButton.fontSize,false);bool result=GUI.Button(r,new GUIContent(display,text),uiButton);GUI.enabled=previous;return result;
     }
     void Image(Rect rect,Texture2D tex){if(tex!=null)GUI.DrawTexture(rect,tex,ScaleMode.StretchToFill);}
     void Crop(Rect rect,Texture2D tex,Rect pixels){if(tex==null)return;GUI.DrawTextureWithTexCoords(rect,tex,new Rect(pixels.x/tex.width,1-(pixels.y+pixels.height)/tex.height,pixels.width/tex.width,pixels.height/tex.height));}

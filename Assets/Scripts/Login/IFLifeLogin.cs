@@ -100,7 +100,7 @@ public partial class IFLifeApp {
     bool AuthButton(Rect rect,string text,bool primary,int size){
         if(Event.current.type==EventType.Repaint)(primary?authGoldFrame:darkFrame).Draw(rect,GUIContent.none,false,false,false,false);
         authAction.fontSize=size;authAction.normal.textColor=primary?new Color(.12f,.075f,.025f):cream;authAction.hover.textColor=primary?Color.black:gold;authAction.active.textColor=primary?Color.black:Color.white;
-        return GUI.Button(rect,text,authAction);
+        string display=FitLabel(authAction,text,rect,size,false);return GUI.Button(rect,new GUIContent(display,text),authAction);
     }
     void AuthInput(Rect rect,string control,string placeholder,ref string value,bool masked,int max){
         GUI.SetNextControlName("auth."+control);value=masked?GUI.PasswordField(rect,value,'●',max,authField):GUI.TextField(rect,value,max,authField);

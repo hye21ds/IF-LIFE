@@ -37,15 +37,29 @@ public partial class IFLifeApp {
         }
         var person=game.s.players[selectedPlayer];
         Frame(new Rect(38,520,770,312),true);
-        Txt(new Rect(67,539,709,63),game.GetEnding(person).description+"\n"+(LifeGame.GoalMet(person)?"인생 목표 · 달성했습니다":"인생 목표 · 다음 도전에서 다시 도전"),20,ink,true);
-        Rule(68,610,706);
+        // Description, goal and every history row share one measured scroll layout.
+        // Long Korean text increases the content height rather than overlapping the rule.
+        string description=game.GetEnding(person).description;
+        string goal=LifeGame.GoalMet(person)?"인생 목표 · 달성했습니다":"인생 목표 · 다음 도전에서 다시 도전";
+        float descriptionHeight=TextBlockHeight(description,680,20,true);
+        float goalHeight=TextBlockHeight(goal,680,18,true);
+        float headingY=descriptionHeight+goalHeight+26;
         var important=person.history.Where(h=>h.tags!=null&&h.tags.Length>0).Reverse().Take(3).ToArray();
-        OneLine(new Rect(68,619,706,32),"성장도 "+LifeGame.Growth(person)+"/100 · 중요 선택 "+important.Length+"개 · 전체 기록 "+person.history.Count+"개",19,ink,true);
-        historyScroll=GUI.BeginScrollView(new Rect(65,659,714,154),historyScroll,new Rect(0,0,688,Math.Max(154,person.history.Count*76)));
-        for(int n=0;n<person.history.Count;n++){
-            var h=person.history[person.history.Count-1-n];float y=n*76;
-            Txt(new Rect(2,y,677,39),"▸ "+h.title+" / "+h.choice,18,ink,true);
-            Txt(new Rect(23,y+40,648,31),string.IsNullOrEmpty(h.effect)?"능력치 변화 없음":h.effect,16,muted);
+        float[] rowHeights=person.history.Select(h=>TextBlockHeight("▸ "+h.title+" / "+h.choice,664,18,true)+TextBlockHeight(string.IsNullOrEmpty(h.effect)?"능력치 변화 없음":h.effect,642,16,false)+18).ToArray();
+        float contentHeight=headingY+47+rowHeights.Sum()+12;
+        historyScroll=GUI.BeginScrollView(new Rect(64,538,720,274),historyScroll,new Rect(0,0,694,Math.Max(274,contentHeight)));
+        Txt(new Rect(4,0,680,descriptionHeight),description,20,ink,true);
+        Txt(new Rect(4,descriptionHeight+6,680,goalHeight),goal,18,ink,true);
+        Rule(4,headingY-8,680);
+        OneLine(new Rect(4,headingY,680,34),"성장도 "+LifeGame.Growth(person)+"/100 · 중요 선택 "+important.Length+"개 · 전체 기록 "+person.history.Count+"개",19,ink,true);
+        float historyY=headingY+47;
+        for(int n=person.history.Count-1;n>=0;n--){
+            var h=person.history[n];string title="▸ "+h.title+" / "+h.choice;
+            string effect=string.IsNullOrEmpty(h.effect)?"능력치 변화 없음":h.effect;
+            float titleHeight=TextBlockHeight(title,664,18,true),effectHeight=TextBlockHeight(effect,642,16,false);
+            Txt(new Rect(4,historyY,664,titleHeight),title,18,ink,true);
+            Txt(new Rect(26,historyY+titleHeight+4,642,effectHeight),effect,16,muted);
+            historyY+=rowHeights[n];
         }
         GUI.EndScrollView();
         Frame(new Rect(828,528,727,220),true);
@@ -66,6 +80,6 @@ public partial class IFLifeApp {
 
     void ReadRecords(){try{recordText=Directory.Exists(RecordsPath)?string.Join("\n\n",Directory.GetFiles(RecordsPath,"*.json").OrderByDescending(f=>f).Take(10).Select(f=>{var s=JsonUtility.FromJson<Session>(File.ReadAllText(f));return Path.GetFileNameWithoutExtension(f)+"\n"+string.Join("\n",s.players.Select(p=>p.name+" · "+game.GetEnding(p).title));})):"아직 완료한 인생이 없습니다.";if(string.IsNullOrEmpty(recordText))recordText="아직 완료한 인생이 없습니다.";}catch(Exception e){recordText=e.Message;}}
 
-    void RecordsScreen(){Fill(new Rect(0,0,1600,900),new Color(0,0,0,.72f));Frame(new Rect(330,105,940,688),true);Txt(new Rect(375,135,850,56),"지난 인생의 기록",33,ink,true,TextAnchor.MiddleCenter);Rule(383,213,834);recordScroll=GUI.BeginScrollView(new Rect(383,244,834,435),recordScroll,new Rect(0,0,800,Math.Max(435,recordText.Split('\n').Length*32)));Txt(new Rect(0,0,790,2500),recordText,19,ink);GUI.EndScrollView();if(Button(new Rect(1003,716,214,48),"닫기",true))showRecords=false;}
+    void RecordsScreen(){Fill(new Rect(0,0,1600,900),new Color(0,0,0,.72f));Frame(new Rect(330,105,940,688),true);Txt(new Rect(375,135,850,56),"지난 인생의 기록",33,ink,true,TextAnchor.MiddleCenter);Rule(383,213,834);recordScroll=GUI.BeginScrollView(new Rect(383,244,834,435),recordScroll,new Rect(0,0,800,Math.Max(435,TextBlockHeight(recordText,790,19,false)+12)));Txt(new Rect(0,0,790,TextBlockHeight(recordText,790,19,false)),recordText,19,ink);GUI.EndScrollView();if(Button(new Rect(1003,716,214,48),"닫기",true))showRecords=false;}
 }
 }
