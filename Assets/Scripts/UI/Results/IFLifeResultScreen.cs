@@ -33,6 +33,7 @@ public partial class IFLifeApp {
 
     void ResultScreen(){
         if(NegativeEventVisible)return;
+        if(game.ShowsChoiceAndRewardTogether){DrawChoiceAndReward();return;}
         var state=game.s;
         bool confirm=state.choiceResultPending;
         if(game.pendingItem>=0&&!confirm){Frame(new Rect(1140,138,448,576),true);Frame(new Rect(1152,149,423,49));OneLine(new Rect(1164,158,399,34),"새로운 보상 · 가방 정리",22,cream,true,TextAnchor.MiddleCenter);EventReward(1161,402);return;}
@@ -68,6 +69,36 @@ public partial class IFLifeApp {
         }
         if(Button(ResultRect(1150,668,468,55),buttonText,true,MyTurn))Send(next);
     }
+
+    void DrawChoiceAndReward(){
+        const float x=1161,w=402;
+        var player=game.Current;
+        var entry=player.history.Count>0?player.history[player.history.Count-1]:null;
+        Frame(new Rect(1140,138,448,576),true);
+        DrawEventHeader(x,w);
+        OneLine(new Rect(x+12,206,w-24,30),"이번 선택 · "+(entry?.title??game.content.Get(game.s.card).title),20,ink,true);
+        Txt(new Rect(x+12,237,w-24,54),entry?.choice??"",22,navy,true);
+        if(game.UsesGoalRanking){
+            string score=GoalChangeLabel(player,game.s.choiceAfter,game.s.choiceBefore);
+            OneLine(new Rect(x+12,291,w-24,28),score,19,ink,true);
+        }
+        OneLine(new Rect(x+12,321,w-24,30),entry?.effect??"",17,ink);
+        Rule(x+14,358,w-28);
+        OneLine(new Rect(x+12,366,w-24,33),"새 카드 · "+LifeGame.ItemNames[game.pendingItem],22,navy,true);
+        OneLine(new Rect(x+12,402,w-24,27),MyTurn?"교체할 카드를 고르세요.":player.name+" 님이 가방을 정리하는 중",17,muted);
+        for(int i=0;i<player.items.Count;i++){
+            if(Button(new Rect(x,438+i*42,w,37),LifeGame.ItemNames[player.items[i]]+" 교체",false,MyTurn)){
+                Send("reward",i);
+                return;
+            }
+        }
+        if(Button(new Rect(x,569,w,46),"가방 그대로 두기",true,MyTurn)){
+            Send("reward",-1);
+            return;
+        }
+        DecisionClock(x,637,w,"시간이 지나면 가방을 그대로 둡니다",LifeGame.ChoiceRewardSeconds);
+    }
+
     int ResultFeaturedStat(string effect){if(string.IsNullOrEmpty(effect))return -1;for(int i=0;i<5;i++)if(effect.Contains(LifeGame.StatNames[i]))return i;return -1;}
     void DrawResultEffects(string effect){
         var parts=(string.IsNullOrWhiteSpace(effect)?"능력치 변화 없음":effect)

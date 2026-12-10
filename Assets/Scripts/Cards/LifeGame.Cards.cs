@@ -9,6 +9,7 @@ namespace IFLife {
 // Cards 기능의 게임 규칙
 public partial class LifeGame {
     const int CareerFollowThroughBonus=2;
+    public const float ChoiceRewardSeconds=20f;
 
     public string Major(Player p) {
         if(s.stage>=2&&s.stage<=4&&!string.IsNullOrEmpty(p.careerId))return "J_"+p.careerId+"_"+s.stage;
@@ -218,16 +219,31 @@ public partial class LifeGame {
         string effect=FormatEffect(actual,ch.item,ch.route);p.history.Add(new History{card=c.id,title=c.title,choice=ch.text,effect=effect,index=index,tags=ch.tags,cause=ChoiceStoryContext(p,c)});p.recent=ch.text;
         RecordPositionGoal(c.id);
         Log(p.name+" · "+ch.text+"  /  "+effect);s.result=ch.text+"\n"+effect;s.phase="result";s.remaining=ChoiceResultSeconds(c);s.discount=false;
-        if(ch.item>=0)Reward(p,ch.item);if(s.positionProgress&&(c.id=="B02"||c.id.StartsWith("J_")&&c.id.EndsWith("_3")))Reward(p,rng.Next(4));RecordGrowthRace(c.title);return true;
+        if(ch.item>=0)Reward(p,ch.item);if(s.positionProgress&&(c.id=="B02"||c.id.StartsWith("J_")&&c.id.EndsWith("_3")))Reward(p,rng.Next(4));
+        if(ShowsChoiceAndRewardTogether)s.remaining=ChoiceRewardSeconds;
+        RecordGrowthRace(c.title);return true;
     }
+
+    bool ShortLanChoiceFeedback(string cardId)=>UsesQuickBoardPacing(s,s.turn)&&!s.sequentialFinale&&
+        cardId!="B01"&&cardId!="B02"&&cardId!="B12"&&cardId!=LastBoardStory;
+
+    public bool ShowsChoiceAndRewardTogether=>s.phase=="result"&&s.choiceResultPending&&pendingItem>=0&&
+        ShortLanChoiceFeedback(s.card);
 
     float ChoiceResultSeconds(Card card){
         if(card.id=="B01")return 12f;
         if(UsesQuickBoardPacing(s,s.turn)&&card.kind=="general"&&card.id.StartsWith("G1",StringComparison.Ordinal)&&
             card.id!=LastBoardStory)return 3f;
-        return 8f;
+        return ShortLanChoiceFeedback(card.id)?4f:8f;
     }
-    public bool ConfirmChoiceResult(){if(s.phase!="result"||!s.choiceResultPending)return false;s.choiceResultPending=false;if(pendingItem>=0){s.remaining=20;return true;}Next();return true;}
+    public bool ConfirmChoiceResult(){
+        if(s.phase!="result"||!s.choiceResultPending)return false;
+        bool sharedDeadline=ShowsChoiceAndRewardTogether;
+        s.choiceResultPending=false;
+        if(pendingItem>=0){if(!sharedDeadline)s.remaining=ChoiceRewardSeconds;return true;}
+        Next();
+        return true;
+    }
     void Reward(Player p,int item){if(p.items.Count<3)p.items.Add(item);else{s.pendingPlayer=p.name;s.result+="\n가방이 가득 찼습니다. 새 보상을 받으려면 하나를 교체하세요.";pendingItem=item;}}
 
     public void ResolveReward(int discard)
@@ -245,6 +261,8 @@ public partial class LifeGame {
             items.RemoveAt(discard);
             items.Add(pendingItem);
         }
+        if (ShowsChoiceAndRewardTogether)
+            s.choiceResultPending = false;
         pendingItem = -1;
         s.pendingPlayer = "";
         if (s.phase == "reward")

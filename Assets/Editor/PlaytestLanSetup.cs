@@ -57,6 +57,7 @@ public static class PlaytestLanSetup {
                 Require(playing.player==2,"refilled room changed the wrong seat");
                 CheckSharedEvents(hostApp,host,newcomer,game);
                 CheckReservedRollAndExchange(hostApp,host,newcomer,game);
+                CheckCombinedChoiceReward(hostApp,host,newcomer,game);
 
                 game.s.phase="ending";
                 game.s.running=false;
@@ -90,7 +91,7 @@ public static class PlaytestLanSetup {
                     !(bool)typeof(IFLifeApp).GetProperty("DiceVisible",InstanceMembers).GetValue(guestApp)&&
                     ((string)Get(guestApp,"notice")).Contains("끊겼습니다"),"host loss did not return the guest to the menu");
             }
-            Debug.Log("IF LIFE LAN PLAYTEST PASSED: join/cancel/reject, departures, rematch, community, roll reservation, item exchange, shared turning and host loss during dice.");
+            Debug.Log("IF LIFE LAN PLAYTEST PASSED: join/cancel/reject, departures, rematch, community, roll reservation, item exchange, combined choice reward, shared turning and host loss during dice.");
         }finally{
             UnityEngine.Object.DestroyImmediate(clientObject);
             UnityEngine.Object.DestroyImmediate(hostObject);
@@ -357,6 +358,40 @@ public static class PlaytestLanSetup {
         guest.Send(guest.server,JsonUtility.ToJson(new Packet{type="chat",sequence=9,text="중복 교환 확인"}));
         WaitFor(()=>state.chat.Any(line=>line.Contains("중복 교환 확인")),()=>Pump(app,host),"duplicate exchange passed through the transport");
         Require(player.items.Count==1&&player.stats.SequenceEqual(exchanged.players[2].stats),"a new packet cannot repeat the same match exchange");
+    }
+
+    static void CheckCombinedChoiceReward(IFLifeApp app,NetworkSessionManager host,NetworkSessionManager guest,LifeGame game){
+        var state=game.s;
+        var player=state.players[2];
+        state.turn=2;
+        int serial=++state.serial;
+        state.phase="choice";
+        state.stage=3;
+        state.card="J_JOB01_3";
+        state.positionChoices=1;
+        player.position=19;
+        player.route="취업";
+        player.careerId="JOB01";
+        player.items.Clear();
+        player.items.AddRange(new[]{0,1,2});
+        var hostBag=state.players[0].items.ToArray();
+        Require(game.Choose(0)&&game.ShowsChoiceAndRewardTogether,"full-bag encounter uses one deadline on the host");
+        int reward=game.pendingItem;
+        Invoke(app,"BroadcastNetworkState");
+        var combined=AwaitState(guest,packet=>packet.state.serial==serial).state;
+        Require(combined.choiceResultPending&&combined.rewardItem==reward&&combined.remaining==LifeGame.ChoiceRewardSeconds,
+            "guest gets the same outcome and pending reward together");
+
+        guest.Send(guest.server,JsonUtility.ToJson(new Packet{type="reward",player=0,serial=serial-1,sequence=10,value=1}));
+        guest.Send(guest.server,JsonUtility.ToJson(new Packet{type="chat",sequence=11,text="가방 이전 차례 확인"}));
+        WaitFor(()=>state.chat.Any(line=>line.Contains("가방 이전 차례 확인")),()=>Pump(app,host),"stale reward reaches the host");
+        Require(game.ShowsChoiceAndRewardTogether&&player.items.SequenceEqual(new[]{0,1,2}),"stale reward keeps the prompt and bag intact");
+        guest.Send(guest.server,JsonUtility.ToJson(new Packet{type="reward",player=0,serial=serial,sequence=12,value=1}));
+        WaitFor(()=>state.serial>serial,()=>Pump(app,host),"one guest action settles the combined result");
+        Invoke(app,"BroadcastNetworkState");
+        var applied=AwaitState(guest,packet=>packet.state.serial>serial).state;
+        Require(!applied.choiceResultPending&&applied.rewardItem<0&&applied.players[2].items.SequenceEqual(new[]{0,2,reward})&&
+            applied.players[0].items.SequenceEqual(hostBag),"the guest's own bag is the only bag that changes");
     }
 
     static void TestJoinHandshake(IFLifeApp hostApp,IFLifeApp guestApp){

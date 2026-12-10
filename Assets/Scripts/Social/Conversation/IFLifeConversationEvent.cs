@@ -41,7 +41,15 @@ public partial class IFLifeApp {
         string recent=record==null?"공용 기록 · 첫 선택을 기다리는 중":
             (string.IsNullOrEmpty(record.playerName)?"":record.playerName+" · ")+(record.text??"").Split(new[]{"  /  "},StringSplitOptions.None)[0];
         Frame(new Rect(1134,730,455,49));
-        OneLine(new Rect(1150,738,422,33),recent,17,cream,true);
+        bool recentVisible=record!=null&&network&&game.s.players.Count==4;
+        OneLine(new Rect(1150,738,recentVisible?299:422,33),recent,17,cream,true);
+        if(recentVisible&&Button(new Rect(1454,738,123,33),"공용 기록",false,!BoardMoving)){
+            chatOpen=true;
+            boardOnly=false;
+            SelectConversationTab(0);
+            conversationPinned=true;
+            chatScroll.y=100000;
+        }
         QuickReaction(new Rect(1136,786,104,36),0);
         QuickReaction(new Rect(1251,786,104,36),2);
         DrawRollReservationToggle(new Rect(1366,786,219,36));

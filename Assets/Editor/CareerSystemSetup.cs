@@ -86,14 +86,14 @@ public static class CareerSystemSetup {
   player.stats=new[]{54,16,7,11,12};
   var mentoring=game.PreviewChoiceStats(player,choices[1]);
   var maintain=game.PreviewChoiceStats(player,choices[2]);
-  Check(LifeGame.GoalPercentText(player,mentoring)=="91.67%"&&LifeGame.GoalPercentText(player,maintain)=="95%"&&
-   LifeGame.GoalShortfallLabel(player,mentoring)=="건강 3·지식 1 부족 외 1개",
+  Check(LifeGame.GoalPercentText(player,mentoring)=="94.67%"&&LifeGame.GoalPercentText(player,maintain)=="98.33%"&&
+   LifeGame.GoalShortfallLabel(player,mentoring)=="지식 1·건강 1 부족 외 1개",
    "the career forecast identifies remaining shortages under capped growth");
   player.stats=new[]{50,20,9,12,9};
   mentoring=game.PreviewChoiceStats(player,choices[1]);
   maintain=game.PreviewChoiceStats(player,choices[2]);
-  Check(LifeGame.GoalPercentText(player,mentoring)=="98.33%"&&LifeGame.GoalPercentText(player,maintain)=="95%"&&
-   LifeGame.GoalShortfallLabel(player,mentoring)=="건강 1 부족"&&game.Choose(1)&&player.stats.SequenceEqual(mentoring),
+  Check(LifeGame.GoalPercentText(player,mentoring)=="100%"&&LifeGame.GoalPercentText(player,maintain)=="95%"&&
+   LifeGame.GoalShortfallLabel(player,mentoring).Length==0&&game.Choose(1)&&player.stats.SequenceEqual(mentoring),
    "the same goal can prefer mentoring when relationships are short, and settlement matches the forecast");
   Check(LifeGame.GoalShortfallLabel(player,new[]{20,20,20,20,20}).Length==0&&
    LifeGame.GoalShortfallLabel(player,new[]{50,15,15,10,10},stretch:true)=="행복 6·관계 6 부족 외 2개",

@@ -46,14 +46,14 @@ public static class CoordinatedFinaleSetup {
         var game=ReadyGame(2);
         var first=game.s.players[0];
         var second=game.s.players[1];
-        second.stats=new[]{10,20,15,20,20};
+        second.stats=new[]{10,20,15,23,23};
         ReachFestival(game);
 
         Check(game.Vote(0,LifeGame.FestivalMarket)&&game.Vote(1,LifeGame.FestivalStage),
             "complementary roles are accepted");
         game.Tick(0);
         Check(game.s.festivalSucceeded&&game.s.communityParticipants.SequenceEqual(new[]{0,1})&&
-            first.stats.SequenceEqual(new[]{33,20,17,15,15})&&second.stats.SequenceEqual(new[]{11,20,12,21,21}),
+            first.stats.SequenceEqual(new[]{33,20,17,15,15})&&second.stats.SequenceEqual(new[]{11,20,12,24,24}),
             "effects are applied before anyone selects a retirement option");
         var memory=LifeGame.SharedEndingMemory(first);
         Check(memory?.festivalSucceeded==true&&game.SharedEndingCompanions(first,memory).SequenceEqual(new[]{second})&&
@@ -67,7 +67,7 @@ public static class CoordinatedFinaleSetup {
         Check(game.SubmitRetirement(0,0)&&game.RetirementReady(0)&&!game.SubmitRetirement(0,1)&&
             first.stats.SequenceEqual(before)&&first.goalFinishStats==null,"submitted plans are sealed until the table is ready");
         Check(game.SubmitRetirement(1,2)&&game.s.phase=="ending"&&!game.s.running&&
-            first.goalFinishStats.SequenceEqual(new[]{36,20,17,13,14})&&second.goalFinishStats.SequenceEqual(new[]{8,20,12,22,24})&&
+            first.goalFinishStats.SequenceEqual(new[]{36,20,17,13,14})&&second.goalFinishStats.SequenceEqual(new[]{8,20,12,25,27})&&
             game.RaceRank(first)==2&&game.RaceRank(second)==1,"rank includes each player's culture festival and retirement effects");
         int[] locked=(int[])second.goalFinishStats.Clone();
         var snapshot=JsonUtility.FromJson<Session>(JsonUtility.ToJson(game.s));

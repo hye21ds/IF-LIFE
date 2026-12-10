@@ -16,8 +16,8 @@ public static class GrowthRaceSetup {
   var game=New(4,true);
   Check(game.UsesGoalRanking&&game.s.players.All(player=>player.systemVersion==LifeGame.CurrentPlayerVersion),
     "new board uses current goal ranking and thresholds");
-  Check(LifeGame.GoalCriteria(0)=="돈 50 이상"&&LifeGame.GoalCriteria(1)=="행복 24 이상 · 인간관계 24 이상"&&
-    LifeGame.GoalCriteria(2)=="모든 능력치 12 이상"&&LifeGame.StretchGoalCriteria(2)=="모든 능력치 16 이상",
+  Check(LifeGame.GoalCriteria(0)=="돈 41 이상"&&LifeGame.GoalCriteria(1)=="행복 28 이상 · 인간관계 28 이상"&&
+    LifeGame.GoalCriteria(2)=="건강 10 이상 · 나머지 12 이상"&&LifeGame.StretchGoalCriteria(2)=="모든 능력치 16 이상",
     "new thresholds match the lobby labels");
 
   var cash=game.s.players[0];
@@ -25,24 +25,26 @@ public static class GrowthRaceSetup {
   var balance=game.s.players[2];
   cash.goal=0;happiness.goal=1;balance.goal=2;
   Check(LifeGame.GoalPercentText(cash,new[]{70,0,0,0,0})=="100%","cash progress is capped at its target");
-  Check(LifeGame.GoalPercentText(happiness,new[]{0,0,0,12,40})=="75%",
+  Check(LifeGame.GoalPercentText(happiness,new[]{0,0,0,14,40})=="75%",
     "surplus relationships do not erase a happiness deficit");
   Check(LifeGame.GoalPercentText(balance,new[]{70,12,0,0,0})=="40%",
     "balance weights all five capped stats equally");
+  Check(LifeGame.GoalMet(balance,new[]{12,12,10,12,12})&&!LifeGame.GoalMet(balance,new[]{12,12,9,12,12}),
+    "the health exception changes only the health target");
   balance.stats=new[]{16,16,16,16,11};
   Check(game.GoalNextStep(balance)=="관계 1 부족","the balanced goal hint uses the current basic threshold");
   balance.stats[4]=15;
   Check(game.GoalNextStep(balance)=="심화 95% · 관계 1 부족","the balanced goal hint uses the matching stretch threshold");
 
-  cash.goalFinishStats=new[]{25,0,0,0,0};
-  happiness.goalFinishStats=new[]{0,0,0,12,12};
-  balance.goalFinishStats=new[]{6,6,6,6,6};
+  cash.goalFinishStats=new[]{41,0,0,0,0};
+  happiness.goalFinishStats=new[]{0,0,0,28,28};
+  balance.goalFinishStats=new[]{12,12,10,12,12};
   var last=game.s.players[3];
   Check(game.s.players.All(player=>game.RaceRank(player)==0),"no provisional leaderboard after partial completion");
   last.goalFinishStats=new int[5];
   Check(game.s.players.Select(game.RaceRank).SequenceEqual(new[]{1,1,1,4})&&
-    game.s.players.Select(game.FinalGoalPercentText).SequenceEqual(new[]{"50%","50%","50%","0%"}),
-    "three unlike goals tie exactly at half progress; a real zero earns a place");
+    game.s.players.Select(game.FinalGoalPercentText).SequenceEqual(new[]{"100%","100%","100%","0%"}),
+    "three completed but different goals can tie exactly; a real zero earns a place");
   game.s.players.Reverse();
   Check(game.s.players.Select(game.RaceRank).SequenceEqual(new[]{4,1,1,1}),
     "ranking stays the same when the player order changes");
@@ -53,19 +55,19 @@ public static class GrowthRaceSetup {
   var players=game.s.players;
   players[1].goal=1;
   players[2].goal=2;
-  players[0].goalFinishStats=new[]{56,10,10,14,10};
-  players[1].goalFinishStats=new[]{6,7,7,38,38};
-  players[2].goalFinishStats=new[]{15,15,14,14,14};
-  players[3].goalFinishStats=new[]{49,15,12,12,12};
+  players[0].goalFinishStats=new[]{50,12,12,14,12};
+  players[1].goalFinishStats=new[]{6,7,9,39,39};
+  players[2].goalFinishStats=new[]{16,14,13,14,14};
+  players[3].goalFinishStats=new[]{40,15,12,12,12};
   game.s.phase="ending";
-  Check(game.UsesStretchGoalRanking&&LifeGame.GoalCriteria(players[0])=="돈 50 이상"&&
-    LifeGame.StretchGoalCriteria(players[0])=="돈 60 이상","new games keep the base target and advertise the stretch target");
-  Check(LifeGame.StretchGoalPercentText(players[0],new[]{50,10,10,10,10})=="0%"&&
+  Check(game.UsesStretchGoalRanking&&LifeGame.GoalCriteria(players[0])=="돈 41 이상"&&
+    LifeGame.StretchGoalCriteria(players[0])=="돈 56 이상","new games advertise the current base and stretch targets");
+  Check(LifeGame.StretchGoalPercentText(players[0],new[]{41,10,10,10,10})=="0%"&&
     LifeGame.StretchGoalPercentText(players[0],new[]{100,0,0,0,0})=="100%",
     "only gains past the base count and gains past the stretch target are capped");
   Check(players.Select(game.RaceRank).SequenceEqual(new[]{2,1,2,4})&&
     players.Take(3).All(game.StretchGoalBreaksTie)&&
-    players.Take(3).Select(game.FinalStretchGoalPercentText).SequenceEqual(new[]{"60%","73.68%","60%"}),
+    players.Take(3).Select(game.FinalStretchGoalPercentText).SequenceEqual(new[]{"60%","73.33%","60%"}),
     "stretch separates base-100 ranks and equal stretch from different goals shares a rank");
   players[0].stats=new[]{0,20,20,30,30};
   Check(game.RaceRank(players[0])==2&&game.FinalStretchGoalPercentText(players[0])=="60%",
@@ -75,6 +77,16 @@ public static class GrowthRaceSetup {
   restored.s=JsonUtility.FromJson<Session>(JsonUtility.ToJson(game.s));
   Check(restored.UsesStretchGoalRanking&&restored.s.players.Select(restored.RaceRank).SequenceEqual(new[]{2,1,2,4}),
     "the new rules and stretch ranks survive a session round trip");
+  foreach(var archivedPlayer in restored.s.players)archivedPlayer.systemVersion=4;
+  restored.s.players[0].goalFinishStats=new[]{56,10,10,14,10};
+  restored.s.players[1].goalFinishStats=new[]{6,7,7,38,38};
+  restored.s.players[2].goalFinishStats=new[]{15,15,14,14,14};
+  restored.s.players[3].goalFinishStats=new[]{49,15,12,12,12};
+  restored.s=JsonUtility.FromJson<Session>(JsonUtility.ToJson(restored.s));
+  Check(restored.s.players.Take(3).Select(LifeGame.GoalCriteria).SequenceEqual(new[]{"돈 50 이상","행복 24 이상 · 인간관계 24 이상","모든 능력치 12 이상"})&&
+    restored.s.players.Take(3).Select(restored.FinalStretchGoalPercentText).SequenceEqual(new[]{"60%","73.68%","60%"})&&
+    restored.s.players.Select(restored.RaceRank).SequenceEqual(new[]{2,1,2,4}),
+    "v0.4.0 records retain the original base and stretch requirements and ranks");
   restored.s.systemVersion=4;
   foreach(var archivedPlayer in restored.s.players)archivedPlayer.systemVersion=3;
   var archivedBalance=restored.s.players[2];
@@ -91,12 +103,12 @@ public static class GrowthRaceSetup {
   restored.s=JsonUtility.FromJson<Session>(JsonUtility.ToJson(restored.s));
   Check(!restored.UsesStretchGoalRanking&&restored.s.players.Select(restored.RaceRank).SequenceEqual(new[]{1,1,1,4}),
     "the same archived v0.3.0 scores retain all original shared ranks");
-  players[0].goalFinishStats=new[]{25,25,25,15,10};
+  players[0].goalFinishStats=new[]{9,25,25,15,10};
   players[1].goalFinishStats=new[]{20,20,10,50,0};
-  players[2].goalFinishStats=new[]{6,6,6,6,6};
+  players[2].goalFinishStats=new[]{6,6,5,6,6};
   players[3].goalFinishStats=new[]{20,20,20,20,20};
   Check(game.FinalStretchGoalPercentText(players[1])=="50%"&&
-    players.Select(game.RaceRank).SequenceEqual(new[]{1,1,1,4})&&players.All(p=>!game.StretchGoalBreaksTie(p)),
+    players.Select(game.RaceRank).SequenceEqual(new[]{4,1,1,3})&&players.All(p=>!game.StretchGoalBreaksTie(p)),
     "stretch is irrelevant below a completed base even if one required stat is above its stretch threshold");
  }
 
@@ -127,7 +139,7 @@ public static class GrowthRaceSetup {
   game.Roll(1);
   Check(game.s.card=="G131"&&game.Choose(1),"first player makes the last tile choice");
   var rankStats=(int[])early.goalFinishStats.Clone();
-  Check(rankStats.SequenceEqual(early.stats)&&game.FinalGoalPercentText(early)=="40%"&&
+  Check(rankStats.SequenceEqual(early.stats)&&game.FinalGoalPercentText(early)=="48.78%"&&
     game.RaceRank(early)==0,"last choice settles one score without announcing a winner");
   Check(game.ConfirmChoiceResult()&&early.boardComplete&&game.Current==late,"early finisher waits for the other player");
 
@@ -138,7 +150,7 @@ public static class GrowthRaceSetup {
     "a retired player can still take part in the shared event");
   game.ResolveSocial();
   Check(early.stats[0]==15&&early.goalFinishStats.SequenceEqual(rankStats)&&
-    LifeGame.GoalPercentText(early)=="30%"&&game.FinalGoalPercentText(early)=="40%",
+    LifeGame.GoalPercentText(early)=="36.59%"&&game.FinalGoalPercentText(early)=="48.78%",
     "late community activity changes live stats but leaves the retirement score fixed");
 
   late.position=30;

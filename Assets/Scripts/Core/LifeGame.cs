@@ -12,7 +12,8 @@ public partial class LifeGame {
     public static readonly string[] Goals={"경제적 안정","행복한 일상","균형 있는 생활"};
     const int PreviousRankingPlayerVersion=3;
     const int RebalancedGoalsPlayerVersion=4;
-    public const int CurrentPlayerVersion=RebalancedGoalsPlayerVersion;
+    const int CompetitiveGoalsPlayerVersion=5;
+    public const int CurrentPlayerVersion=CompetitiveGoalsPlayerVersion;
     public const int CityLifeSessionVersion=5;
     public static readonly string[] ItemNames={"자격증 교재","헬스 이용권","취미 이용권","모임 초대권","생활비 지원권","비용 할인권"};
     public static readonly string[] ItemEffects={"지식 +10","건강 +10","행복 +10","인간관계 +10","돈 +10","이번 유료 선택 비용 -5"};
@@ -57,7 +58,8 @@ public partial class LifeGame {
         if(s.phase=="roll"&&(s.remaining<=0||!Current.connected))Roll();
         else if(s.phase=="choice"&&(s.remaining<=0||!Current.connected))ChooseAutomatically();
         else if(s.phase=="result"){
-            if(s.choiceResultPending&&s.remaining<=0)ConfirmChoiceResult();
+            if(ShowsChoiceAndRewardTogether&&(s.remaining<=0||!Current.connected))ResolveReward(-1);
+            else if(s.choiceResultPending&&s.remaining<=0)ConfirmChoiceResult();
             else if(!s.choiceResultPending&&pendingItem>=0&&(s.remaining<=0||!Current.connected))ResolveReward(-1);
             else if(s.remaining<=0)Next();
         }

@@ -166,7 +166,7 @@ public static class PositionProgressSetup {
     Check(game.Choose(index)&&player.stats.SequenceEqual(projected),card.id+" preview equals the applied late-game choice");
    }
   }
-  int[][] profiles={new[]{47,14,13,14,12},new[]{18,15,12,25,30},new[]{20,17,14,28,21}};
+  int[][] profiles={new[]{38,20,14,14,14},new[]{18,15,12,28,27},new[]{20,17,14,28,21}};
   int[] routes={0,2,1};
   for(int goal=0;goal<profiles.Length;goal++){
    var game=New();

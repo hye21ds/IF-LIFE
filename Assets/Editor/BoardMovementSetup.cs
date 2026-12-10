@@ -16,6 +16,8 @@ public static class BoardMovementSetup {
    var last=IFLifeApp.BoardWalkPoint(copy.boardMoveFrom,copy.boardMoveTo,30,area);if(Vector2.Distance(last,IFLifeApp.BoardScreenPoint(g.Current.position,area))>.01f)throw new Exception("Destination mismatch");
   }
   CheckQuickBoardPacing(content,area);
+  CheckConcurrentChoiceReward(content);
+  CheckLanFeedbackBudget(content);
   CheckFestivalIntent(content);
   CheckRollReservation(content);
   Debug.Log("IF LIFE BOARD MOVEMENT CHECKS PASSED: every tile including START wrap, exact dice distance, serialized path, four-player pacing, festival intent and a single reserved physical roll");
@@ -59,7 +61,96 @@ public static class BoardMovementSetup {
 
   var major=BeginLanding(content,4,1);
   major.s.card="J_JOB01_3";
-  Require(major.Choose(0)&&major.s.remaining==8,"career results keep the full time");
+  Require(major.Choose(0)&&major.s.remaining==4,"repeat LAN career results use a short read window");
+  var sharedPc=BeginLanding(content,4,1);
+  sharedPc.s.sequentialFinale=true;
+  sharedPc.s.card="J_JOB01_3";
+  Require(sharedPc.Choose(0)&&sharedPc.s.remaining==8,"local career results still use the full window");
+ }
+
+ static void CheckConcurrentChoiceReward(Content content){
+  LifeGame Begin(){
+   var match=BeginLanding(content,4,1);
+   match.s.card="J_JOB01_3";
+   match.Current.items.Clear();
+   match.Current.items.AddRange(new[]{0,1,2});
+   Require(match.Choose(0)&&match.ShowsChoiceAndRewardTogether&&match.s.remaining==LifeGame.ChoiceRewardSeconds,
+    "4P LAN choice feedback and a full bag can share one deadline");
+   return match;
+  }
+
+  var game=Begin();
+  var roundTrip=new LifeGame(content){s=JsonUtility.FromJson<Session>(JsonUtility.ToJson(game.s))};
+  var player=roundTrip.Current;
+  int item=roundTrip.pendingItem;
+  int serial=roundTrip.s.serial;
+  roundTrip.ResolveReward(3);
+  Require(roundTrip.ShowsChoiceAndRewardTogether&&roundTrip.s.serial==serial,
+   "the network snapshot contains both parts and an invalid replacement keeps them open");
+  roundTrip.ResolveReward(1);
+  Require(!roundTrip.ShowsChoiceAndRewardTogether&&roundTrip.pendingItem<0&&roundTrip.s.serial>serial&&
+   player.items.SequenceEqual(new[]{0,2,item})&&player.history.Count(entry=>entry.card=="J_JOB01_3")==1,
+   "one replacement applies both outcomes exactly once and advances without a second confirmation");
+  roundTrip.ResolveReward(1);
+  Require(player.items.SequenceEqual(new[]{0,2,item}),"a repeated reward request cannot replace another card");
+
+  var timeout=Begin();
+  var expired=timeout.Current;
+  timeout.Tick(LifeGame.ChoiceRewardSeconds-.1f);
+  Require(timeout.ShowsChoiceAndRewardTogether,"readers keep the full bag decision window");
+  timeout.Tick(.2f);
+  Require(timeout.pendingItem<0&&expired.items.SequenceEqual(new[]{0,1,2})&&
+   expired.history.Count(entry=>entry.card=="J_JOB01_3")==1,"timeout preserves the choice and keeps the existing bag");
+
+  var skipped=Begin();
+  skipped.Tick(3);
+  Require(skipped.ConfirmChoiceResult()&&skipped.pendingItem>=0&&skipped.s.remaining==LifeGame.ChoiceRewardSeconds-3,
+   "a confirmation cannot restart the unified deadline");
+
+  var disconnected=Begin();
+  var disconnectedPlayer=disconnected.Current;
+  disconnectedPlayer.connected=false;
+  disconnected.Tick(0);
+  Require(disconnected.pendingItem<0&&disconnectedPlayer.items.SequenceEqual(new[]{0,1,2}),
+   "disconnect during the shared deadline keeps the bag and resumes the game");
+ }
+
+ static void CheckLanFeedbackBudget(Content content){
+  const int matches=36;
+  float before=0,after=0,tailBefore=0,tailAfter=0;
+  int mergedRewards=0,shorterResults=0;
+  for(int match=0;match<matches;match++){
+   var game=OpenMatch(content,4);
+   game.rng=new System.Random(5300+match);
+   // Cover both a normal starting bag and a player who reaches the story with all slots occupied.
+   if(match%2!=0){
+    foreach(var player in game.s.players){
+     player.items.Clear();
+     player.items.AddRange(new[]{0,1,2});
+    }
+   }
+   for(int step=0;game.s.phase!="ending"&&step<900;step++){
+    var s=game.s;
+    if(s.itemPopupRemaining>0){game.Tick(s.itemPopupRemaining);continue;}
+    if(s.phase=="result"&&s.choiceResultPending){
+     var card=content.Get(s.card);
+     bool previousQuick=LifeGame.UsesQuickBoardPacing(s,s.turn)&&card.kind=="general"&&
+      card.id.StartsWith("G1",StringComparison.Ordinal)&&card.id!=BoardLayout.CardId(BoardLayout.Count-1);
+     float previousResult=card.id=="B01"?12f:previousQuick?3f:8f;
+     float previous=previousResult+(game.pendingItem>=0?LifeGame.ChoiceRewardSeconds:0);
+     float current=s.remaining+(game.pendingItem>=0&&!game.ShowsChoiceAndRewardTogether?LifeGame.ChoiceRewardSeconds:0);
+     before+=previous;
+     after+=current;
+     if(s.players.Any(player=>player.boardComplete)){tailBefore+=previous;tailAfter+=current;}
+     if(game.ShowsChoiceAndRewardTogether)mergedRewards++;
+     else if(current<previous)shorterResults++;
+    }
+    game.Tick(Math.Max(.01f,s.remaining));
+   }
+   Require(game.s.phase=="ending"&&game.s.players.All(player=>player.boardComplete),"clock budget replay completes with every player");
+  }
+  Debug.Log($"IF LIFE 4P LAN FEEDBACK BUDGET: {matches} seeded games (half with full bags); choice feedback and pending bag deadlines only, mean {before/matches:F1}s -> {after/matches:F1}s; first-to-last finish mean {tailBefore/matches:F1}s -> {tailAfter/matches:F1}s; {mergedRewards} shared deadlines and {shorterResults} shorter feedback panels. Not elapsed human play time.");
+  Require(mergedRewards>0&&shorterResults>0&&after<before&&tailAfter<=tailBefore,"new feedback rules cut measured serial pause time without increasing the finish wait");
  }
 
  static LifeGame BeginLanding(Content content,int players,int pastRolls){

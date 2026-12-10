@@ -6,11 +6,21 @@ public partial class LifeGame {
     readonly GeneralCareerEpilogue[] generalEpilogues;
     const int BalancedGoalIndex=2;
     static readonly int[][] GoalThresholds={
+        new[]{41,0,0,0,0},
+        new[]{0,0,0,28,28},
+        new[]{12,12,10,12,12}
+    };
+    static readonly int[][] StretchGoalThresholds={
+        new[]{56,0,0,0,0},
+        new[]{0,0,0,43,43},
+        new[]{16,16,16,16,16}
+    };
+    static readonly int[][] V4GoalThresholds={
         new[]{50,0,0,0,0},
         new[]{0,0,0,24,24},
         new[]{12,12,12,12,12}
     };
-    static readonly int[][] StretchGoalThresholds={
+    static readonly int[][] V4StretchGoalThresholds={
         new[]{60,0,0,0,0},
         new[]{0,0,0,43,43},
         new[]{16,16,16,16,16}
@@ -175,14 +185,17 @@ public partial class LifeGame {
     }
 
     static int GoalIndex(int goal){return Math.Max(0,Math.Min(Goals.Length-1,goal));}
-    static bool UsesPreviousBalancedThresholds(Player player)=>
-        GoalIndex(player.goal)==BalancedGoalIndex&&player.systemVersion<RebalancedGoalsPlayerVersion;
+    static int[] StandardGoalThresholds(Player player)=>GoalThresholdsForVersion(player,false);
 
-    static int[] StandardGoalThresholds(Player player)=>UsesPreviousBalancedThresholds(player)
-        ?PreviousBalancedGoalThresholds:GoalThresholds[GoalIndex(player.goal)];
+    static int[] RequiredStretchStats(Player player)=>GoalThresholdsForVersion(player,true);
 
-    static int[] RequiredStretchStats(Player player)=>UsesPreviousBalancedThresholds(player)
-        ?PreviousBalancedStretchThresholds:StretchGoalThresholds[GoalIndex(player.goal)];
+    static int[] GoalThresholdsForVersion(Player player,bool stretch){
+        int index=GoalIndex(player.goal);
+        if(player.systemVersion>=CompetitiveGoalsPlayerVersion)return stretch?StretchGoalThresholds[index]:GoalThresholds[index];
+        if(player.systemVersion<RebalancedGoalsPlayerVersion&&index==BalancedGoalIndex)
+            return stretch?PreviousBalancedStretchThresholds:PreviousBalancedGoalThresholds;
+        return stretch?V4StretchGoalThresholds[index]:V4GoalThresholds[index];
+    }
 
     static int[] RequiredStats(Player player){
         int index=GoalIndex(player.goal);
@@ -226,6 +239,8 @@ public partial class LifeGame {
 
     static string GoalCriteria(int[] required) {
         if(required.All(value=>value==required[0]))return "모든 능력치 "+required[0]+" 이상";
+        if(required.All(value=>value>0)&&required.Where((value,index)=>index!=2).All(value=>value==required[0]))
+            return "건강 "+required[2]+" 이상 · 나머지 "+required[0]+" 이상";
         return string.Join(" · ",Enumerable.Range(0,required.Length).Where(i=>required[i]>0)
             .Select(i=>StatNames[i]+" "+required[i]+" 이상"));
     }

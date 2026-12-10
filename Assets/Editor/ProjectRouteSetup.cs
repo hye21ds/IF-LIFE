@@ -89,10 +89,10 @@ public static class ProjectRouteSetup {
 
         var happinessShort = game.s.players[0];
         happinessShort.goal = 1;
-        happinessShort.stats = new[] {22,22,10,22,24};
+        happinessShort.stats = new[] {18,18,10,26,28};
         var relationshipsShort = game.s.players[1];
         relationshipsShort.goal = 1;
-        relationshipsShort.stats = new[] {22,22,10,24,22};
+        relationshipsShort.stats = new[] {18,18,10,28,26};
         var exerciseForecast = game.PreviewChoiceStats(happinessShort, card.choices[1]);
         var gatheringForecast = game.PreviewChoiceStats(relationshipsShort, card.choices[2]);
         Check(LifeGame.GoalMet(happinessShort, exerciseForecast) &&

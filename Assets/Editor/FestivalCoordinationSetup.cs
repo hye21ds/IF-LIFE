@@ -34,7 +34,7 @@ public static class FestivalCoordinationSetup {
         var projectedStage=game.PreviewFestivalStats(stage,LifeGame.FestivalStage);
         Check(projectedMarket.SequenceEqual(new[]{43,20,7,15,15})&&projectedStage.SequenceEqual(new[]{41,20,7,16,16}),
             "both working roles can improve the cash goal without overflowing the stat cap");
-        Check(LifeGame.GoalPercentText(stage,projectedStage)=="82%"&&LifeGame.GoalPercentText(stage)=="80%",
+        Check(LifeGame.GoalPercentText(stage,projectedStage)=="100%"&&LifeGame.GoalPercentText(stage)=="97.56%",
             "the forecast shows the actual improvement without mutating the original stats");
 
         Check(game.Vote(0,LifeGame.FestivalMarket)&&game.Vote(1,LifeGame.FestivalMarket),"the original choices conflict");
