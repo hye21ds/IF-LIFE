@@ -14,9 +14,9 @@ public partial class IFLifeApp {
         if(Time.unscaledTime-boardWalkStarted>=Mathf.Max(0,s.boardMoveTo-s.boardMoveFrom)*BoardStepSeconds+.2f)boardWalkActive=false;
     }
     public static Vector2 BoardWalkPoint(int from,int to,float elapsed,Rect area){
-        from=BoardLayout.Index(from);to=Mathf.Max(from,BoardLayout.Index(to));
+        to=Mathf.Max(from,to);
         float step=Mathf.Clamp(elapsed/BoardStepSeconds,0,to-from);int tile=from+Mathf.FloorToInt(step);
-        float fraction=step-Mathf.Floor(step);Vector2 a=BoardScreenPoint(tile,area),b=BoardScreenPoint(Mathf.Min(tile+1,to),area);
+        float fraction=step-Mathf.Floor(step);Vector2 a=BoardScreenPoint(BoardLayout.Wrap(tile),area),b=BoardScreenPoint(BoardLayout.Wrap(Mathf.Min(tile+1,to)),area);
         Vector2 point=Vector2.Lerp(a,b,Mathf.SmoothStep(0,1,fraction));point.y-=Mathf.Sin(fraction*Mathf.PI)*10;return point;
     }
     Vector2 BoardPawnPoint(Player p,int index,Rect area){
@@ -28,7 +28,7 @@ public partial class IFLifeApp {
         int done=boardWalkStarted<0?0:Mathf.Clamp(Mathf.FloorToInt((Time.unscaledTime-boardWalkStarted)/BoardStepSeconds),0,distance);
         Frame(new Rect(1140,138,448,576),true);OneLine(new Rect(1160,215,408,57),game.Current.name+" 이동 중",30,ink,true,TextAnchor.MiddleCenter);
         OneLine(new Rect(1160,320,408,70),done+" / "+distance+"칸",38,ink,true,TextAnchor.MiddleCenter);
-        Txt(new Rect(1173,425,382,100),distance<s.dice?"주사위 결과 "+s.dice+"칸\n단계의 마지막 칸에서 멈춥니다.":"도시의 칸을 따라 이동합니다.\n도착하면 이야기가 열립니다.",22,ink,false,TextAnchor.MiddleCenter);
+        Txt(new Rect(1173,425,382,100),"도시의 칸을 따라 이동합니다.\n도착하면 이야기가 열립니다.",22,ink,false,TextAnchor.MiddleCenter);
         Frame(new Rect(1170,574,388,26));Fill(new Rect(1175,579,378*(distance==0?1:Mathf.Clamp01(done/(float)distance)),16),gold);
     }
 }

@@ -42,7 +42,7 @@ public static class LoginSetup {
         for(int first=1;first<=6;first++)for(int second=1;second<=6;second++){
             var g=new LifeGame(diceContent);g.Add("A",0,0);g.Add("B",1,1);foreach(var player in g.s.players)player.ready=true;g.Start();g.Roll(first,second);
             Require(g.s.diceA==first&&g.s.diceB==second&&g.s.dice==first+second,"two independent faces and sum");
-            Require(g.Current.position==Math.Min(LifeGame.Ends[0],first+second)&&g.s.phase=="choice","sum controls bounded board movement");
+            Require(g.Current.position==first+second&&(g.s.phase=="choice"||g.s.phase=="result"),"sum controls exact board movement");
             g.Roll(1,1);Require(g.s.dice==first+second,"duplicate roll rejected");
         }
         Require(PhysicalDiceTable.UpperFace(Quaternion.identity)==1,"physical top face");

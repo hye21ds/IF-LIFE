@@ -7,11 +7,11 @@ public static class GrowthRaceSetup {
  static LifeGame New(int count=2){var g=new LifeGame(JsonUtility.FromJson<Content>(Resources.Load<TextAsset>("Cards/events").text));for(int i=0;i<count;i++)g.Add("P"+i,i,0);foreach(var p in g.s.players)p.ready=true;g.Start();return g;}
  public static void Tests(){
   for(int a=1;a<=6;a++)for(int b=1;b<=6;b++)for(int first=0;first<2;first++)for(int vacation=0;vacation<3;vacation++){
-   var start=New();start.Roll(a,b);Check(start.Choose(first),"initial board choice");start.s.phase="choice";start.s.card="B01";Check(start.Affordable(start.Current,start.content.Get("B01").choices[vacation])&&start.Choose(vacation),"all three vacation routes reachable from real first landings");
+   var start=New();start.Roll(a,b);if(start.s.phase=="choice")Check(start.Choose(start.Affordable(start.Current,start.content.Get(start.s.card).choices[first])?first:start.content.Get(start.s.card).defaultChoice),"initial board choice");start.s.phase="choice";start.s.card="B01";bool affordable=start.Affordable(start.Current,start.content.Get("B01").choices[vacation]);Check(start.Choose(vacation)==affordable,"vacation choice respects actual landing costs");
   }
   foreach(string memory in new[]{"학습","근무","여행"}){
    var g=New();g.s.stage=1;g.s.round=0;g.s.phase="roll";g.Current.position=5;g.Current.vacation=memory;
-   string expected=memory=="학습"?"G04":memory=="근무"?"G05":"G06";g.Roll(6,6);Check(g.content.Get(g.s.card).kind=="negative"&&g.s.pendingLandingFollowup==expected,"warning landing first, follow-up queued");g.Next();Check(g.s.card==expected&&g.s.phase=="choice","follow-up opens after landing confirmation");g.Choose(g.content.Get(g.s.card).defaultChoice);
+   string expected=memory=="학습"?"G04":memory=="근무"?"G05":"G06";g.Roll(1,2);Check(g.content.Get(g.s.card).kind=="negative"&&g.s.pendingLandingFollowup==expected,"warning landing first, follow-up queued");g.Next();Check(g.s.card==expected&&g.s.phase=="choice","follow-up opens after landing confirmation");g.Choose(g.content.Get(g.s.card).defaultChoice);
    Check(g.Current.history.Count(h=>h.card==expected)==1,"one recorded follow-up");Check(g.General(g.Current)!=expected,"follow-up not repeated");
    var snapshot=JsonUtility.FromJson<Session>(JsonUtility.ToJson(g.s));Check(snapshot.players[0].vacation==memory&&snapshot.players[0].history.Any(h=>h.card==expected),"follow-up snapshot");
   }

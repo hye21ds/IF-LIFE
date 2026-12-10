@@ -7,10 +7,10 @@ public static class CareerReachabilitySetup {
  public static void Tests(){
   var content=JsonUtility.FromJson<Content>(Resources.Load<TextAsset>("Cards/events").text);var reference=new LifeGame(content);var proof=new System.Collections.Generic.List<string>();
   foreach(var job in reference.careers.careers){var found=new System.Collections.Generic.HashSet<string>();
-   for(int roll=0;roll<2&&found.Count<3;roll++)for(int opening=0;opening<3&&found.Count<3;opening++)for(int seed=0;seed<16&&found.Count<3;seed++)for(int pattern=0;pattern<27&&found.Count<3;pattern++)foreach(var target in reference.AllEndings.Where(e=>e.careerId==job.id)){
+   for(int roll=0;roll<36&&found.Count<3;roll++)for(int opening=0;opening<3&&found.Count<3;opening++)for(int seed=0;seed<16&&found.Count<3;seed++)for(int pattern=0;pattern<27&&found.Count<3;pattern++)foreach(var target in reference.AllEndings.Where(e=>e.careerId==job.id)){
     if(found.Contains(target.id))continue;var g=new LifeGame(content);g.rng=new System.Random(seed);g.Add("A",0,0);g.Add("B",1,1);foreach(var p in g.s.players)p.ready=true;g.Start();int safety=0;
     while(g.s.phase!="ending"&&safety++<1500){switch(g.s.phase){
-     case "roll":g.Roll(roll==0?6:2,roll==0?6:3);break;
+     case "roll":g.Roll(roll==0?6:roll==1?2:(roll/6+1),roll==0?6:roll==1?3:(roll%6+1));break;
      case "career":g.SelectCareer(Array.FindIndex(g.CareerOptions(),c=>c.id==job.id));break;
      case "choice":var card=g.content.Get(g.s.card);int option=card.id=="B01"?(g.Affordable(g.Current,card.choices[opening])?opening:card.defaultChoice):card.id=="B02"?Array.IndexOf(new[]{"취업","창업","진학"},job.route):card.id.StartsWith("J_")?(pattern/(g.s.stage==2?1:g.s.stage==3?3:9))%3:card.defaultChoice;if(!g.Affordable(g.Current,card.choices[option]))option=card.defaultChoice;g.Choose(option);break;
      case "result":g.DismissItemCard();if(g.pendingItem>=0)g.ResolveReward(-1);g.Next();break;
