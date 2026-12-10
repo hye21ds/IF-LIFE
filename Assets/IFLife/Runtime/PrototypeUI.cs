@@ -13,6 +13,7 @@ namespace IFLife
         static readonly string[] Routes = { "취업", "창업", "대학원 진학" };
         static readonly string[] Stages = { "대학생활", "진로 준비", "진로 첫걸음", "자립과 생활", "관계와 안정", "은퇴 이후" };
         static readonly string[] AvatarNames = { "파랑", "빨강", "보라", "초록" };
+        static readonly string[] StatNames = { "돈", "지식", "건강", "행복", "인간관계" };
         static readonly Color Navy = new Color32(23, 39, 52, 255);
         static readonly Color Panel = new Color32(34, 51, 65, 255);
         static readonly Color Raised = new Color32(47, 66, 81, 255);
@@ -217,6 +218,46 @@ namespace IFLife
                 DrawReward(state);
             else
                 DrawChoices(state);
+            DrawDecisionResults(state);
+        }
+
+        void DrawDecisionResults(GameState state)
+        {
+            if (state.latestDecisions == null || state.latestDecisions.Length == 0)
+                return;
+
+            var first = state.latestDecisions[0];
+            GUILayout.Space(8);
+            GUILayout.Label(first.community ? "공동 활동 결과" : "직전 선택 결과", title);
+            GUILayout.Label(first.cardTitle, detail);
+            foreach (var result in state.latestDecisions)
+            {
+                var player = state.players.Find(p => p.id == result.playerId);
+                if (player == null)
+                    continue;
+
+                GUILayout.BeginHorizontal(GUI.skin.box);
+                Rect portrait = GUILayoutUtility.GetRect(44, 44, GUILayout.Width(44));
+                CharacterArt.Draw(portrait, CharacterArt.Portrait(player.avatar, result.stage));
+                GUILayout.BeginVertical();
+                string automatic = result.automatic ? "  ·  자동 선택" : "";
+                GUILayout.Label(player.name + "  ·  " + result.choiceText + automatic, label);
+                GUILayout.Label(FormatEffects(result), detail);
+                GUILayout.EndVertical();
+                GUILayout.EndHorizontal();
+            }
+        }
+
+        static string FormatEffects(DecisionOutcome result)
+        {
+            int[] values = { result.money, result.knowledge, result.health, result.happiness, result.relations };
+            var effects = new List<string>();
+            for (int i = 0; i < values.Length; i++)
+            {
+                if (values[i] != 0)
+                    effects.Add(StatNames[i] + (values[i] > 0 ? " +" : " ") + values[i]);
+            }
+            return effects.Count == 0 ? "능력치 변화 없음" : string.Join("  ·  ", effects);
         }
 
         void DrawHeading(string heading, string text)
@@ -396,6 +437,13 @@ namespace IFLife
             {
                 foreach (string decision in p.history)
                     GUILayout.Label(session.DescribeDecision(decision), detail);
+            }
+            else if (!string.IsNullOrEmpty(p.latestDecision?.cardId))
+            {
+                var result = p.latestDecision;
+                string automatic = result.automatic ? "  ·  자동 선택" : "";
+                GUILayout.Label("최근 선택  ·  " + result.cardTitle + " → " + result.choiceText + automatic, detail);
+                GUILayout.Label(FormatEffects(result), detail);
             }
             else if (p.history.Count > 0)
                 GUILayout.Label("최근 선택  ·  " + session.DescribeDecision(p.history[p.history.Count - 1]), detail);

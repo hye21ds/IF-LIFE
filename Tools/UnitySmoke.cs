@@ -63,6 +63,14 @@ public static class IFLifeSmoke
                 session.Pump();
                 if(session.View.players.Any(p=>p.history.Count!=15))throw new Exception("Decision count differs.");
                 if(session.View.revision!=sessions[0].View.revision)throw new Exception("Final revision differs.");
+                foreach(var player in session.View.players)
+                {
+                    var result=player.latestDecision;
+                    var expected=sessions[0].View.players.Single(p=>p.id==player.id).latestDecision;
+                    if(result==null||result.cardId!="B12"||result.stage!=6||result.playerId!=player.id||
+                        JsonUtility.ToJson(result)!=JsonUtility.ToJson(expected))
+                        throw new Exception("Latest decision differs across room snapshots.");
+                }
                 if(string.IsNullOrEmpty(session.SavedPath)||!File.Exists(session.SavedPath))throw new Exception("Native result save failed: "+session.LastError);
                 var record=MatchFiles.Load(session.SavedPath,json=>JsonUtility.FromJson<MatchRecord>(json));
                 if(record.players.Length!=4)throw new Exception("Native record load failed.");
@@ -76,7 +84,7 @@ public static class IFLifeSmoke
             // Exercise the actual scene factory in the scratch project, without touching the team's SampleScene.
             IFLife.Editor.PrototypeScene.Create();
             if(!File.Exists("Assets/Scenes/IFLifePrototype.unity"))throw new Exception("Scene factory failed.");
-            UnityEngine.Debug.Log("IFLIFE_NATIVE_SMOKE_PASS: 59 textures, four runtime sessions, avatar sync, TCP match, result persistence, scene factory.");
+            UnityEngine.Debug.Log("IFLIFE_NATIVE_SMOKE_PASS: 59 textures, LAN room code, four runtime sessions, avatar and decision sync, TCP match, result persistence, scene factory.");
             File.WriteAllText(Path.Combine(Directory.GetCurrentDirectory(),"SmokeResult.txt"),"PASS in "+elapsed.Elapsed.TotalSeconds.ToString("F2")+" seconds");
             foreach(var obj in objects)if(obj!=null)UnityEngine.Object.DestroyImmediate(obj);
             EditorApplication.Exit(0);

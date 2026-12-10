@@ -15,11 +15,19 @@ namespace IFLife
         public string id, title, kind; public int stage,route=-1,vacation=-1,defaultChoice; public Choice[] choices;
         public Card(string id,string title,params Choice[] choices) { this.id=id;this.title=title;this.choices=choices; }
     }
+    [Serializable] public class DecisionOutcome
+    {
+        public string playerId, cardId, cardTitle, choiceText;
+        public int stage, revision, choiceIndex;
+        public int money, knowledge, health, happiness, relations;
+        public bool automatic, community;
+    }
     [Serializable] public class Player
     {
         public string id,name; public int goal,avatar,position,vacation=-1,route=-1,aCount;
         public int money=50,knowledge=50,health=50,happiness=50,relations=50;
         public bool ready,connected=true; public string ending="";
+        public DecisionOutcome latestDecision;
         public List<string> history=new List<string>();
         public List<int> items=new List<int>();
         public List<int> pendingRewards=new List<int>();
@@ -30,6 +38,7 @@ namespace IFLife
         public int revision,stage=1,round,turn,dice;
         public bool started,finished,community,itemUsed,discount;
         public Card card; public int[] votes;
+        public DecisionOutcome[] latestDecisions=Array.Empty<DecisionOutcome>();
         public string rewardOwner="";
         public List<string> feed=new List<string>();
     }
@@ -77,14 +86,17 @@ namespace IFLife
         }
         public bool Choose(string id,int revision,int index)
         {
+            return Choose(id, revision, index, automatic: false);
+        }
+        bool Choose(string id,int revision,int index,bool automatic)
+        {
             if(!State.started||State.finished||State.community||State.rewardOwner!=""||revision!=State.revision||State.players[State.turn].id!=id)return false;
             var p=State.players[State.turn];var c=State.card;
             if(index<0||index>=c.choices.Length)return false;
             var selected=c.choices[index];int reduction=State.discount&&selected.money<0?Math.Min(5,-selected.money):0;
             if(p.money+selected.money+reduction<0)return false;
-            Apply(p,selected);p.money+=reduction;
+            State.latestDecisions = new[] { ApplyDecision(p, c, index, automatic, moneyDiscount: reduction) };
             if(reduction>0)p.items.Remove(5);
-            p.history.Add(c.id+":"+index);
             if(selected.item>=0)Grant(p,selected.item);
             if(c.id=="B01")p.vacation=index;
             if(c.id=="B02")p.route=index;
@@ -112,12 +124,15 @@ namespace IFLife
         {
             if(!State.community)return;
             int count=State.votes.Count(v=>v==0);
+            var results = new DecisionOutcome[State.players.Count];
             for(int i=0;i<State.players.Count;i++)
             {
-                int v=State.votes[i]<0?1:State.votes[i];var p=State.players[i];
-                Apply(p,State.card.choices[v]);if(v==0&&count>=2)p.relations=Math.Min(100,p.relations+3);
-                p.history.Add(State.card.id+":"+v);
+                bool automatic = State.votes[i] < 0;
+                int choice = automatic ? 1 : State.votes[i];
+                int participationBonus = choice == 0 && count >= 2 ? 3 : 0;
+                results[i] = ApplyDecision(State.players[i], State.card, choice, automatic, participationBonus: participationBonus);
             }
+            State.latestDecisions = results;
             Log(State.card.title+": "+count+" participants");State.community=false;AdvanceStage();if(!State.finished)OpenCard();
         }
         void AdvanceStage()
@@ -133,7 +148,7 @@ namespace IFLife
             if(!State.started||State.finished)return;
             if(State.rewardOwner!=""){ResolveReward(State.rewardOwner,State.revision,-1);return;}
             if(State.community){FinishCommunity();return;}
-            Choose(State.players[State.turn].id,State.revision,State.card.defaultChoice);
+            Choose(State.players[State.turn].id,State.revision,State.card.defaultChoice,automatic:true);
         }
         public bool UseItem(string id,int revision,int item)
         {
@@ -159,6 +174,25 @@ namespace IFLife
             p.pendingRewards.RemoveAt(0);RefreshRewardOwner();State.revision++;return true;
         }
         public void Log(string text) { State.feed.Add(text);if(State.feed.Count>30)State.feed.RemoveAt(0); }
+        DecisionOutcome ApplyDecision(Player player, Card card, int index, bool automatic, int moneyDiscount = 0, int participationBonus = 0)
+        {
+            var choice = card.choices[index];
+            int money = player.money, knowledge = player.knowledge, health = player.health;
+            int happiness = player.happiness, relations = player.relations;
+            Apply(player, choice);
+            player.money += moneyDiscount;
+            if (participationBonus > 0) player.relations = Math.Min(100, player.relations + participationBonus);
+            player.history.Add(card.id + ":" + index);
+
+            var result = new DecisionOutcome {
+                playerId = player.id, cardId = card.id, cardTitle = card.title, choiceText = choice.text,
+                stage = State.stage, revision = State.revision, choiceIndex = index, automatic = automatic,
+                community = State.community, money = player.money - money, knowledge = player.knowledge - knowledge,
+                health = player.health - health, happiness = player.happiness - happiness, relations = player.relations - relations
+            };
+            player.latestDecision = result;
+            return result;
+        }
         static void Apply(Player p,Choice c)
         {p.money+=c.money;p.knowledge=Clamp(p.knowledge+c.knowledge);p.health=Clamp(p.health+c.health);p.happiness=Clamp(p.happiness+c.happiness);p.relations=Clamp(p.relations+c.relations);}
         static int Clamp(int x){return Math.Max(0,Math.Min(100,x));}
