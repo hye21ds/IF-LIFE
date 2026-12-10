@@ -1,9 +1,15 @@
 using System;
+using System.Globalization;
 using System.Linq;
 namespace IFLife {
 public partial class LifeGame {
     readonly GeneralCareerEpilogue[] generalEpilogues;
     static readonly int[][] GoalThresholds={
+        new[]{50,0,0,0,0},
+        new[]{0,0,0,24,24},
+        new[]{14,14,14,14,14}
+    };
+    static readonly int[][] PreviousGoalThresholds={
         new[]{35,0,0,0,0},
         new[]{0,0,0,25,25},
         new[]{15,15,15,15,15}
@@ -135,21 +141,55 @@ public partial class LifeGame {
     }
 
     static int GoalIndex(int goal){return Math.Max(0,Math.Min(Goals.Length-1,goal));}
-    static int[] RequiredStats(Player player){return (player.systemVersion<2?LegacyGoalThresholds:GoalThresholds)[GoalIndex(player.goal)];}
+    static int[] RequiredStats(Player player){
+        int index=GoalIndex(player.goal);
+        if(player.systemVersion<2)return LegacyGoalThresholds[index];
+        return player.systemVersion==2?PreviousGoalThresholds[index]:GoalThresholds[index];
+    }
 
-    public static string GoalCriteria(int goal) {
-        var required=GoalThresholds[GoalIndex(goal)];
+    static decimal GoalCompletion(Player player,int[] stats) {
+        var required=RequiredStats(player);
+        int count=0;
+        decimal commonDenominator=1;
+        foreach(int target in required){
+            if(target<=0)continue;
+            commonDenominator*=target;
+            count++;
+        }
+
+        // Add the capped ratios with a common denominator so equal fractions tie.
+        decimal achieved=0;
+        for(int i=0;i<required.Length;i++){
+            int target=required[i];
+            if(target>0)achieved+=Math.Max(0,Math.Min(stats[i],target))*(commonDenominator/target);
+        }
+        return achieved/(commonDenominator*count);
+    }
+
+    public static string GoalPercentText(Player player,int[] projected=null){
+        return (GoalCompletion(player,projected??player.stats)*100)
+            .ToString("0.##",CultureInfo.InvariantCulture)+"%";
+    }
+
+    public static string GoalCriteria(int goal)=>GoalCriteria(GoalThresholds[GoalIndex(goal)]);
+    public static string GoalCriteria(Player player)=>GoalCriteria(RequiredStats(player));
+
+    static string GoalCriteria(int[] required) {
         if(required.All(value=>value==required[0]))return "모든 능력치 "+required[0]+" 이상";
         return string.Join(" · ",Enumerable.Range(0,required.Length).Where(i=>required[i]>0)
             .Select(i=>StatNames[i]+" "+required[i]+" 이상"));
     }
 
     public static string GoalProgress(Player player,bool detailed=false) {
+        return GoalProgress(player,player.stats,detailed);
+    }
+
+    static string GoalProgress(Player player,int[] stats,bool detailed) {
         var required=RequiredStats(player);
         if(!detailed&&required.All(value=>value>0))
-            return "기준 달성 "+Enumerable.Range(0,required.Length).Count(i=>player.stats[i]>=required[i])+"/"+required.Length;
+            return "기준 달성 "+Enumerable.Range(0,required.Length).Count(i=>stats[i]>=required[i])+"/"+required.Length;
         return string.Join(" · ",Enumerable.Range(0,required.Length).Where(i=>required[i]>0)
-            .Select(i=>StatNames[i]+" "+player.stats[i]+"/"+required[i]));
+            .Select(i=>StatNames[i]+" "+stats[i]+"/"+required[i]));
     }
 
     public static string GoalChoiceProgress(Player player,int[] projected) {
@@ -167,8 +207,12 @@ public partial class LifeGame {
     }
 
     public static bool GoalMet(Player player) {
+        return GoalMet(player,player.stats);
+    }
+
+    static bool GoalMet(Player player,int[] stats) {
         var required=RequiredStats(player);
-        return Enumerable.Range(0,required.Length).All(i=>player.stats[i]>=required[i]);
+        return Enumerable.Range(0,required.Length).All(i=>stats[i]>=required[i]);
     }
 }
 }

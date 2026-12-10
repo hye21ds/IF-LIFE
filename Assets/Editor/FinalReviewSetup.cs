@@ -25,7 +25,7 @@ public static class FinalReviewSetup {
   CheckSharedEndingReveal();
   CheckEndingArtwork();
   CheckCareerEpilogues();
-  Debug.Log("IF LIFE FINAL REVIEW CHECKS PASSED: real memories, deterministic snapshot, shared reveal, and independent rank and goals");
+  Debug.Log("IF LIFE FINAL REVIEW CHECKS PASSED: real memories, deterministic snapshot, and shared reveal with distinct goal ranks");
  }
 
  static void CheckCareerEpilogues(){
@@ -87,24 +87,26 @@ public static class FinalReviewSetup {
   game.Add("민서",0,0);
   game.Add("하늘",1,1);
   game.s.players[0].goal=2;
+  foreach(var player in game.s.players)player.ready=true;
+  if(!game.StartPositionGame())throw new Exception("Cannot start the shared reveal fixture");
   foreach(var player in game.s.players){
    player.stats=new[]{20,20,20,20,20};
    player.careerId="JOB01";
    player.boardComplete=true;
   }
   game.s.stage=5;
-  game.s.phase="growth";
-  game.s.running=true;
-  game.s.positionProgress=true;
+  game.s.phase="review";
   game.s.positionRound=8;
   game.RecordGrowthRace("완주");
-  game.s.turn=1;
-  game.Current.stats[0]--;
-  if(game.s.players.Any(LifeGame.EndingUnlocked)||!game.Grow(1)||game.s.phase!="ending"||
+  game.s.players[1].stats[0]--;
+  if(!game.CompleteReview()||game.s.turn!=1||game.s.players.Any(LifeGame.EndingUnlocked)||
+     !game.Grow(1)||game.s.phase!="ending"||
      game.s.players.Any(player=>!LifeGame.EndingUnlocked(player)||string.IsNullOrEmpty(player.finalEndingId)))
    throw new Exception("The last growth choice must reveal both endings together");
-  if(!game.s.players.All(game.RaceWinner)||game.s.players.Count(LifeGame.GoalMet)!=1)
-   throw new Exception("Tied race result was conflated with the individual life goals");
+  if(!game.s.players.Select(game.RaceRank).SequenceEqual(new[]{1,2})||
+     game.s.players[0].growthFinishRound!=game.s.players[1].growthFinishRound||
+     game.s.players.Count(game.FinalGoalMet)!=1)
+   throw new Exception("Shared growth milestone changed the two distinct goal ranks");
   var snapshot=JsonUtility.FromJson<Session>(JsonUtility.ToJson(game.s));
   if(snapshot.running||snapshot.phase!="ending"||
      !snapshot.players.Select(player=>player.finalEndingId).SequenceEqual(game.s.players.Select(player=>player.finalEndingId)))

@@ -124,7 +124,7 @@ public static class PlaytestLanSetup {
                         ()=>Pump(guestApp,guest),"guest receives "+game.s.phase+" at "+game.s.serial);
                 }
 
-                bool guestChoseOpening=false;
+                bool guestChoseOpening=false,guestChoseRetirement=false;
                 bool sharedWalk=false;
                 int remainingSteps=1200;
                 SyncGuest();
@@ -136,6 +136,17 @@ public static class PlaytestLanSetup {
                         Invoke(guestApp,"Send","choose",opening,"",-1);
                         WaitFor(()=>game.s.phase=="result",()=>Pump(hostApp,host),"guest's first decision reaches the host");
                         guestChoseOpening=true;
+                        continue;
+                    }
+                    if(game.s.phase=="choice"&&game.s.turn==1&&game.s.card=="G131"&&!guestChoseRetirement){
+                        SyncGuest();
+                        int retirement=guestApp.Game.DefaultChoiceIndex(guestApp.Game.content.Get("G131"));
+                        Invoke(guestApp,"Send","choose",retirement,"",-1);
+                        WaitFor(()=>game.s.phase=="result",()=>Pump(hostApp,host),"guest's retirement choice reaches the host");
+                        var guestPlayer=game.s.players[1];
+                        Require(guestPlayer.goalFinishStats!=null&&guestPlayer.goalFinishStats.SequenceEqual(guestPlayer.stats),
+                            "retirement must lock the guest's score immediately");
+                        guestChoseRetirement=true;
                         continue;
                     }
                     if(game.s.phase=="social"&&game.s.card=="C02"){
@@ -152,16 +163,21 @@ public static class PlaytestLanSetup {
                     float deadline=game.s.itemPopupRemaining>0?game.s.itemPopupRemaining:game.s.remaining;
                     game.Tick(Math.Max(deadline,.1f));
                 }
-                Require(guestChoseOpening&&sharedWalk&&game.s.phase=="ending"&&
-                    game.s.players.All(player=>player.boardComplete&&LifeGame.EndingUnlocked(player)),
-                    "both network players must finish the board and unlock their endings");
+                Require(guestChoseOpening&&sharedWalk&&guestChoseRetirement&&game.UsesGoalRanking&&game.s.phase=="ending"&&
+                    game.s.players.All(player=>player.boardComplete&&LifeGame.EndingUnlocked(player)&&
+                        player.goalFinishStats?.Length==5&&game.RaceRank(player)>0),
+                    "both network players must finish the board, lock their personal goal and unlock their endings");
                 SyncGuest();
                 Require((int)Get(guestApp,"me")==1&&!guestApp.Game.s.running&&
                     guestApp.Game.s.players.Select(player=>player.finalEndingId).SequenceEqual(game.s.players.Select(player=>player.finalEndingId))&&
+                    guestApp.Game.UsesGoalRanking&&
+                    guestApp.Game.s.players.Select(guestApp.Game.RaceRank).SequenceEqual(game.s.players.Select(game.RaceRank))&&
+                    guestApp.Game.s.players.Select(guestApp.Game.FinalGoalPercentText).SequenceEqual(game.s.players.Select(game.FinalGoalPercentText))&&
+                    guestApp.Game.s.players[1].goalFinishStats.SequenceEqual(game.s.players[1].goalFinishStats)&&
                     guestApp.Game.s.players[0].history.Any(entry=>entry.card=="C02"&&entry.index==0&&entry.tags.Contains("community")&&entry.cause.Contains("게스트"))&&
                     guestApp.Game.s.players[1].history.Any(entry=>entry.card=="C02"&&entry.index==0&&entry.tags.Contains("community")&&entry.cause.Contains("방장")),
                     "the final snapshot must give both seats their endings and their real shared memory");
-                Debug.Log("IF LIFE TWO-PLAYER ENDING PASSED: real localhost join, guest choice and community vote, complete board, shared memory and simultaneous ending IDs.");
+                Debug.Log("IF LIFE TWO-PLAYER ENDING PASSED: localhost, guest retirement, frozen goal rates, matching ranks and endings, and shared memory.");
             }finally{
                 Invoke(guestApp,"ReturnHome");
                 Invoke(hostApp,"ReturnHome");

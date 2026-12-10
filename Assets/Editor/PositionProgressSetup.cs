@@ -160,18 +160,20 @@ public static class PositionProgressSetup {
     Check(game.Choose(index)&&player.stats.SequenceEqual(projected),card.id+" preview equals the applied late-game choice");
    }
   }
-  int[][] profiles={new[]{29,18,18,17,18},new[]{18,15,12,25,30},new[]{20,15,14,30,21}};
+  int[][] profiles={new[]{44,16,13,14,13},new[]{18,15,12,25,30},new[]{20,15,14,30,21}};
   int[] routes={0,2,1};
   for(int goal=0;goal<profiles.Length;goal++){
    var game=New();
    game.s.card="G131";
    var player=game.Current;
    player.goal=goal;
+   player.position=BoardLayout.Count-1;
    player.stats=profiles[goal];
    player.growthFinishRound=4;
    player.growthFinishStep=1;
-   Check(game.Choose(routes[goal])&&LifeGame.GoalMet(player)&&player.growthFinishRound==4,
-    "the closing plan can meet or preserve goal "+goal+" without changing the recorded race");
+   Check(game.Choose(routes[goal])&&game.FinalGoalMet(player)&&player.growthFinishRound==4&&
+    player.goalFinishStats!=null&&player.goalFinishStats.SequenceEqual(player.stats),
+    "the closing plan can lock goal "+goal+" and retain the first growth milestone");
   }
  }
 
@@ -188,7 +190,8 @@ public static class PositionProgressSetup {
     Check(p.boardComplete&&p.personalTurningDone&&p.finalReview&&LifeGame.Growth(p)==100,"retirement, roulette, ending");
     Check(p.careerId=="JOB"+(job+1).ToString("00")&&g.GetEnding(p).careerId==p.careerId,"career saved");
     Check(p.history.Count(h=>h.card=="B01")==1&&p.history.Count(h=>h.card=="B02")==1,"required branching once");
-    Check(g.HasReachedBoardEnd(p)&&p.history.Count(h=>h.card=="G131")==1,"every player makes the last tile choice");
+    Check(g.HasReachedBoardEnd(p)&&p.history.Count(h=>h.card=="G131")==1&&p.goalFinishStats?.Length==5,
+     "every player makes the last tile choice and locks the goal score");
     Check(p.history.All(h=>h.card!="B12"),"the ending does not require electing a memory theme");
     Check(p.history.Count(h=>h.card=="G04"||h.card=="G05"||h.card=="G06")==1,"vacation consequence survives skipped regions");
     for(int stage=2;stage<=4;stage++)

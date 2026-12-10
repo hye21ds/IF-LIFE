@@ -17,6 +17,10 @@ public partial class LifeGame {
     static string LastBoardStory=>BoardLayout.CardId(BoardLayout.Count-1);
     bool HasRecord(string id){return Current.history.Any(h=>h.card==id);}
 
+    void RecordPositionGoal(string card){
+        if(HasReachedBoardEnd(Current)&&card==LastBoardStory)LockGoalScore(Current);
+    }
+
     void BeginPositionTurn(){
         s.stage=StageOf(Current);s.round=0;s.serial++;s.itemUsed=false;s.discount=false;s.remaining=20;s.result="";s.card="";s.boardMoveSerial=0;s.positionChoices=0;
         s.positionLanding=false;s.positionLandingCard="";s.pendingLandingFollowup="";s.pendingLandingFollowupPlayer=-1;s.positionPrelude=false;
@@ -111,7 +115,10 @@ public partial class LifeGame {
     void FinishPositionTurn(){
         QueuePositionStories();
         s.positionLanding=false;
-        if(HasReachedBoardEnd(Current)&&HasRecord(LastBoardStory)&&Current.pendingPositionStories.Count==0)Current.boardComplete=true;
+        if(HasReachedBoardEnd(Current)&&HasRecord(LastBoardStory)&&Current.pendingPositionStories.Count==0){
+            LockGoalScore(Current);
+            Current.boardComplete=true;
+        }
         EndPositionTurn();
     }
 

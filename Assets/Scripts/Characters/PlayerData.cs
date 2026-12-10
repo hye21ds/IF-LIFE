@@ -13,6 +13,7 @@ namespace IFLife {
     public List<string> pendingPositionStories=new List<string>();
     public int reflectionCount,growthFinishRound;
     public int growthFinishStep,growthFinishStage,growthFinishTurn;public string growthFinishReason="";
+    public int[] goalFinishStats;
     public int systemVersion;public string careerId="",finalEndingId="";public bool finalReview;
     public int avatar,goal,position,a,b; public int[] stats={10,10,10,10,10};
     public bool ready,connected=true; public float reactionUntil;

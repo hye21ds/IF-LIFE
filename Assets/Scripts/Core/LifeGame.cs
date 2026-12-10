@@ -10,6 +10,7 @@ public partial class LifeGame {
     public static readonly string[] Stages={"대학생활","진로 준비","진로 첫걸음","자립과 생활","관계와 안정","은퇴 이후"};
     public static readonly string[] StatNames={"돈","지식","건강","행복","인간관계"};
     public static readonly string[] Goals={"경제적 안정","행복한 일상","균형 있는 생활"};
+    public const int CurrentPlayerVersion=3;
     public static readonly string[] ItemNames={"자격증 교재","헬스 이용권","취미 이용권","모임 초대권","생활비 지원권","비용 할인권"};
     public static readonly string[] ItemEffects={"지식 +10","건강 +10","행복 +10","인간관계 +10","돈 +10","이번 유료 선택 비용 -5"};
     public CareerCatalog careers;public Ending[] AllEndings;
@@ -21,9 +22,16 @@ public partial class LifeGame {
         generalEpilogues=endingCatalog.generalEpilogues??Array.Empty<GeneralCareerEpilogue>();
     }
     public Player Current { get { return s.players[s.turn]; } }
-    public void Add(string name,int avatar,int goal) { if(s.players.Count<4 && s.phase=="lobby") { var p=new Player{name=name,avatar=avatar,goal=goal,systemVersion=2}; p.items.Add(rng.Next(4)); s.players.Add(p); } }
+    public void Add(string name,int avatar,int goal) { if(s.players.Count<4 && s.phase=="lobby") { var p=new Player{name=name,avatar=avatar,goal=goal,systemVersion=CurrentPlayerVersion}; p.items.Add(rng.Next(4)); s.players.Add(p); } }
     public void Log(string t) { s.feed.Add(t); if(s.feed.Count>5)s.feed.RemoveAt(0);var player=s.players.FirstOrDefault(p=>t.StartsWith(p.name+" · ",StringComparison.Ordinal));RecordConversation("record",player,player==null?t:t.Substring(player.name.Length+3)); }
-    public bool Start() { if(s.players.Count<2 || s.players.Any(p=>!p.ready)) return false; s.running=true;s.stage=0;s.round=0;s.turn=0; BeginTurn(); return true; }
+    public bool Start() {
+        if(s.players.Count<2||s.players.Any(p=>!p.ready))return false;
+        s.systemVersion=CurrentPlayerVersion;
+        foreach(var player in s.players)player.systemVersion=CurrentPlayerVersion;
+        s.goalRanking=true;s.running=true;s.stage=0;s.round=0;s.turn=0;
+        BeginTurn();
+        return true;
+    }
     public static int Growth(Player p){return p.stats.Sum();}
     public static void Apply(Player p,int[] delta) {ApplyToStats(p.stats,delta);}
     static void ApplyToStats(int[] stats,int[] delta) {

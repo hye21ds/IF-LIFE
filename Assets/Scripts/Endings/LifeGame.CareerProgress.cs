@@ -67,6 +67,7 @@ public partial class LifeGame {
     void OpenCompletion(){
         s.serial++;
         s.boardMoveSerial=0;
+        foreach(var player in s.players)LockGoalScore(player);
         for(int offset=0;offset<s.players.Count;offset++){
             int index=(s.turn+offset)%s.players.Count;
             if(Growth(s.players[index])>=100)continue;
