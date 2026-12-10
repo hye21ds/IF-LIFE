@@ -162,7 +162,7 @@ public partial class IFLifeApp {
             }
         }
         int filter=Array.IndexOf(args,"-qa-ui-only");
-        string[] preparationScreens={"98-roll-reserved","99-reserved-countdown","100-festival-planning-journal","101-bag-exchange","102-lan-lobby","103-hobby-health-trade","104-choice-details","105-combined-reward","106-repeat-dice-rolling","107-board-item-event","108-board-item-replacement"};
+        string[] preparationScreens={"98-roll-reserved","99-reserved-countdown","100-festival-planning-journal","101-bag-exchange","102-lan-lobby","103-hobby-health-trade","104-choice-details","105-combined-reward","106-repeat-dice-rolling","107-board-item-event","108-board-item-replacement","109-repeat-dice-motion-late","110-happiness-relationship-choice","111-balanced-five-stat-choice","112-balanced-five-stat-details"};
         var screens=allScreens.Concat(gameplayScreens).Concat(journeyScreens).Concat(preparationScreens).ToArray();
         if(filter>=0){
             string[] names=filter+1<args.Length?args[filter+1].Split(',').Select(name=>name.Trim()).Where(name=>name.Length>0).ToArray():Array.Empty<string>();
@@ -282,6 +282,24 @@ public partial class IFLifeApp {
     }
 
     void PrepareNextRoundReview(string screen){
+        if(screen=="110-happiness-relationship-choice"||screen=="111-balanced-five-stat-choice"||screen=="112-balanced-five-stat-details"){
+            StartGame();
+            var choiceState=game.s;
+            var player=game.Current;
+            bool balanced=screen!="110-happiness-relationship-choice";
+            choiceState.phase="choice";
+            choiceState.positionPrelude=false;
+            choiceState.stage=3;
+            choiceState.card="J_JOB06_3";
+            player.position=17;
+            player.positionRolls=6;
+            player.furthestBoardStage=3;
+            player.careerId="JOB06";
+            player.goal=balanced?2:1;
+            player.stats=balanced?new[]{8,9,6,7,8}:new[]{21,19,16,16,16};
+            if(screen=="112-balanced-five-stat-details")SetChoiceDetails(true);
+            return;
+        }
         if(screen=="107-board-item-event"||screen=="108-board-item-replacement"){
             StartGame();
             var eventState=game.s;
@@ -299,14 +317,15 @@ public partial class IFLifeApp {
                 throw new InvalidOperationException("The item event example did not open with the correct bag state.");
             return;
         }
-        if(screen=="106-repeat-dice-rolling"){
+        if(screen=="106-repeat-dice-rolling"||screen=="109-repeat-dice-motion-late"){
             StartGame();
             reduceMotion=false;
             game.s.positionPrelude=false;
-            game.s.phase="roll";
+            game.s.phase="rolling";
+            game.s.diceSeed=32701;
             game.Current.position=14;
             game.Current.positionRolls=3;
-            BeginPhysicalRoll();
+            StartDicePresentation();
             return;
         }
         if(screen=="104-choice-details"){
@@ -770,8 +789,14 @@ public partial class IFLifeApp {
     }
 
     IEnumerator CaptureReviewScreen(string root,string name){
-        yield return new WaitForSecondsRealtime(.6f);
+        bool earlyRoll=name=="106-repeat-dice-rolling",laterRoll=name=="109-repeat-dice-motion-late";
+        yield return new WaitForSecondsRealtime(earlyRoll ? .15f : laterRoll ? .33f : .6f);
         yield return new WaitForEndOfFrame();
+        if(earlyRoll||laterRoll){
+            if(!quickDicePresentation||game.s.phase!="rolling"||diceTable?.Texture==null)
+                throw new InvalidOperationException("The gameplay capture missed the repeat roll animation.");
+            Debug.Log("DICE MOTION FRAME "+name+" · "+diceTable.Elapsed.ToString("F2")+" · "+diceTable.Rotation(0).eulerAngles);
+        }
         var screenshot=new Texture2D(Screen.width,Screen.height,TextureFormat.RGB24,false);
         screenshot.ReadPixels(new Rect(0,0,Screen.width,Screen.height),0,0);
         screenshot.Apply();

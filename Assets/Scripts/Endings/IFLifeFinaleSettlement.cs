@@ -203,7 +203,7 @@ public partial class IFLifeApp {
                 string effect=game.PreviewChoiceEffect(person,option);
                 OneLine(new Rect(x+15,y+48,w-42,25),canChoose?effect:"비용 부족 · "+effect,18,canChoose?ink:muted);
                 if(canChoose)OneLine(new Rect(x+15,y+75,w-171,24),
-                    GoalChangeLabel(person,game.PreviewChoiceStats(person,option),includeGoalName:false),17,muted);
+                    LifeGame.ChoiceGoalForecast(person,game.PreviewChoiceStats(person,option),out _),17,muted);
                 if(Button(new Rect(x+w-140,y+63,125,36),"선택",true,canChoose))
                     Send("retire",i,player:seat);
             }

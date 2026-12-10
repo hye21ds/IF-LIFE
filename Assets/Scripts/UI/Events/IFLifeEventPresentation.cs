@@ -58,7 +58,7 @@ public partial class IFLifeApp {
     }
 
     string TurnActionLabel(){
-        if(DiceVisible)return game.s.phase=="rolling"?"주사위 굴리기":"주사위 결과";
+        if(DiceVisible)return game.s.phase=="rolling"||diceAwaitingResult?"주사위 굴리기":"주사위 결과";
         if(BoardMoving)return "이동 중";
         switch(game.s.phase){
             case "roll":return "주사위";
@@ -209,36 +209,32 @@ public partial class IFLifeApp {
         bool atGrowthCap=LifeGame.Growth(player)==100;
         float startY=firstChoice?321:showHints?345:382;
         float gap=firstChoice?106:routeChoice?144:showHints?(card.choices.Length>2?98:126):card.choices.Length>2?84:113;
+        bool detailMode=choiceDetailsShown&&showGoalImpact&&game.UsesGoalRanking;
+        if(detailMode&&!showHints&&card.choices.Length>2)gap=88;
+        float cardHeight=gap-(detailMode?4:6);
         int defaultIndex=game.DefaultChoiceIndex(card);
         for(int i=0;i<card.choices.Length;i++){
             var choice=card.choices[i];
             bool affordable=game.Affordable(player,choice,s.discount);
             string effect=game.PreviewChoiceEffect(player,choice,s.discount);
-            string outcome=effect,details="";
+            string goal="",details="";
             int direction=0;
             if(affordable&&(showGoalImpact||atGrowthCap)){
                 var projected=game.PreviewChoiceStats(player,choice,s.discount);
                 if(atGrowthCap&&choice.item<0&&string.IsNullOrEmpty(choice.route)&&
                     choice.delta.Any(change=>change>0)&&projected.SequenceEqual(player.stats))
                     effect="성장도 100 · 능력치 유지";
-                outcome=effect;
-                if(showGoalImpact&&game.UsesGoalRanking){
-                    string forecast=LifeGame.ChoiceImpactSummary(player,projected,game.UsesStretchGoalRanking,out direction);
-                    if(!string.IsNullOrEmpty(forecast)){
-                        outcome=forecast;
-                        int moneySpent=player.stats[0]-projected[0];
-                        if(moneySpent>0&&!forecast.Contains("돈 "))outcome+=" · 돈 -"+moneySpent;
-                        if(choice.item>=0)outcome+=" · 카드 +1";
-                    }
-                    details=GoalChangeLabel(player,projected,includeGoalName:false);
-                }else if(showGoalImpact)details=LifeGame.GoalChoiceProgress(player,projected);
+                if(showGoalImpact){
+                    goal=LifeGame.ChoiceGoalForecast(player,projected,out direction);
+                    if(game.UsesGoalRanking)details="선택 후 달성률 "+LifeGame.GoalPercentText(player,projected);
+                }
             }
             string hint=ChoicePathHint(card,i);
-            if(DrawChoiceCard(new Rect(x-6,startY+i*gap,w+12,gap-6),choice.text,effect,outcome,details,hint,direction,affordable,i==defaultIndex,i))Send("choose",i);
+            if(DrawChoiceCard(new Rect(x-6,startY+i*gap,w+12,cardHeight),choice.text,effect,goal,details,hint,direction,affordable,i==defaultIndex,i))Send("choose",i);
         }
         string timeoutAction=defaultIndex>=0?"시간 초과 시 자동 선택":"시간 초과 시 이야기 건너뜀";
         OneLine(new Rect(x+8,646,w-174,29),timeoutAction,17,ink,true);
-        if(Button(new Rect(x+w-157,645,151,30),choiceDetailsShown?"선택 요약 보기":"효과 자세히",choiceDetailsShown))
+        if(showGoalImpact&&game.UsesGoalRanking&&Button(new Rect(x+w-157,645,151,30),choiceDetailsShown?"달성률 숨기기":"달성률 보기",choiceDetailsShown))
             SetChoiceDetails(!choiceDetailsShown);
         DecisionProgress(x,680,w,20f);
     }
@@ -263,7 +259,7 @@ public partial class IFLifeApp {
         OneLine(new Rect(x,y,width,29),"첫 차례 "+(active+1)+"/3 · "+step,18,muted,true,TextAnchor.MiddleCenter);
     }
 
-    bool DrawChoiceCard(Rect r,string title,string effect,string outcome,string details,string hint,int direction,bool affordable,bool automatic,int index){
+    bool DrawChoiceCard(Rect r,string title,string effect,string goal,string details,string hint,int direction,bool affordable,bool automatic,int index){
         string control="event.choice."+index;
         bool canClick=GUI.enabled&&MyTurn&&affordable;
         bool highlight=canClick&&(r.Contains(Event.current.mousePosition)||GUI.GetNameOfFocusedControl()==control);
@@ -275,38 +271,45 @@ public partial class IFLifeApp {
         bool showGoalDetails=choiceDetailsShown&&!string.IsNullOrEmpty(details);
         int hintBreak=hint.IndexOf('\n');
         int hintLines=hintBreak>=0?2:hint.Length>0?1:0;
-        float titleHeight=showGoalDetails?27:31;
-        float outcomeHeight=showGoalDetails?24:28;
-        const float secondaryHeight=22;
-        float textTop=r.y+(r.height-titleHeight-outcomeHeight-(hintLines+(showGoalDetails?1:0))*secondaryHeight)/2;
+        float titleHeight=showGoalDetails?24:28;
+        float outcomeHeight=showGoalDetails?19:23;
+        float goalHeight=string.IsNullOrEmpty(goal)?0:showGoalDetails?18:22;
+        const float detailHeight=15,hintHeight=20;
+        float textHeight=titleHeight+outcomeHeight+goalHeight+hintLines*hintHeight+(showGoalDetails?detailHeight:0);
+        float textTop=r.y+(r.height-textHeight)/2;
         float outcomeY=textTop+titleHeight;
-        OneLine(new Rect(r.x+20,textTop,r.width-47,titleHeight),title,25,affordable?navy:muted,true);
-        string headline=!affordable?"비용 부족 · "+effect:choiceDetailsShown?effect:outcome;
-        Color headlineColor=!affordable||!choiceDetailsShown&&direction<0?new Color(.54f,.24f,.16f):
-            !choiceDetailsShown&&direction>0?new Color(.12f,.34f,.23f):ink;
-        OneLine(new Rect(r.x+20,outcomeY,r.width-(automatic?82:39),outcomeHeight),headline,
-            choiceDetailsShown?20:23,headlineColor,true);
+        OneLine(new Rect(r.x+20,textTop,r.width-(automatic?100:47),titleHeight),title,24,affordable?navy:muted,true);
+        string headline=affordable?effect:"비용 부족 · "+effect;
+        OneLine(new Rect(r.x+20,outcomeY,r.width-40,outcomeHeight),headline,
+            showGoalDetails?18:21,affordable?ink:new Color(.54f,.24f,.16f),true);
         if(automatic){
-            var badge=new Rect(r.xMax-61,outcomeY+(outcomeHeight-21)/2,46,21);
+            var badge=new Rect(r.xMax-75,textTop+(titleHeight-21)/2,42,21);
             Fill(badge,new Color(.89f,.79f,.60f));
             OneLine(badge,"자동",14,ink,true,TextAnchor.MiddleCenter);
         }
         float secondaryY=outcomeY+outcomeHeight;
+        if(goalHeight>0){
+            Color goalColor=direction<0?new Color(.54f,.24f,.16f):direction>0?new Color(.12f,.34f,.23f):muted;
+            string goalLine=goal.Count(character=>character=='·')>=3?goal.Replace(" · ","·"):goal;
+            OneLine(new Rect(r.x+20,secondaryY,r.width-40,goalHeight),goalLine,showGoalDetails?16:18,goalColor,true);
+            secondaryY+=goalHeight;
+        }
         if(showGoalDetails){
-            OneLine(new Rect(r.x+20,secondaryY,r.width-40,secondaryHeight),details,18,ink);
-            secondaryY+=secondaryHeight;
+            OneLine(new Rect(r.x+20,secondaryY,r.width-40,detailHeight),details,15,muted);
+            secondaryY+=detailHeight;
         }
         if(hintLines>0){
             var hintColor=new Color(.34f,.28f,.19f);
-            OneLine(new Rect(r.x+20,secondaryY,r.width-40,secondaryHeight),hintBreak>=0?hint.Substring(0,hintBreak):hint,18,hintColor,true);
-            if(hintBreak>=0)OneLine(new Rect(r.x+20,secondaryY+secondaryHeight,r.width-40,secondaryHeight),hint.Substring(hintBreak+1),18,hintColor,true);
+            OneLine(new Rect(r.x+20,secondaryY,r.width-40,hintHeight),hintBreak>=0?hint.Substring(0,hintBreak):hint,17,hintColor,true);
+            if(hintBreak>=0)OneLine(new Rect(r.x+20,secondaryY+hintHeight,r.width-40,hintHeight),hint.Substring(hintBreak+1),17,hintColor,true);
         }
         if(canClick)OneLine(new Rect(r.xMax-32,textTop,22,29),"›",25,stripe,true,TextAnchor.MiddleCenter);
 
         bool wasEnabled=GUI.enabled;
         GUI.enabled=canClick;
         GUI.SetNextControlName(control);
-        bool picked=GUI.Button(r,new GUIContent("",title+" · "+effect+(!string.IsNullOrEmpty(details)?" · "+details:"")+(hintLines>0?" · "+hint:"")),GUIStyle.none);
+        string description=string.Join("\n",new[]{title,headline,goal,details,hint}.Where(line=>!string.IsNullOrEmpty(line)));
+        bool picked=GUI.Button(r,new GUIContent("",description),GUIStyle.none);
         GUI.enabled=wasEnabled;
         if(picked)PlaySound("ui-click",.4f);
         return picked;
@@ -489,34 +492,15 @@ public partial class IFLifeApp {
 }
 
 public partial class LifeGame {
-    public static string ChoiceImpactSummary(Player player,int[] projected,bool allowStretch,out int direction){
-        bool beforeMet=GoalMet(player),afterMet=GoalMet(player,projected);
-        if(beforeMet&&afterMet){
-            direction=allowStretch?StretchGoalCompletion(player,projected).CompareTo(StretchGoalCompletion(player,player.stats)):0;
-            return "";
-        }
+    public static string ChoiceGoalForecast(Player player,int[] projected,out int direction){
         decimal before=GoalCompletion(player,player.stats);
         decimal after=GoalCompletion(player,projected);
         direction=after.CompareTo(before);
-        if(direction==0)return "";
-
+        if(after==1m)return before==1m?"목표 달성 유지":"선택하면 목표 달성";
         var target=RequiredStats(player);
-        int affected=-1,nextGap=0;
-        for(int stat=0;stat<target.Length;stat++){
-            int from=Math.Max(0,target[stat]-player.stats[stat]),to=Math.Max(0,target[stat]-projected[stat]);
-            if(from==to)continue;
-            if(affected>=0)return afterMet?"선택 후 목표 달성":"선택 후 목표 달성률 "+FormatGoalPercent(after);
-            affected=stat;
-            nextGap=to;
-        }
-        if(affected<0)return "";
-        string statName=affected==4?"관계":StatNames[affected];
-        int change=projected[affected]-player.stats[affected];
-        string result=statName+" "+(change>0?"+":"")+change;
-        if(afterMet)return result+" · 목표 달성";
-        if(nextGap==0)return result+" · "+statName+" 기준 달성";
-        bool singleTarget=target.Count(value=>value>0)==1;
-        return result+(singleTarget?" · 목표까지 ":" · "+statName+" ")+nextGap+" 부족";
+        var gaps=Enumerable.Range(0,target.Length).Where(stat=>target[stat]>projected[stat])
+            .Select(stat=>StatNames[stat]+" "+(target[stat]-projected[stat]));
+        return "목표까지 "+string.Join(" · ",gaps)+" 필요";
     }
 }
 }

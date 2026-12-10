@@ -39,27 +39,41 @@ public static class ChoiceResultSetup {
      LifeGame.GoalChoiceProgress(economic,new[]{35,10,10,10,10})!="이후 목표 기준 충족"||
      LifeGame.GoalChoiceProgress(economic,economic.stats)!="")
       throw new Exception("Goal projection did not show the exact threshold or changed an unchanged goal");
-  if(LifeGame.ChoiceImpactSummary(economic,new[]{34,10,10,10,10},false,out int direction)!="돈 +5 · 목표까지 1 부족"||direction!=1||
-     LifeGame.ChoiceImpactSummary(economic,new[]{35,10,10,10,10},false,out direction)!="돈 +6 · 목표 달성"||direction!=1||
-     LifeGame.ChoiceImpactSummary(economic,new[]{24,10,10,10,10},false,out direction)!="돈 -5 · 목표까지 11 부족"||direction!=-1||
-     LifeGame.ChoiceImpactSummary(economic,new[]{29,15,10,10,10},false,out direction)!=""||direction!=0)
-      throw new Exception("Choice summary did not describe the projected shortage or direction");
-  economic.stats=new[]{35,10,10,10,10};
-  if(LifeGame.ChoiceImpactSummary(economic,new[]{34,10,10,10,10},false,out direction)!="돈 -1 · 목표까지 1 부족"||direction!=-1)
-      throw new Exception("Choice summary missed the loss of a completed basic goal");
-  if(LifeGame.ChoiceImpactSummary(economic,new[]{40,10,10,10,10},true,out direction)!=""||direction!=0)
-      throw new Exception("The choice summary changed a completed version-two goal without reaching its extra threshold");
-  var happy=new Player{systemVersion=LifeGame.CurrentPlayerVersion,goal=1,stats=new[]{20,20,10,14,14}};
-  if(LifeGame.ChoiceImpactSummary(happy,new[]{20,20,10,21,21},true,out direction)!="선택 후 목표 달성률 75%"||direction!=1)
-      throw new Exception("The choice summary must explain the post-choice result if both requirements move");
-  if(LifeGame.ChoiceImpactSummary(happy,new[]{20,20,10,21,14},true,out direction)!="행복 +7 · 행복 7 부족"||direction!=1)
-      throw new Exception("A change to one of two requirements must keep the remaining gap tied to that stat");
-  happy.stats=new[]{20,20,2,28,28};
-  if(LifeGame.ChoiceImpactSummary(happy,new[]{20,20,2,29,28},true,out direction)!=""||direction!=1)
-      throw new Exception("A completed goal keeps the tiebreak comparison without introducing another goal label");
+  CheckGoalForecast(c,economic);
   CheckAutomaticChoiceAndItems(c);
   CheckFirstReadingTime(c);
   Debug.Log("IF LIFE CHOICE RESULT CHECKS PASSED: choice forecasts, affordability fallback, item cap, automatic result, confirmation, duplicates, snapshots");
+ }
+
+ static void CheckGoalForecast(Content catalog,Player economic){
+  if(LifeGame.ChoiceGoalForecast(economic,new[]{34,10,10,10,10},out int direction)!="목표까지 돈 1 필요"||direction!=1||
+     LifeGame.ChoiceGoalForecast(economic,new[]{35,10,10,10,10},out direction)!="선택하면 목표 달성"||direction!=1||
+     LifeGame.ChoiceGoalForecast(economic,new[]{24,10,10,10,10},out direction)!="목표까지 돈 11 필요"||direction!=-1||
+     LifeGame.ChoiceGoalForecast(economic,new[]{29,15,10,10,10},out direction)!="목표까지 돈 6 필요"||direction!=0)
+   throw new Exception("A goal forecast must report the actual remaining amount, even when only an unrelated stat changes.");
+  economic.stats=new[]{35,10,10,10,10};
+  if(LifeGame.ChoiceGoalForecast(economic,new[]{34,10,10,10,10},out direction)!="목표까지 돈 1 필요"||direction!=-1||
+     LifeGame.ChoiceGoalForecast(economic,new[]{40,10,10,10,10},out direction)!="목표 달성 유지"||direction!=0)
+   throw new Exception("A goal forecast must distinguish falling short from keeping a completed target.");
+
+  var happy=new Player{systemVersion=LifeGame.CurrentPlayerVersion,goal=1,stats=new[]{20,20,10,14,14}};
+  if(LifeGame.ChoiceGoalForecast(happy,new[]{20,20,10,21,21},out direction)!="목표까지 행복 7 · 인간관계 7 필요"||direction!=1||
+     LifeGame.ChoiceGoalForecast(happy,new[]{20,20,10,21,14},out direction)!="목표까지 행복 7 · 인간관계 14 필요"||direction!=1)
+   throw new Exception("A multi-stat goal must explain both named remaining requirements.");
+
+  var balanced=new Player{systemVersion=LifeGame.CurrentPlayerVersion,goal=2,stats=new[]{8,9,6,7,10}};
+  if(LifeGame.ChoiceGoalForecast(balanced,new[]{9,8,7,6,11},out direction)!=
+     "목표까지 돈 3 · 지식 4 · 건강 3 · 행복 6 · 인간관계 1 필요"||direction!=1)
+   throw new Exception("A balanced goal must show each of the five remaining requirements.");
+
+  var testChoice=new Choice{text="다섯 능력치 변화",delta=new[]{5,2,-3,4,6}};
+  var game=new LifeGame(catalog);
+  game.Add("A",0,2);
+  game.Current.stats=new[]{10,10,10,10,10};
+  var result=game.PreviewChoiceStats(game.Current,testChoice);
+  if(game.PreviewChoiceEffect(game.Current,testChoice)!="돈 +5 · 지식 +2 · 건강 -3 · 행복 +4 · 인간관계 +6"||
+     LifeGame.ChoiceGoalForecast(game.Current,result,out direction)!="목표까지 건강 3 필요")
+   throw new Exception("The effect row must retain all exact stat changes independently of the remaining goal.");
  }
 
  static void CheckFirstReadingTime(Content catalog){
