@@ -112,12 +112,65 @@ public partial class LifeGame {
         return FormatEffect(ActualDelta(player,choice.delta,relationBonus?CommunityRelationBonus:null));
     }
 
-    static int ItemStat(int item){return item==4?0:item+1;}
+    public static int ItemStat(int item){return item==4?0:item+1;}
     public static int ItemGrowthGain(Player player)=>Math.Min(10,Math.Max(0,100-Growth(player)));
 
     public string PreviewItemEffect(Player player,int item) {
         if(item==5)return "유료 선택 비용 최대 5 감소";
         return StatNames[ItemStat(item)]+" +"+ItemGrowthGain(player);
+    }
+
+    public bool HasBasicItemExchangeNeed(Player player,int item){
+        if(player==null||item<0||item>=5||!UsesGoalRanking||HasGoalScore(player))return false;
+        int target=ItemStat(item);
+        return player.stats[target]<RequiredStats(player)[target];
+    }
+
+    public int[] PreviewItemExchange(Player player,int item,int donor){
+        if(!HasBasicItemExchangeNeed(player,item)||player.itemExchangeUsed||!player.items.Contains(item)||Growth(player)!=100)
+            return null;
+        int target=ItemStat(item);
+        if(donor<0||donor>=StatNames.Length||donor==target)return null;
+
+        var basic=RequiredStats(player);
+        int gap=basic[target]-player.stats[target];
+        int surplus=player.stats[donor]-basic[donor];
+        int amount=Math.Min(3,Math.Min(gap,surplus));
+        if(amount<=0)return null;
+
+        var projected=(int[])player.stats.Clone();
+        projected[donor]-=amount;
+        projected[target]+=amount;
+        return projected;
+    }
+
+    public bool ReceiveItemExchange(int index,string request){
+        if(request==null||request.Length!=3||request[1]!=':')return false;
+        return UseItemExchange(index,request[2]-'0',request[0]-'0');
+    }
+
+    public bool UseItemExchange(int index,int donor,int expectedItem){
+        if(!s.running||s.remaining<=0||s.itemUsed||s.itemPopupRemaining>0||
+            (s.phase!="roll"&&s.phase!="choice")||s.turn<0||s.turn>=s.players.Count)return false;
+        var player=Current;
+        if(!player.connected||index<0||index>=player.items.Count||player.items[index]!=expectedItem)return false;
+        var projected=PreviewItemExchange(player,expectedItem,donor);
+        if(projected==null)return false;
+
+        int target=ItemStat(expectedItem);
+        string effect=StatNames[donor]+" "+player.stats[donor]+" → "+projected[donor]+" · "+
+            StatNames[target]+" "+player.stats[target]+" → "+projected[target];
+        player.stats[donor]=projected[donor];
+        player.stats[target]=projected[target];
+        player.items.RemoveAt(index);
+        player.itemExchangeUsed=true;
+        s.itemUsed=true;
+        s.discount=false;
+        ClearRollReservation(s.turn);
+        ShowItemCard(expectedItem,"used",effect);
+        Log(player.name+" · "+ItemNames[expectedItem]+" 교환  /  "+effect);
+        RecordGrowthRace(ItemNames[expectedItem]+" 교환");
+        return true;
     }
 
     public int DefaultChoiceIndex(Card card)=>DefaultChoiceIndex(card,Current,s.discount);
@@ -207,6 +260,7 @@ public partial class LifeGame {
         if(gain==0)return false;
         int stat=ItemStat(it),before=Current.stats[stat];
         Current.stats[stat]+=gain;
+        ClearRollReservation(s.turn);
         ShowItemCard(it,"used",StatNames[stat]+" +"+gain+" · "+before+" → "+Current.stats[stat]);Current.items.RemoveAt(index);s.itemUsed=true;s.discount=false;Log(Current.name+" · "+ItemNames[it]+" 사용");RecordGrowthRace(ItemNames[it]+" 사용");return true;
     }
 }

@@ -18,9 +18,30 @@ public static class ProjectSetup {
         PlayerSettings.companyName="IF LIFE Team";PlayerSettings.productName="IF LIFE";PlayerSettings.defaultScreenWidth=1600;PlayerSettings.defaultScreenHeight=900;PlayerSettings.fullScreenMode=FullScreenMode.Windowed;PlayerSettings.resizableWindow=true;PlayerSettings.runInBackground=true;
         PlayerSettings.SetScriptingBackend(UnityEditor.Build.NamedBuildTarget.Standalone,ScriptingImplementation.Mono2x);
         AssetDatabase.SaveAssets();Tests();
-        var report=BuildPipeline.BuildPlayer(new BuildPlayerOptions{scenes=new[]{"Assets/Scenes/IFLife.unity"},locationPathName="Builds/Windows/IF LIFE.exe",target=BuildTarget.StandaloneWindows64,options=BuildOptions.None});
-        if(report.summary.result!=UnityEditor.Build.Reporting.BuildResult.Succeeded)throw new Exception("Windows build failed: "+report.summary.result);
+        BuildWindows();
         Debug.Log("IF LIFE: VALIDATED AND BUILT SUCCESSFULLY");
+    }
+    public static void BuildWindows(){
+        const string output="Builds/Windows/IF LIFE.exe";
+        var args=Environment.GetCommandLineArgs();
+        int versionArgument=Array.IndexOf(args,"-iflife-build-id");
+        string previousVersion=PlayerSettings.bundleVersion;
+        try{
+            if(versionArgument>=0){
+                if(versionArgument+1>=args.Length||!System.Text.RegularExpressions.Regex.IsMatch(args[versionArgument+1],@"\A[A-Za-z0-9][A-Za-z0-9.\-]{0,47}\z"))
+                    throw new ArgumentException("-iflife-build-id requires a version such as 0.4.0-test.abcdef0");
+                PlayerSettings.bundleVersion=args[versionArgument+1];
+            }
+            var report=BuildPipeline.BuildPlayer(new BuildPlayerOptions{
+                scenes=new[]{"Assets/Scenes/IFLife.unity"},locationPathName=output,
+                target=BuildTarget.StandaloneWindows64,options=BuildOptions.None});
+            if(report.summary.result!=UnityEditor.Build.Reporting.BuildResult.Succeeded)
+                throw new Exception("Windows build failed: "+report.summary.result);
+            string summary="IF LIFE "+PlayerSettings.bundleVersion+Environment.NewLine+
+                "Windows x64 · LAN "+IFLifeApp.LanProtocolVersion+" · Unity "+Application.unityVersion+Environment.NewLine;
+            File.WriteAllText(Path.Combine(Path.GetDirectoryName(output),"BUILD.txt"),summary);
+            Debug.Log(summary.Trim());
+        }finally{PlayerSettings.bundleVersion=previousVersion;}
     }
     public static void OpenAndPlay(){EditorSceneManager.OpenScene("Assets/Scenes/IFLife.unity");IFLifeApp.BootToDemo=true;EditorApplication.delayCall+=()=>EditorApplication.isPlaying=true;}
     static void Require(bool ok,string text){if(!ok)throw new Exception("TEST FAILED: "+text);}

@@ -68,6 +68,7 @@ public partial class IFLifeApp {
 
     void CloseMatchOverlay(){
         showAchievements=inventoryOpen=helpOpen=settings=showRecords=leaveMatchOpen=false;
+        CloseItemExchange();
         developmentMenuOpen=false;
         inspectedPlayer=inspectedBoardTile=-1;
         practicePickerOpen=false;
@@ -103,6 +104,7 @@ public partial class IFLifeApp {
         bool featureResult=ChoiceResultVisible&&!boardOnly&&(game.s.card=="B01"||game.s.card=="B02"||game.s.card=="B12");
         if(featureResult&&!ItemPopupVisible&&!DiceVisible&&!BoardMoving&&!MenuOverlayOpen){GUI.enabled=true;Backdrop(.78f);ChoiceResultScreen();TransitionReactions();DrawGrowthMilestone(new Rect(857,76,580,49));GUI.matrix=Matrix4x4.identity;return;}
         if(ItemPopupVisible)inventoryOpen=false;
+        if(!inventoryOpen&&itemExchangeCard>=0)CloseItemExchange();
         if(!NegativeEventVisible)negativeVisualSerial=-1;
         bool blockingTransition=NegativeEventVisible||ItemPopupVisible||DiceVisible;
         bool boardVisible=started&&game.s.players.Count>0&&game.s.phase!="lobby";
@@ -153,7 +155,7 @@ public partial class IFLifeApp {
         GUI.enabled=true;
         if(ItemPopupVisible&&!DevelopmentMenuVisible)ItemCardPopup();
         if(boardVisible&&game.s.running&&!FinaleSettlementVisible&&!BoardMoving&&!blockingTransition&&!MenuOverlayOpen){
-            float milestoneY=CareerScreenVisible?840:game.s.players.Any(player=>player.boardComplete)?BoardArea.yMax-143:659;
+            float milestoneY=CareerScreenVisible?840:game.s.players.Any(player=>player.boardComplete)?BoardArea.yMax-176:659;
             DrawGrowthMilestone(new Rect(32,milestoneY,530,46));
         }
         if(DevelopmentMenuVisible)DrawDevelopmentMenu();

@@ -74,10 +74,36 @@ public static class CareerSystemSetup {
    }
   }
  }
+ static void VerifyGoalShortfalls(LifeGame catalog){
+  var game=New(catalog.content);
+  var player=game.Current;
+  player.systemVersion=LifeGame.CurrentPlayerVersion;
+  player.goal=2;
+  player.careerId="JOB01";
+  game.s.phase="choice";
+  game.s.card="J_JOB01_4";
+  var choices=game.content.Get(game.s.card).choices;
+  player.stats=new[]{54,16,7,11,12};
+  var mentoring=game.PreviewChoiceStats(player,choices[1]);
+  var maintain=game.PreviewChoiceStats(player,choices[2]);
+  Check(LifeGame.GoalPercentText(player,mentoring)=="91.67%"&&LifeGame.GoalPercentText(player,maintain)=="95%"&&
+   LifeGame.GoalShortfallLabel(player,mentoring)=="건강 3·지식 1 부족 외 1개",
+   "the career forecast identifies remaining shortages under capped growth");
+  player.stats=new[]{50,20,9,12,9};
+  mentoring=game.PreviewChoiceStats(player,choices[1]);
+  maintain=game.PreviewChoiceStats(player,choices[2]);
+  Check(LifeGame.GoalPercentText(player,mentoring)=="98.33%"&&LifeGame.GoalPercentText(player,maintain)=="95%"&&
+   LifeGame.GoalShortfallLabel(player,mentoring)=="건강 1 부족"&&game.Choose(1)&&player.stats.SequenceEqual(mentoring),
+   "the same goal can prefer mentoring when relationships are short, and settlement matches the forecast");
+  Check(LifeGame.GoalShortfallLabel(player,new[]{20,20,20,20,20}).Length==0&&
+   LifeGame.GoalShortfallLabel(player,new[]{50,15,15,10,10},stretch:true)=="행복 6·관계 6 부족 외 2개",
+   "goal shortages use the selected basic or stretch thresholds");
+ }
  public static void Tests(){
   var model=New();Check(model.careers.careers.Length==12&&model.AllEndings.Length==36,"12 careers / 36 endings");Check(model.AllEndings.Select(e=>e.id).Distinct().Count()==36,"unique IDs");Check(LifeGame.Growth(model.Current)==50&&model.Current.stats.All(v=>v==10),"initial 50/100");
   VerifyCareerThreads(model);
   VerifyLateCareerTrades(model);
+  VerifyGoalShortfalls(model);
   var random=new System.Random(42);for(int n=0;n<1000;n++){LifeGame.Apply(model.Current,Enumerable.Range(0,5).Select(i=>random.Next(-20,21)).ToArray());Check(model.Current.stats.All(v=>v>=0)&&LifeGame.Growth(model.Current)<=100,"total cap and lower bound");}
   foreach(var job in model.careers.careers){foreach(int stage in new[]{2,3,4}){model.s.stage=stage;model.Current.careerId=job.id;model.Current.route=job.route;Check(model.content.Get(model.Major(model.Current)).title.Contains(job.name),"career event");}}
   foreach(var ending in model.AllEndings){var g=New();var p=g.Current;p.careerId=ending.careerId;p.route=g.CareerOf(p).route;p.stats=(int[])ending.fixtureStats.Clone();p.history.Clear();

@@ -61,8 +61,7 @@ public static class LoginSetup {
     }
     public static void Build() {
         Tests();
-        var r=BuildPipeline.BuildPlayer(new BuildPlayerOptions{scenes=new[]{"Assets/Scenes/IFLife.unity"},locationPathName="Builds/Windows/IF LIFE.exe",target=BuildTarget.StandaloneWindows64,options=BuildOptions.None});
-        if(r.summary.result!=UnityEditor.Build.Reporting.BuildResult.Succeeded)throw new Exception("Build failed: "+r.summary.result);
+        ProjectSetup.BuildWindows();
     }
     static void Require(bool ok,string name){if(!ok)throw new Exception("Login check failed: "+name);}
 }

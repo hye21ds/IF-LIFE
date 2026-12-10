@@ -56,6 +56,7 @@ public static class PlaytestLanSetup {
                 var playing=AwaitState(newcomer,s=>s.state.running&&s.state.positionProgress);
                 Require(playing.player==2,"refilled room changed the wrong seat");
                 CheckSharedEvents(hostApp,host,newcomer,game);
+                CheckReservedRollAndExchange(hostApp,host,newcomer,game);
 
                 game.s.phase="ending";
                 game.s.running=false;
@@ -89,7 +90,7 @@ public static class PlaytestLanSetup {
                     !(bool)typeof(IFLifeApp).GetProperty("DiceVisible",InstanceMembers).GetValue(guestApp)&&
                     ((string)Get(guestApp,"notice")).Contains("끊겼습니다"),"host loss did not return the guest to the menu");
             }
-            Debug.Log("IF LIFE LAN PLAYTEST PASSED: join/cancel/reject, departures, rematch, community vote and result, chat and reactions, shared turning result, and host loss during dice.");
+            Debug.Log("IF LIFE LAN PLAYTEST PASSED: join/cancel/reject, departures, rematch, community, roll reservation, item exchange, shared turning and host loss during dice.");
         }finally{
             UnityEngine.Object.DestroyImmediate(clientObject);
             UnityEngine.Object.DestroyImmediate(hostObject);
@@ -313,6 +314,49 @@ public static class PlaytestLanSetup {
         var second=AwaitState(guest,packet=>packet.state.phase=="roulette-result"&&packet.state.turn==2).state;
         Require(!second.turningResultSpin&&second.turningIndex==first.turningIndex&&second.players[2].personalTurningDone,
             "the guest did not receive the same result without a new spin");
+    }
+
+    static void CheckReservedRollAndExchange(IFLifeApp app,NetworkSessionManager host,NetworkSessionManager guest,LifeGame game){
+        var state=game.s;
+        var player=state.players[2];
+        state.phase="roll";
+        state.turn=0;
+        state.serial++;
+        state.boardMoveSerial=0;
+        player.position=12;
+        player.positionRolls=3;
+        state.players[0].positionRolls=3;
+
+        guest.Send(guest.server,JsonUtility.ToJson(new Packet{type="reserve-roll",player=0,serial=state.serial-1,sequence=4,value=1}));
+        guest.Send(guest.server,JsonUtility.ToJson(new Packet{type="chat",sequence=5,text="예약 테스트 확인"}));
+        WaitFor(()=>state.chat.Any(line=>line.Contains("예약 테스트 확인")),()=>Pump(app,host),"stale reservation passed through the transport");
+        Require(!game.HasRollReservation(2),"a previous-turn reservation changed the current seat");
+        guest.Send(guest.server,JsonUtility.ToJson(new Packet{type="reserve-roll",player=0,serial=state.serial,sequence=6,value=1}));
+        WaitFor(()=>game.HasRollReservation(2),()=>Pump(app,host),"guest reservation is accepted for its own seat");
+        Invoke(app,"BroadcastNetworkState");
+        var reserved=AwaitState(guest,packet=>packet.state.rollReservationMask!=0).state;
+        Require(reserved.rollReservationMask==(1<<2)&&reserved.players[2].position==12&&reserved.turn==0,
+            "the host shares only the reservation, with no early movement");
+
+        state.turn=2;
+        state.serial++;
+        state.remaining=LifeGame.RollDecisionSeconds-1;
+        player.stats=new[]{18,25,10,21,26};
+        player.items.Clear();
+        player.items.Add(2);
+        player.items.Add(2);
+        guest.Send(guest.server,JsonUtility.ToJson(new Packet{type="item-exchange",serial=state.serial,sequence=7,value=0,text="2:1"}));
+        WaitFor(()=>player.itemExchangeUsed,()=>Pump(app,host),"guest applies the item exchange before the reserved roll");
+        Invoke(app,"BroadcastNetworkState");
+        var exchanged=AwaitState(guest,packet=>packet.state.players[2].itemExchangeUsed).state;
+        Require(exchanged.players[2].stats.SequenceEqual(new[]{18,22,10,24,26})&&exchanged.players[2].items.Count==1&&
+            exchanged.rollReservationMask==0&&exchanged.phase=="roll"&&exchanged.players[2].position==12,
+            "the exchange applies once, consumes only the chosen card, and restores manual rolling");
+        game.DismissItemCard();
+        guest.Send(guest.server,JsonUtility.ToJson(new Packet{type="item-exchange",serial=state.serial,sequence=8,value=0,text="2:1"}));
+        guest.Send(guest.server,JsonUtility.ToJson(new Packet{type="chat",sequence=9,text="중복 교환 확인"}));
+        WaitFor(()=>state.chat.Any(line=>line.Contains("중복 교환 확인")),()=>Pump(app,host),"duplicate exchange passed through the transport");
+        Require(player.items.Count==1&&player.stats.SequenceEqual(exchanged.players[2].stats),"a new packet cannot repeat the same match exchange");
     }
 
     static void TestJoinHandshake(IFLifeApp hostApp,IFLifeApp guestApp){

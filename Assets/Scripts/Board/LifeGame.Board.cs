@@ -8,10 +8,42 @@ using UnityEngine;
 namespace IFLife {
 // Board 기능의 게임 규칙
 public partial class LifeGame {
+    public const float RollDecisionSeconds=20f;
+    public const float RollReservationLeadSeconds=3f;
+
+    bool RollReservationEligible(int seat)=>s.running&&s.positionProgress&&UsesCoordinatedFinale&&
+        !s.sequentialFinale&&s.players.Count==4&&seat>=0&&seat<s.players.Count&&
+        s.players[seat].connected&&s.players[seat].positionRolls>0&&!s.players[seat].boardComplete&&
+        !HasReachedBoardEnd(s.players[seat]);
+
+    public bool HasRollReservation(int seat)=>RollReservationEligible(seat)&&(s.rollReservationMask&(1<<seat))!=0;
+
+    public bool CanSetRollReservation(int seat,bool reserve){
+        if(!RollReservationEligible(seat)||HasRollReservation(seat)==reserve)return false;
+        return !reserve||(seat!=s.turn&&s.phase!="social"&&s.phase!="social-result");
+    }
+
+    public bool SetRollReservation(int seat,bool reserve){
+        if(!CanSetRollReservation(seat,reserve))return false;
+        if(reserve)s.rollReservationMask|=1<<seat;
+        else ClearRollReservation(seat);
+        return true;
+    }
+
+    public void ClearRollReservation(int seat){
+        if(seat>=0&&seat<s.players.Count)s.rollReservationMask&=~(1<<seat);
+    }
+
+    public float RollReservationSecondsLeft=>Math.Max(0,s.remaining-(RollDecisionSeconds-RollReservationLeadSeconds));
+
+    public bool RollReservationReady(float elapsed)=>s.phase=="roll"&&HasRollReservation(s.turn)&&
+        s.itemPopupRemaining<=0&&RollReservationSecondsLeft<=elapsed;
+
     void BeginTurn() { if(s.positionProgress){BeginPositionTurn();return;} s.pendingLandingFollowup="";s.pendingLandingFollowupPlayer=-1;s.serial++;s.itemUsed=false;s.discount=false;s.remaining=20;s.result="";if(s.round==0){s.phase=s.stage>=2&&string.IsNullOrEmpty(Current.route)?"navigation-route":s.stage>=2&&string.IsNullOrEmpty(Current.careerId)?"career":"roll";s.card="";} else {Current.position=Ends[s.stage];Open(Major(Current));} }
 
     public void Roll(int first=0,int second=0) {
         if(s.phase!="roll"&&s.phase!="rolling")return;
+        ClearRollReservation(s.turn);
         s.diceA=first==0?rng.Next(1,7):Math.Max(1,Math.Min(6,first));
         s.diceB=s.singleDie?0:second==0?rng.Next(1,7):Math.Max(1,Math.Min(6,second));
         s.dice=s.diceA+s.diceB;s.boardMoveFrom=Current.position;s.boardMoveTo=Current.position+s.dice;s.boardMovePlayer=s.turn;s.boardMoveSerial=s.serial;

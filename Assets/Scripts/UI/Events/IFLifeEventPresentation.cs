@@ -19,7 +19,8 @@ public partial class IFLifeApp {
         return hit;
     }
 
-    int TurnSeconds {get{return Mathf.Max(0,Mathf.CeilToInt(game.s.remaining));}}
+    bool MyReservedRoll=>network&&MyTurn&&game.s.phase=="roll"&&game.HasRollReservation(me);
+    int TurnSeconds=>Mathf.Max(0,Mathf.CeilToInt(MyReservedRoll?game.RollReservationSecondsLeft:game.s.remaining));
     bool ChoosingFirstVacation=>game.s.positionPrelude&&game.s.card=="B01"&&game.s.phase=="choice";
 
     void TopBar(){
@@ -147,7 +148,13 @@ public partial class IFLifeApp {
             bool ready=MyTurn&&s.phase=="roll";
             string rollLabel=MyTurn?(s.singleDie?"주사위 굴리기":"주사위 두 개 굴리기"):"친구의 주사위 굴림 대기";
             if(EventAction(new Rect(x,540,w,58),rollLabel,4,true,ready))Send("roll");
-            if(s.phase=="roll")DecisionClock(x,622,w,"시간이 지나면 자동으로 굴립니다",20f);
+            if(s.phase=="roll"){
+                if(MyReservedRoll){
+                    EventIcon(9,new Rect(x+9,620,25,25));
+                    OneLine(new Rect(x+43,618,w-47,29),TurnSeconds+"초 뒤 예약한 주사위를 굴립니다",19,ink,true);
+                    OneLine(new Rect(x+43,651,w-47,30),"가방을 쓰려면 예약을 취소해 주세요.",16,muted);
+                }else DecisionClock(x,622,w,"시간이 지나면 자동으로 굴립니다",LifeGame.RollDecisionSeconds);
+            }
             return;
         }
 
@@ -156,7 +163,8 @@ public partial class IFLifeApp {
         bool firstChoice=ChoosingFirstVacation;
         bool firstArrival=s.positionProgress&&player.positionRolls==1&&s.positionLanding&&s.boardMoveFrom==0;
         bool routeChoice=card.id==LifeGame.ProjectRouteCard;
-        string context=card.id.StartsWith("J_",StringComparison.Ordinal)?"직업 이야기":
+        bool careerStory=card.id.StartsWith("J_",StringComparison.Ordinal);
+        string context=careerStory?"직업 이야기":
             !string.IsNullOrEmpty(card.cause)?"첫 방학에서 이어진 이야기":
             s.round==1?"단계 주요 사건":
             "도착한 칸의 이야기";
@@ -202,8 +210,12 @@ public partial class IFLifeApp {
             string goal="";
             if(affordable&&(showGoalImpact||atGrowthCap)){
                 var projected=game.PreviewChoiceStats(player,choice,s.discount);
-                if(showGoalImpact)
-                    goal=game.UsesGoalRanking?GoalChangeLabel(player,projected,includeGoalName:!firstChoice&&!routeChoice):LifeGame.GoalChoiceProgress(player,projected);
+                if(showGoalImpact){
+                    if(game.UsesGoalRanking)
+                        goal=careerStory?CareerChoiceGoalLabel(player,projected):
+                            GoalChangeLabel(player,projected,includeGoalName:!firstChoice&&!routeChoice);
+                    else goal=LifeGame.GoalChoiceProgress(player,projected);
+                }
                 if(atGrowthCap&&choice.item<0&&string.IsNullOrEmpty(choice.route)&&
                     choice.delta.Any(change=>change>0)&&projected.SequenceEqual(player.stats))
                     effect="성장도 100 · 능력치 유지";
@@ -283,6 +295,14 @@ public partial class IFLifeApp {
     }
 
     string GoalName(Player player)=>LifeGame.Goals[Mathf.Clamp(player.goal,0,LifeGame.Goals.Length-1)];
+
+    string CareerChoiceGoalLabel(Player player,int[] projected){
+        bool stretch=game.UsesStretchGoalRanking&&LifeGame.GoalMet(player)&&LifeGame.GoalMet(player,projected);
+        string score=stretch?"심화 "+LifeGame.StretchGoalPercentText(player,projected):
+            "목표 "+LifeGame.GoalPercentText(player,projected);
+        string shortage=LifeGame.GoalShortfallLabel(player,projected,stretch);
+        return shortage.Length>0?score+" · "+shortage:score;
+    }
 
     string GoalChangeLabel(Player player,int[] after,int[] before=null,bool includeGoalName=true){
         if(player.goalFinishStats?.Length==5)return PlayerGoalLabel(player);

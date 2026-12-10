@@ -212,7 +212,7 @@ public static class PositionProgressSetup {
   TimeoutOnlyMatch(4);
   LateChoiceTradeoffs();
   var jump=New();for(int stage=1;stage<6;stage++)Check(jump.JumpToStage(stage)&&jump.s.stage==stage&&jump.s.players.All(p=>p.position==LifeGame.Starts[stage]&&!p.boardComplete),"stage shortcuts retained");
-  Debug.Log("IF LIFE POSITION PROGRESS PASSED: 1152 arrivals; 108 full and 3 uneven 2/3/4-player games, 2 deadline-only matches, 29 real late-game trade-offs, and last-tile retirement");
+  Debug.Log("IF LIFE POSITION PROGRESS PASSED: 1152 arrivals; 108 full and 3 uneven 2/3/4-player games, 2 deadline-only matches, cap-safe late-game trades, and last-tile retirement");
  }
  public static void Build(){Tests();CareerReachabilitySetup.Tests(true);LoginSetup.Build();}
 }

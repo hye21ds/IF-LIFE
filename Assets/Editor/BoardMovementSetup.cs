@@ -17,7 +17,8 @@ public static class BoardMovementSetup {
   }
   CheckQuickBoardPacing(content,area);
   CheckFestivalIntent(content);
-  Debug.Log("IF LIFE BOARD MOVEMENT CHECKS PASSED: every tile including START wrap, exact dice distance, serialized path, four-player pacing, and advisory festival intent");
+  CheckRollReservation(content);
+  Debug.Log("IF LIFE BOARD MOVEMENT CHECKS PASSED: every tile including START wrap, exact dice distance, serialized path, four-player pacing, festival intent and a single reserved physical roll");
  }
 
  static LifeGame OpenMatch(Content content,int count){
@@ -115,6 +116,92 @@ public static class BoardMovementSetup {
    state.votes.All(vote=>vote==-1),"the festival closes planning but does not turn preferences into votes");
   state.phase="ending";
   Require(game.RetryMatch()&&game.FestivalIntentFor(0)==LifeGame.FestivalUndecided,"a rematch starts with no preferences");
+ }
+
+ static void CheckRollReservation(Content content){
+  var game=OpenMatch(content,4);
+  var state=game.s;
+  Require(!game.SetRollReservation(1,true),"the first roll always stays manual or uses its ordinary timeout");
+  state.players[1].positionRolls=1;
+  state.players[1].position=8;
+  state.phase="choice";
+  state.sequentialFinale=true;
+  Require(!game.SetRollReservation(1,true),"local sequential play has no reservation");
+  state.sequentialFinale=false;
+
+  var root=new GameObject("Roll reservation transport check");
+  root.SetActive(false);
+  var app=root.AddComponent<IFLifeApp>();
+  var flags=BindingFlags.Instance|BindingFlags.NonPublic;
+  var type=typeof(IFLifeApp);
+  type.GetField("game",flags).SetValue(app,game);
+  type.GetField("started",flags).SetValue(app,true);
+  var execute=type.GetMethod("Execute",flags);
+  var start=type.GetMethod("TryStartReservedRoll",flags);
+  try{
+   void SendReservation(int seat,int value,int serial){
+    execute.Invoke(app,new object[]{new Packet{type="reserve-roll",player=seat,value=value,serial=serial}});
+   }
+   bool TryRoll()=> (bool)start.Invoke(app,new object[]{0f});
+
+   SendReservation(1,1,state.serial);
+   Require(!game.HasRollReservation(1),"non-LAN requests are ignored at transport");
+   type.GetField("network",flags).SetValue(app,true);
+   SendReservation(1,1,state.serial-1);
+   Require(!game.HasRollReservation(1),"an old turn cannot schedule a new roll");
+   SendReservation(1,1,state.serial);
+   SendReservation(1,1,state.serial);
+   var replicated=new LifeGame(content){s=JsonUtility.FromJson<Session>(JsonUtility.ToJson(state))};
+   Require(replicated.HasRollReservation(1)&&state.diceSeed==0&&!TryRoll(),
+    "reservation survives the snapshot without drawing a die in another player's phase");
+
+   state.turn=1;
+   state.phase="career";
+   state.remaining=10;
+   ++state.serial;
+   Require(!TryRoll()&&game.HasRollReservation(1),"reserved player still makes mandatory choices first");
+   state.phase="roll";
+   state.remaining=LifeGame.RollDecisionSeconds;
+   Require(!TryRoll()&&game.RollReservationSecondsLeft==LifeGame.RollReservationLeadSeconds,
+    "the true roll phase begins with a chance to cancel or use an item");
+   SendReservation(1,0,state.serial);
+   Require(!game.HasRollReservation(1)&&!game.SetRollReservation(1,true),
+    "a cancellation wins while the grace period runs and the active seat cannot queue itself again");
+
+   state.turn=0;
+   state.phase="choice";
+   ++state.serial;
+   SendReservation(1,1,state.serial);
+   state.turn=1;
+   state.phase="roll";
+   state.remaining=LifeGame.RollDecisionSeconds-LifeGame.RollReservationLeadSeconds;
+   state.itemPopupRemaining=1;
+   Require(!TryRoll()&&game.HasRollReservation(1),"the rule waits for any active item presentation");
+   state.itemPopupRemaining=0;
+   type.GetField("diceTable",flags).SetValue(app,new PhysicalDiceTable(false,1));
+   Require(TryRoll()&&state.phase=="rolling"&&state.diceSeed!=0&&!game.HasRollReservation(1),
+    "the available reservation starts the host's physical throw exactly at the roll phase");
+   int seed=state.diceSeed;
+   Require(!TryRoll()&&state.diceSeed==seed,"subsequent updates cannot redraw that roll");
+   game.Roll(3);
+   Require(state.players[1].position==11&&state.players[1].positionRolls==2&&!game.HasRollReservation(1),
+    "resolving the reserved roll still uses normal movement and turn accounting");
+   SendReservation(1,1,state.serial);
+   Require(!game.HasRollReservation(1),"the reservation cannot be renewed from that seat's action phase");
+   state.turn=0;
+   state.players[1].boardComplete=true;
+   Require(!game.SetRollReservation(1,true),"a finished player cannot reserve more moves");
+   state.players[2].positionRolls=1;
+   state.players[3].positionRolls=1;
+   Require(game.SetRollReservation(2,true)&&game.SetRollReservation(3,true),"other seats may reserve independently");
+   state.players[2].connected=false;
+   Require(!game.HasRollReservation(2)&&game.HasRollReservation(3),"a disconnected seat has no active reservation");
+   state.phase="ending";
+   Require(game.RetryMatch()&&game.s.rollReservationMask==0,"a rematch starts with no reservation bits");
+  }finally{
+   type.GetMethod("ResetPhysicalDice",flags).Invoke(app,null);
+   UnityEngine.Object.DestroyImmediate(root);
+  }
  }
 
  static void Require(bool condition,string expectation){

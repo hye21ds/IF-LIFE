@@ -50,4 +50,6 @@
 유니티 Console의 오류를 해결하고 변경한 화면이나 기능을 직접 실행해 확인합니다.
 자동 규칙 검사는 Unity의 `ProjectSetup.Tests`가 담당합니다. 전체 준비와 Windows 빌드는 `ProjectSetup.Prepare`가 담당하며, 이 작업은 기본 Scene을 다시 생성하므로 Scene을 직접 편집한 경우 먼저 커밋하고 담당자와 확인하세요.
 
+팀 테스트용 배치 빌드에는 `-iflife-build-id 0.4.0-test.abcdef0`처럼 소스 커밋을 포함한 번호를 지정할 수 있습니다. 해당 번호와 LAN 프로토콜, Unity 버전은 실행 파일 옆 `BUILD.txt`와 게임 대기실에 표시됩니다.
+
 실행 파일은 각자 빌드하여 만들 수 있습니다. 저장소에는 재생성 가능한 소스만 보관하고, 배포본이 필요하면 GitHub Releases에 별도로 올립니다.

@@ -33,6 +33,9 @@ public partial class LifeGame {
         return intent==FestivalMarket||intent==FestivalStage?intent:FestivalUndecided;
     }
 
+    public int FestivalIntentCount(int role)=>role!=FestivalMarket&&role!=FestivalStage?0:
+        s.players.Where((player,seat)=>player.connected&&FestivalIntentFor(seat)==role).Count();
+
     public bool ShareFestivalIntent(int seat,int role){
         if(!CanShareFestivalIntent(seat)||(role!=FestivalUndecided&&role!=FestivalMarket&&role!=FestivalStage)||
             FestivalIntentFor(seat)==role)return false;
@@ -111,7 +114,7 @@ public partial class LifeGame {
             FinishPositionTurn();
             return;
         }
-        s.phase="roll";s.card="";s.round=0;s.remaining=20;
+        s.phase="roll";s.card="";s.round=0;s.remaining=RollDecisionSeconds;
     }
 
     void OpenPositionChoice(string id){

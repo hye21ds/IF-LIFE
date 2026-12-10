@@ -27,6 +27,7 @@ public partial class IFLifeApp {
     int inspectedBoardTile=-1;
     int pinnedMapTile=-1;
     int festivalIntentSeat=-1;
+    int finishJournalSeat=-1;
     Rect BoardArea{
         get{
             float height=boardOnly?724:BoardChatDockVisible?PlayConversationPanel.yMin-160:562;
@@ -61,7 +62,7 @@ public partial class IFLifeApp {
         }
 
         var retired=Enumerable.Range(0,players.Count).Where(i=>players[i].boardComplete).ToArray();
-        if(retired.Length==0){festivalIntentSeat=-1;return;}
+        if(retired.Length==0){festivalIntentSeat=finishJournalSeat=-1;return;}
         if(!boardOnly&&game.UsesCoordinatedFinale){
             DrawFinishProgress(area,retired.Length);
             return;
@@ -82,10 +83,14 @@ public partial class IFLifeApp {
     void DrawFinishProgress(Rect area,int finished){
         var state=game.s;
         var players=state.players;
-        var dock=new Rect(area.x+14,area.yMax-93,844,86);
+        var dock=new Rect(area.x+14,area.yMax-126,844,119);
         Frame(dock);
         OneLine(new Rect(dock.x+11,dock.y+4,229,32),"문화제 준비 · "+finished+" / "+players.Count+"명 완주",20,gold,true);
-        DrawFestivalIntentControls(dock);
+        int market=game.FestivalIntentCount(LifeGame.FestivalMarket);
+        int stage=game.FestivalIntentCount(LifeGame.FestivalStage);
+        OneLine(new Rect(dock.x+235,dock.y+4,254,32),"희망 · 장터 "+market+"명 · 무대 "+stage+"명",20,cream,true);
+        int planningSeat=FestivalPlanningSeat();
+        if(game.CanShareFestivalIntent(planningSeat))DrawFestivalIntentControls(dock,planningSeat);
         float width=(dock.width-16)/players.Count;
         for(int seat=0;seat<players.Count;seat++){
             var player=players[seat];
@@ -102,36 +107,73 @@ public partial class IFLifeApp {
             OneLine(new Rect(x+43,row.y+21,row.width-48,19),status,17,faint);
             if(player.reactionUntil>0)CharacterImage(new Rect(x+19,row.y-7,20,20),CharacterArtwork.Reaction(player.reaction));
         }
+        if(finishJournalSeat>=0&&finishJournalSeat<players.Count&&players[finishJournalSeat].boardComplete)
+            DrawFinishJournal(area,dock,players[finishJournalSeat]);
     }
 
-    void DrawFestivalIntentControls(Rect dock){
+    int FestivalPlanningSeat(){
+        if(network)return me;
         var players=game.s.players;
-        int seat=network?me:festivalIntentSeat;
-        if(!network&&!game.CanShareFestivalIntent(seat)){
-            seat=players.FindIndex(player=>player.connected&&player.boardComplete);
-            if(seat<0)seat=players.FindIndex(player=>player.connected);
-            festivalIntentSeat=seat;
+        if(!game.CanShareFestivalIntent(festivalIntentSeat)){
+            festivalIntentSeat=players.FindIndex(player=>player.connected&&player.boardComplete);
+            if(festivalIntentSeat<0)festivalIntentSeat=players.FindIndex(player=>player.connected);
         }
-        if(!game.CanShareFestivalIntent(seat))return;
+        return festivalIntentSeat;
+    }
 
-        float y=dock.y+4;
-        if(!network&&Button(new Rect(dock.x+246,y,141,32),players[seat].name+"  ›")){
+    void DrawFestivalIntentControls(Rect dock,int seat){
+        var players=game.s.players;
+        if(!network&&Button(new Rect(dock.x+495,dock.y+4,165,32),players[seat].name+"  ›")){
             int next=(seat+1)%players.Count;
             while(!players[next].connected)next=(next+1)%players.Count;
             festivalIntentSeat=next;
             seat=next;
         }
-        OneLine(new Rect(dock.x+397,y,116,32),"희망 역할",18,cream,true,TextAnchor.MiddleRight);
+        if(players[seat].boardComplete&&Button(new Rect(dock.x+680,dock.y+4,151,32),
+            finishJournalSeat==seat?"기록 닫기":"내 기록 보기",finishJournalSeat==seat))
+            finishJournalSeat=finishJournalSeat==seat?-1:seat;
+        float y=dock.y+84;
+        var player=players[seat];
+        string costs="현재 비용 · 장터 "+game.PreviewFestivalCost(player,LifeGame.FestivalMarket)+
+            " · 무대 "+game.PreviewFestivalCost(player,LifeGame.FestivalStage);
+        OneLine(new Rect(dock.x+12,y,488,30),costs,18,cream);
         int intent=game.FestivalIntentFor(seat);
-        DrawFestivalIntentButton(new Rect(dock.x+522,y,110,32),LifeGame.FestivalMarket,"장터 운영",intent,seat);
-        DrawFestivalIntentButton(new Rect(dock.x+637,y,110,32),LifeGame.FestivalStage,"무대·안내",intent,seat);
-        DrawFestivalIntentButton(new Rect(dock.x+752,y,80,32),LifeGame.FestivalUndecided,"미정",intent,seat);
+        DrawFestivalIntentButton(new Rect(dock.x+509,y,118,30),LifeGame.FestivalMarket,"장터 희망",intent,seat);
+        DrawFestivalIntentButton(new Rect(dock.x+633,y,118,30),LifeGame.FestivalStage,"무대 희망",intent,seat);
+        DrawFestivalIntentButton(new Rect(dock.x+757,y,74,30),LifeGame.FestivalUndecided,"미정",intent,seat);
     }
 
     void DrawFestivalIntentButton(Rect rect,int role,string label,int intent,int seat){
         bool selected=intent==role;
         if(Button(rect,"",selected)&&!selected)Send("festival-intent",role,player:seat);
         OneLine(rect,label,18,cream,selected,TextAnchor.MiddleCenter);
+    }
+
+    void DrawFinishJournal(Rect area,Rect dock,Player player){
+        var box=new Rect(dock.x,Mathf.Max(area.y+48,dock.y-187),627,179);
+        Frame(box);
+        OneLine(new Rect(box.x+17,box.y+9,450,36),player.name+" · 지금까지의 기록",25,gold,true);
+        if(Button(new Rect(box.xMax-112,box.y+11,94,32),"닫기")){finishJournalSeat=-1;return;}
+        var career=player.history.LastOrDefault(entry=>entry?.card?.StartsWith("J_",StringComparison.Ordinal)==true&&
+            !string.IsNullOrWhiteSpace(entry.choice));
+        var shared=game.SharedEndingMemories(player).FirstOrDefault();
+        if(career==null&&shared==null){
+            OneLine(new Rect(box.x+18,box.y+62,box.width-36,37),"지금까지 함께한 장면과 직업 선택이 여기에 나타납니다.",19,cream);
+            return;
+        }
+        float y=box.y+52;
+        if(shared!=null){
+            string names=string.Join(" · ",game.SharedEndingCompanions(player,shared).Select(person=>person.name));
+            var row=new Rect(box.x+15,y,box.width-30,55);
+            DrawEndingMemoryScene(new Rect(row.x,row.y,117,row.height),player,shared,Array.Empty<Player>(),false);
+            OneLine(new Rect(row.x+130,row.y+1,row.width-143,27),shared.title,21,cream,true);
+            OneLine(new Rect(row.x+130,row.y+28,row.width-143,24),"함께 · "+names,17,faint);
+            y+=62;
+        }
+        if(career!=null){
+            OneLine(new Rect(box.x+18,y+1,box.width-36,24),career.title,18,gold,true);
+            OneLine(new Rect(box.x+18,y+26,box.width-36,27),career.choice,19,cream);
+        }
     }
 
     void BoardStackScreen(){

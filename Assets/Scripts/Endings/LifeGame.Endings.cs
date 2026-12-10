@@ -256,6 +256,17 @@ public partial class LifeGame {
             .Select(i=>StatNames[i]+" "+(required[i]-projected[i])+" 더 필요"));
     }
 
+    public static string GoalShortfallLabel(Player player,int[] projected,bool stretch=false) {
+        var required=stretch?RequiredStretchStats(player):RequiredStats(player);
+        var shortages=Enumerable.Range(0,required.Length)
+            .Where(i=>projected[i]<required[i])
+            .OrderByDescending(i=>required[i]-projected[i]).ToArray();
+        if(shortages.Length==0)return "";
+        string summary=string.Join("·",shortages.Take(2).Select(i=>
+            (i==4?"관계":StatNames[i])+" "+(required[i]-projected[i])));
+        return summary+" 부족"+(shortages.Length>2?" 외 "+(shortages.Length-2)+"개":"");
+    }
+
     public static bool GoalMet(Player player) {
         return GoalMet(player,player.stats);
     }

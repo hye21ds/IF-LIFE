@@ -8,6 +8,8 @@ using UnityEngine;
 namespace IFLife {
 // 메인, 로비, 안내와 설정 화면
 public partial class IFLifeApp {
+    public static string BuildVersionLabel=>"빌드 "+Application.version+" · LAN "+LanProtocolVersion+" · Unity "+Application.unityVersion;
+
     void LobbyScreen(){
         Backdrop(.63f);
         TopBar();
@@ -93,6 +95,7 @@ public partial class IFLifeApp {
                 foreach(var player in players)player.ready=true;
             StartGame();
         }
+        OneLine(new Rect(75,833,1000,31),BuildVersionLabel,18,faint);
     }
 
     void LobbyPicker(Rect rect,string label,string[] values,int selected,bool editable,string command,int player){

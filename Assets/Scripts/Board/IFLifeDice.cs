@@ -12,8 +12,15 @@ public partial class IFLifeApp {
     bool DiceVisible {get{return started&&(game.s.phase=="rolling"||diceAwaitingResult||Time.unscaledTime<diceResultUntil);}}
     void BeginPhysicalRoll(){
         if(game.s.phase!="roll"||DiceVisible||ItemPopupVisible)return;
+        game.ClearRollReservation(game.s.turn);
         game.s.diceSeed=Random.Range(1,int.MaxValue);game.s.phase="rolling";game.s.remaining=20;
         StartDicePresentation();
+    }
+    bool TryStartReservedRoll(float elapsed){
+        if(!network||client||!started||qaMode||DiceVisible||BoardMoving||CharacterGrowthVisible||
+           !game.RollReservationReady(elapsed))return false;
+        BeginPhysicalRoll();
+        return true;
     }
     void EnsurePhysicalDice(){if(diceTable==null){diceTable=new PhysicalDiceTable(true,game.s.singleDie?1:2);diceTable.Impact=DiceImpactSound;}}
     void StartDicePresentation(){

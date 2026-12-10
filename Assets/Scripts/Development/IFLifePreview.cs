@@ -162,7 +162,8 @@ public partial class IFLifeApp {
             }
         }
         int filter=Array.IndexOf(args,"-qa-ui-only");
-        var screens=allScreens.Concat(gameplayScreens).Concat(journeyScreens).ToArray();
+        string[] preparationScreens={"98-roll-reserved","99-reserved-countdown","100-festival-planning-journal","101-bag-exchange","102-build-identity","103-hobby-health-trade"};
+        var screens=allScreens.Concat(gameplayScreens).Concat(journeyScreens).Concat(preparationScreens).ToArray();
         if(filter>=0){
             string[] names=filter+1<args.Length?args[filter+1].Split(',').Select(name=>name.Trim()).Where(name=>name.Length>0).ToArray():Array.Empty<string>();
             screens=screens.Where(screen=>names.Any(name=>screen.IndexOf(name,StringComparison.OrdinalIgnoreCase)>=0)).ToArray();
@@ -182,6 +183,7 @@ public partial class IFLifeApp {
             SetupLocal();
             if(gameplayScreens.Contains(name))PrepareGameplayRevisionPreview(name);
             else if(journeyScreens.Contains(name))PrepareJourneyReview(name);
+            else if(preparationScreens.Contains(name))PrepareNextRoundReview(name);
             else if(name=="08-ending")PrepareEndingPreview(2);
             else if(name=="48-three-ending")PrepareEndingPreview(3);
             else if(name=="17-four-ending"||name=="49-four-ending-lan-guest"||name=="50-four-ending-history")
@@ -266,6 +268,79 @@ public partial class IFLifeApp {
         previewGuestEntry=false;
         if(filter>=0){Application.Quit(0);yield break;}
         SetupLocal();StartGame();qaMode=false;notice="새로운 디자인으로 IF LIFE를 시작합니다.";
+    }
+
+    void PrepareNextRoundReview(string screen){
+        if(screen=="102-build-identity"){
+            network=client=true;
+            address="127.0.0.1";
+            me=1;
+            return;
+        }
+        if(screen=="101-bag-exchange"){
+            StartGame();
+            var player=game.Current;
+            player.goal=2;
+            player.stats=new[]{20,18,9,23,30};
+            player.items=new List<int>{1};
+            game.s.phase="roll";
+            game.s.positionPrelude=false;
+            inventoryOpen=true;
+            selectedItem=1;
+            OpenItemExchange(0,1);
+            itemExchangeDonor=1;
+            return;
+        }
+        if(screen=="103-hobby-health-trade"){
+            StartGame();
+            var player=game.Current;
+            player.goal=2;
+            player.position=28;
+            player.furthestBoardStage=5;
+            player.positionRolls=9;
+            player.stats=new[]{20,18,9,23,30};
+            game.s.stage=5;
+            game.s.phase="choice";
+            game.s.card="G128";
+            game.s.positionPrelude=false;
+            return;
+        }
+
+        game.Add("하늘",2,2);
+        game.Add("나래",3,0);
+        game.s.players[2].ready=game.s.players[3].ready=true;
+        network=client=true;
+        me=0;
+        StartGame();
+        var state=game.s;
+        if(screen=="100-festival-planning-journal"){
+            for(int step=0;step<600&&!state.players.Any(player=>player.boardComplete);step++)
+                if(!AdvancePreviewStep(game,shareWalk:true))break;
+            me=state.players.FindIndex(player=>player.boardComplete);
+            if(me<0||!game.ShareFestivalIntent(me,LifeGame.FestivalMarket)||game.SharedEndingMemories(state.players[me]).Length==0)
+                throw new InvalidOperationException("The board finish did not expose festival planning and a shared memory.");
+            finishJournalSeat=me;
+            state.boardMoveSerial=0;
+            return;
+        }
+
+        state.turn=1;
+        state.stage=2;
+        state.positionRound=4;
+        state.phase="roll";
+        state.card="";
+        state.positionPrelude=false;
+        state.remaining=LifeGame.RollDecisionSeconds;
+        for(int seat=0;seat<state.players.Count;seat++){
+            state.players[seat].position=10+seat;
+            state.players[seat].positionRolls=3;
+            state.players[seat].furthestBoardStage=2;
+        }
+        if(!game.SetRollReservation(me,true))throw new InvalidOperationException("The waiting player could not reserve a roll.");
+        if(screen=="99-reserved-countdown"){
+            state.turn=me;
+            state.remaining=LifeGame.RollDecisionSeconds-1;
+        }
     }
 
     void PrepareJourneyReview(string screen){

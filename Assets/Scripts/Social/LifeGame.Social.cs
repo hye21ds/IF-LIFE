@@ -46,6 +46,13 @@ public partial class LifeGame {
         return FormatEffect(FestivalDelta(player,role,true));
     }
 
+    public string PreviewFestivalCost(Player player,int role){
+        var planned=FestivalBaseEffects(player,role);
+        if(planned==null)return "준비 부족";
+        int cost=Array.FindIndex(planned,change=>change<0);
+        return cost>=0?StatNames[cost]+" "+planned[cost]:"비용 없음";
+    }
+
     public int[] PreviewFestivalStats(Player player,int role){
         var projected=(int[])player.stats.Clone();
         var planned=FestivalBaseEffects(player,role);

@@ -13,6 +13,7 @@ namespace IFLife {
     public bool coordinatedFinale,festivalSucceeded,sequentialFinale;
     public bool festivalRevising;
     public int[] festivalIntents=Array.Empty<int>();
+    public int rollReservationMask;
     public int retirementReadyMask,epiloguePendingMask;
     public int[] retirementChoices=new int[0];
     public float[] epilogueTime=new float[0];

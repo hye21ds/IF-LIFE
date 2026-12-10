@@ -124,19 +124,22 @@ public partial class IFLifeApp {
         Rule(x,211,w);
         if(seat>=0){
             var person=s.players[seat];
+            int intent=game.FestivalIntentFor(seat);
+            int vote=FestivalVote(seat);
             for(int role=0;role<3;role++){
                 float y=231+role*100;
                 var box=new Rect(x,y,w,88);
                 bool missingRole=(market&&!stage&&role==LifeGame.FestivalStage)||
                     (stage&&!market&&role==LifeGame.FestivalMarket);
-                Fill(box,missingRole?new Color(.96f,.89f,.70f):new Color(.92f,.87f,.76f));
-                Outline(box,1,missingRole?gold:new Color(.67f,.55f,.34f));
-                OneLine(new Rect(x+15,y+5,w-191,28),LifeGame.FestivalRoleName(role),22,ink,true);
+                bool myIntent=vote<0&&intent==role;
+                Fill(box,missingRole||myIntent?new Color(.96f,.89f,.70f):new Color(.92f,.87f,.76f));
+                Outline(box,1,missingRole||myIntent?gold:new Color(.67f,.55f,.34f));
+                OneLine(new Rect(x+15,y+5,w-191,28),LifeGame.FestivalRoleName(role)+(myIntent?" · 내 희망":""),22,ink,true);
                 OneLine(new Rect(x+15,y+35,w-186,23),game.PreviewFestivalEffect(person,role),17,muted);
                 bool canVote=game.CanVoteFestival(seat,role);
                 if(canVote)OneLine(new Rect(x+15,y+60,w-186,23),GoalChangeLabel(person,game.PreviewFestivalStats(person,role)),17,ink,true);
-                bool chosen=FestivalVote(seat)==role;
-                if(Button(new Rect(x+w-156,y+21,138,46),chosen?"선택함":missingRole?"필요한 역할":"이 역할",chosen||missingRole,
+                bool chosen=vote==role;
+                if(Button(new Rect(x+w-156,y+21,138,46),chosen?"선택함":myIntent?"희망 확정":missingRole?"필요한 역할":"이 역할",chosen||missingRole||myIntent,
                     !chosen&&canVote))Send("vote",role,player:seat);
             }
             if(network){

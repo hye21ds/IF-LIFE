@@ -21,10 +21,19 @@ public partial class IFLifeApp {
 
     void TransitionReactions(){
         if(!network)return;
+        DrawRollReservationToggle(new Rect(989,839,216,37));
         Frame(new Rect(1215,833,365,49));
         OneLine(new Rect(1227,839,87,36),"감정표현",16,cream,true);
         QuickReaction(new Rect(1324,839,115,37),0);
         QuickReaction(new Rect(1449,839,115,37),2);
+    }
+
+    void DrawRollReservationToggle(Rect rect){
+        if(!network)return;
+        bool reserved=game.HasRollReservation(me);
+        if(game.CanSetRollReservation(me,!reserved)&&
+           Button(rect,reserved?"예약 취소":"다음 주사위 예약",reserved))
+            Send("reserve-roll",reserved?0:1);
     }
 
     void MatchConversationControls(){
@@ -35,6 +44,7 @@ public partial class IFLifeApp {
         OneLine(new Rect(1150,738,422,33),recent,17,cream,true);
         QuickReaction(new Rect(1136,786,104,36),0);
         QuickReaction(new Rect(1251,786,104,36),2);
+        DrawRollReservationToggle(new Rect(1366,786,219,36));
         if(EventAction(new Rect(1137,832,207,47),chatOpen&&!boardOnly?"대화 닫기":"도시의 대화",10,false,!BoardMoving)){
             chatOpen=boardOnly||!chatOpen;
             if(chatOpen)boardOnly=false;
