@@ -8,9 +8,9 @@ namespace IFLife {
     public sealed class OnlineAuthClient {
         readonly AuthConfig config;
         public AuthSession Session { get; private set; }
-        float expiresAt;
+        float expiresAt,refreshAfter;
         public bool SignedIn { get { return Session != null && Session.user != null && !string.IsNullOrEmpty(Session.access_token); } }
-        public bool NeedsRefresh { get { return SignedIn && Time.realtimeSinceStartup >= expiresAt - 60; } }
+        public bool NeedsRefresh { get { return SignedIn && Time.realtimeSinceStartup >= Mathf.Max(expiresAt - 60,refreshAfter); } }
         public OnlineAuthClient(AuthConfig config) { this.config = config; }
         public static bool ValidEmail(string email) { try { var a = new System.Net.Mail.MailAddress(email); return a.Address == email && email.IndexOf('@') > 0 && email.Length <= 254; } catch { return false; } }
         public static string ValidatePassword(string password) { return password == null || password.Length < 4 ? "비밀번호는 4자 이상 입력해주세요." : password.Length > 128 ? "비밀번호는 128자 이하로 입력해주세요." : ""; }
@@ -30,9 +30,13 @@ namespace IFLife {
             }
         }
         public bool AcceptSession(string json) {
-            try { var s = JsonUtility.FromJson<AuthSession>(json); if (s == null || s.user == null || string.IsNullOrEmpty(s.access_token)) return false; Session = s; expiresAt = Time.realtimeSinceStartup + Math.Max(60, s.expires_in); return true; } catch { return false; }
+            try { var s = JsonUtility.FromJson<AuthSession>(json); if (s == null || s.user == null || string.IsNullOrEmpty(s.access_token)) return false; Session = s; expiresAt = Time.realtimeSinceStartup + Math.Max(60, s.expires_in); refreshAfter=0; return true; } catch { return false; }
         }
-        public void Clear() { Session = null; expiresAt = 0; }
+        public void DelayRefresh(float seconds) { refreshAfter=Time.realtimeSinceStartup+seconds; }
+        public void Clear() { Session = null; expiresAt = refreshAfter = 0; }
+        public static bool CanRetryRefresh(AuthResult result) {
+            return result==null||result.ok||result.status==0||result.status==408||result.status==429||result.status>=500;
+        }
         static string Explain(long status, string payload) {
             if (status == 0) return "서버에 연결하지 못했습니다. 인터넷 연결을 확인하고 다시 시도해주세요.";
             if (status == 429) return "요청이 많습니다. 잠시 후 다시 시도해주세요.";

@@ -56,8 +56,20 @@ public partial class IFLifeApp {
     IEnumerator RefreshAccount(){
         authBusy=true;AuthResult result=null;
         yield return auth.Request("token?grant_type=refresh_token","POST",new AuthBody{refresh_token=auth.Session.refresh_token},false,r=>result=r);
-        if(result==null||!result.ok||!auth.AcceptSession(result.json)){ReturnHome();auth.Clear();authMessage="로그인이 만료됐습니다. 다시 로그인해주세요.";}
         authBusy=false;
+        if(result!=null&&result.ok&&auth.AcceptSession(result.json))yield break;
+        if(OnlineAuthClient.CanRetryRefresh(result)){
+            auth.DelayRefresh(15);
+            yield break;
+        }
+        auth.Clear();
+        if(started){
+            isGuest=true;
+            notice="로그인이 만료되어 이 방에서는 게스트로 계속합니다.";
+        }else{
+            ReturnHome();
+            authMessage="로그인이 만료됐습니다. 다시 로그인해주세요.";
+        }
     }
     IEnumerator LogoutAccount(){
         authBusy=true;if(auth.SignedIn)yield return auth.Request("logout","POST",null,true,r=>{});
