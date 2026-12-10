@@ -1,14 +1,15 @@
 using System;
-using System.Collections;
-using System.Collections.Generic;
-using System.IO;
 using System.Linq;
 using UnityEngine;
 
 namespace IFLife {
 // 사건 카드, 아이템 카드 선택과 사용 화면
 public partial class IFLifeApp {
-    readonly Rect[] cardCrops={new Rect(197,110,350,380),new Rect(558,110,343,382),new Rect(914,109,354,385),new Rect(165,502,380,438),new Rect(550,501,370,442),new Rect(925,500,386,442)};
+    readonly Rect[] itemIllustrations={
+        new Rect(238,176,286,164),new Rect(586,176,293,164),new Rect(937,174,289,164),
+        new Rect(207,578,310,170),new Rect(574,580,313,171),new Rect(947,581,314,165)
+    };
+    bool inventoryGuideTab;
     int itemExchangeSerial=-1,itemExchangeSeat=-1,itemExchangeIndex=-1,itemExchangeCard=-1,itemExchangeDonor=-1;
 
     void RewardScreen(float x,float w,bool inResult=false){
@@ -18,54 +19,144 @@ public partial class IFLifeApp {
         if(Button(new Rect(x,y+game.Current.items.Count*42+12,w,43),"새 보상은 받지 않기",true,MyTurn))Send("reward",-1);
     }
 
+    Player InventoryPlayer=>started&&game.s.players.Count>0?game.s.players[FocusPlayer]:null;
+
+    void OpenInventory(bool guide=false){
+        inventoryGuideTab=guide;
+        negativeBagTab=false;
+        inventoryOpen=true;
+        CloseItemExchange();
+    }
+
     void InventoryScreen(){
-        if(itemExchangeCard>=0){
-            if(CanShowItemExchange())ItemExchangeScreen();
-            else{CloseItemExchange();inventoryOpen=false;}
+        if(Event.current.type==EventType.KeyDown&&Event.current.keyCode==KeyCode.Escape){
+            if(itemExchangeCard>=0)CloseItemExchange();
+            else inventoryOpen=false;
+            Event.current.Use();
             return;
         }
-        if(negativeBagTab){NegativeInventoryScreen();return;}
-        Fill(new Rect(0,0,1600,900),new Color(.025f,.035f,.055f,.98f));Image(new Rect(200,0,1200,900),cardArt);
-        Frame(new Rect(10,13,180,873));Brand(new Rect(24,29,152,50),true);OneLine(new Rect(24,111,152,58),"아이템 카드",22,cream,true,TextAnchor.MiddleCenter);Rule(32,191,136);
-        Player p=started&&game.s.players.Count>0?game.s.players[FocusPlayer]:null;
-        Txt(new Rect(32,222,137,74),p==null?"아이템 안내":p.name+"의 가방\n"+p.items.Count+" / 3",18,cream,true,TextAnchor.MiddleCenter);
-        if(Button(new Rect(25,306,150,39),"부정 카드 보관함"))negativeBagTab=true;
-        if(p!=null)for(int i=0;i<p.items.Count;i++)if(Button(new Rect(25,365+i*74,150,62),LifeGame.ItemNames[p.items[i]],selectedItem==p.items[i]))selectedItem=p.items[i];
-        Txt(new Rect(30,679,140,143),"개인 차례마다 1개\n\n공동 활동 중에는\n사용할 수 없습니다.",15,faint,false,TextAnchor.MiddleCenter);
-        for(int item=0;item<6;item++){
-            Rect src=cardCrops[item];Rect target=new Rect(200+src.x*1200/1448f,src.y*900/1086f,src.width*1200/1448f,src.height*900/1086f);
-            if(GUI.Button(target,GUIContent.none,GUIStyle.none))selectedItem=item;
-            if(p!=null){int count=p.items.Count(v=>v==item);Frame(new Rect(target.xMax-79,target.yMax-31,66,28),false,count>0);Txt(new Rect(target.xMax-73,target.yMax-27,54,21),"보유 "+count,13,cream,true,TextAnchor.MiddleCenter);}
-            if(selectedItem==item){Outline(target,3,gold);}
+        if(itemExchangeCard>=0){
+            if(CanShowItemExchange())ItemExchangeScreen();
+            else CloseItemExchange();
+            return;
         }
-        Frame(new Rect(1410,13,180,873));if(Button(new Rect(1427,30,146,46),"닫기  ×"))inventoryOpen=false;
-        if(selectedItem<0)selectedItem=p!=null&&p.items.Count>0?p.items[0]:0;int selected=Mathf.Clamp(selectedItem,0,5);
-        Txt(new Rect(1425,146,150,78),LifeGame.ItemNames[selected],25,cream,true,TextAnchor.MiddleCenter);
-        Rule(1430,244,140);
-        bool blockedByGrowth=p!=null&&selected!=5&&LifeGame.ItemGrowthGain(p)==0;
-        string expected=p==null?LifeGame.ItemEffects[selected]:blockedByGrowth?"성장도 100\n능력치 교환":"현재 예상 효과\n"+game.PreviewItemEffect(p,selected);
-        Txt(new Rect(1428,277,145,128),expected,22,gold,true,TextAnchor.MiddleCenter);
-        string reason="아이템 안내입니다.";bool usable=false;int inventoryIndex=p==null?-1:p.items.IndexOf(selected);
-        if(p!=null){
-            if(inventoryIndex<0)reason="보유하지 않은 카드입니다.";
-            else if(!MyTurn)reason="나의 차례에 사용할 수 있습니다.";
-            else if(game.s.phase!="roll"&&game.s.phase!="choice")reason="주사위를 굴리거나 개인 사건을 선택하기 전에 사용합니다.";
-            else if(game.s.itemUsed)reason="이번 차례에는 이미 아이템을 사용했습니다.";
-            else if(selected==5&&(game.s.phase!="choice"||!game.content.Get(game.s.card).choices.Any(c=>c.delta[0]<0)))reason="돈을 사용하는 개인 사건에서 선택할 수 있습니다.";
-            else if(blockedByGrowth){
-                if(p.itemExchangeUsed)reason="이번 판의 교환 기회를 사용했습니다.";
-                else if(!game.HasBasicItemExchangeNeed(p,selected))reason="목표에 필요한 능력치가 부족할 때 교환할 수 있습니다.";
-                else if(!CanShowItemExchangeChoice(p,selected))reason="교환할 수 있는 여유 능력치가 없습니다.";
-                else{usable=true;reason="다른 능력치의 여유분을 최대 3점 옮깁니다. 한 판에 한 번 사용할 수 있습니다.";}
+
+        var player=InventoryPlayer;
+        Fill(new Rect(0,0,1600,900),new Color(.024f,.036f,.05f,.84f));
+        Frame(new Rect(177,82,1246,728));
+        if(Button(new Rect(1305,113,79,40),"닫기")){
+            inventoryOpen=false;
+            return;
+        }
+        if(player!=null&&Button(new Rect(866,113,124,40),"나의 가방",!inventoryGuideTab&&!negativeBagTab)){
+            inventoryGuideTab=negativeBagTab=false;
+        }
+        if(Button(new Rect(1000,113,132,40),"카드 안내",inventoryGuideTab&&!negativeBagTab)){
+            inventoryGuideTab=true;
+            negativeBagTab=false;
+        }
+        if(Button(new Rect(1143,113,130,40),"사건 기록",negativeBagTab))negativeBagTab=true;
+        Fill(new Rect(219,181,1165,1),new Color(.38f,.43f,.48f,.65f));
+
+        if(negativeBagTab)NegativeInventoryScreen();
+        else if(inventoryGuideTab||player==null)DrawItemGuide();
+        else DrawOwnedItems(player);
+    }
+
+    void DrawOwnedItems(Player player){
+        OneLine(new Rect(219,111,515,51),player.name+"의 가방",36,cream,true);
+        OneLine(new Rect(222,201,411,34),"보유 카드  "+player.items.Count+" / 3",21,faint);
+        if(player.items.Count==0){
+            OneLine(new Rect(222,276,595,40),"가방이 비었어요.",28,cream,true);
+            Txt(new Rect(224,328,604,76),"이벤트 칸이나 이야기 보상에서 아이템을 얻을 수 있어요.",21,faint);
+            return;
+        }
+
+        if(!player.items.Contains(selectedItem))selectedItem=player.items[0];
+        int row=0;
+        foreach(int item in player.items.Distinct()){
+            var rect=new Rect(222,250+row*83,406,68);
+            string quantity=player.items.Count(value=>value==item)+"장";
+            if(InventoryListRow(rect,LifeGame.ItemNames[item],quantity,selectedItem==item,26))selectedItem=item;
+            row++;
+        }
+
+        int selected=selectedItem;
+        bool exchange=selected!=5&&LifeGame.ItemGrowthGain(player)==0;
+        string restriction=ItemRestriction(player,selected,exchange);
+        string effect=exchange?"능력치 교환":game.PreviewItemEffect(player,selected);
+        DrawInventoryArt(new Rect(678,211,706,346),cardArt,itemIllustrations[selected]);
+        OneLine(new Rect(678,579,700,52),effect,36,cream,true);
+        string note=restriction??(exchange?"여유 능력치에서 목표까지 최대 3점을 옮겨요. 한 판에 한 번 쓸 수 있어요.":
+            selected==5?(game.s.discount?"이 선택에 할인이 걸려 있어요.":"유료 선택을 확정할 때 카드가 소모돼요."):"");
+        Txt(new Rect(681,644,423,82),note,21,faint);
+        string action=exchange?"교환 미리보기":selected==5&&game.s.discount?"할인 취소":"카드 사용";
+        if(Button(new Rect(1116,658,268,62),action,true,restriction==null)){
+            int inventoryIndex=player.items.IndexOf(selected);
+            if(exchange)OpenItemExchange(inventoryIndex,selected);
+            else{
+                Send("item",inventoryIndex);
+                inventoryOpen=false;
             }
-            else{usable=true;reason=selected==5?"유료 선택의 비용을 최대 5 줄입니다. 선택 확정 시 소모됩니다.":"사용 즉시 효과가 적용됩니다.";}
         }
-        string action=blockedByGrowth?"교환 미리보기":selected==5&&game.s.discount?"할인 선택 취소":"카드 사용하기";
-        Txt(new Rect(1426,462,148,160),reason,16,faint,false,TextAnchor.MiddleCenter);
-        if(Button(new Rect(1425,702,150,64),action,true,usable)){
-            if(blockedByGrowth)OpenItemExchange(inventoryIndex,selected);
-            else{Send("item",inventoryIndex);inventoryOpen=false;}
+    }
+
+    string ItemRestriction(Player player,int item,bool exchange){
+        if(!MyTurn)return "내 차례에 사용할 수 있어요.";
+        if(game.s.phase!="roll"&&game.s.phase!="choice")return "주사위를 굴리거나 이야기를 고르기 전에 쓸 수 있어요.";
+        if(game.s.itemUsed)return "이번 차례에는 이미 카드를 썼어요.";
+        if(item==5&&(game.s.phase!="choice"||!game.content.Get(game.s.card).choices.Any(choice=>choice.delta[0]<0)))
+            return "돈이 드는 선택이 있을 때 쓸 수 있어요.";
+        if(exchange){
+            if(player.itemExchangeUsed)return "이번 판에는 이미 교환했어요.";
+            if(!game.HasBasicItemExchangeNeed(player,item))return "목표에 부족한 능력치가 있을 때 교환할 수 있어요.";
+            if(!CanShowItemExchangeChoice(player,item))return "교환할 여유 능력치가 없어요.";
         }
+        return null;
+    }
+
+    void DrawItemGuide(){
+        OneLine(new Rect(219,111,515,51),"아이템 카드",36,cream,true);
+        OneLine(new Rect(222,200,1163,35),"내 차례에 카드 한 장을 쓸 수 있어요. 할인권은 돈이 드는 선택에서만 쓸 수 있어요.",21,faint);
+        for(int item=0;item<LifeGame.ItemNames.Length;item++){
+            float x=222+(item%3)*394;
+            float y=252+(item/3)*242;
+            var art=new Rect(x,y,372,158);
+            DrawInventoryArt(art,cardArt,itemIllustrations[item]);
+            OneLine(new Rect(x,y+167,372,33),LifeGame.ItemNames[item],24,cream,true);
+            OneLine(new Rect(x,y+202,372,27),LifeGame.ItemEffects[item],20,faint);
+        }
+    }
+
+    bool InventoryListRow(Rect rect,string title,string quantity,bool selected,int titleSize){
+        const float countWidth=54;
+        bool hover=GUI.enabled&&rect.Contains(Event.current.mousePosition);
+        string control="inventory.row."+title;
+        bool focused=GUI.GetNameOfFocusedControl()==control;
+        if(selected||hover||focused)Fill(rect,new Color(.15f,.20f,.26f));
+        if(selected)Fill(new Rect(rect.x,rect.y,3,rect.height),gold);
+        Fill(new Rect(rect.x,rect.yMax-1,rect.width,1),new Color(.32f,.38f,.44f,.65f));
+        OneLine(new Rect(rect.x+15,rect.y,rect.width-countWidth-26,rect.height),title,titleSize,cream,selected);
+        OneLine(new Rect(rect.xMax-countWidth-13,rect.y,countWidth,rect.height),quantity,19,faint,false,TextAnchor.MiddleRight);
+        GUI.SetNextControlName(control);
+        bool selectedRow=GUI.Button(rect,new GUIContent("",title),GUIStyle.none);
+        if(selectedRow)PlaySound("ui-click",.4f);
+        return selectedRow;
+    }
+
+    void DrawInventoryArt(Rect target,Texture2D art,Rect source){
+        Fill(target,new Color(.085f,.12f,.17f));
+        float ratio=target.width/target.height;
+        if(source.width/source.height>ratio){
+            float width=source.height*ratio;
+            source.x+=(source.width-width)*.5f;
+            source.width=width;
+        }else{
+            float height=source.width/ratio;
+            source.y+=(source.height-height)*.5f;
+            source.height=height;
+        }
+        Crop(target,art,source);
     }
 
     bool CanShowItemExchangeChoice(Player player,int item){
@@ -103,11 +194,8 @@ public partial class IFLifeApp {
         OneLine(new Rect(255,158,1060,53),"가방 교환",33,cream,true);
         OneLine(new Rect(257,215,1060,35),"여유 있는 능력치에서 목표에 부족한 능력치로 최대 3점을 옮깁니다. 판당 한 번 쓸 수 있습니다.",20,faint);
 
-        Rect source=cardCrops[itemExchangeCard];
-        float imageHeight=323f;
-        float imageWidth=imageHeight*source.width/source.height;
-        Crop(new Rect(405-imageWidth*.5f,274,imageWidth,imageHeight),cardArt,source);
-        OneLine(new Rect(271,613,268,40),LifeGame.ItemNames[itemExchangeCard],22,cream,true,TextAnchor.MiddleCenter);
+        DrawInventoryArt(new Rect(255,274,293,259),cardArt,itemIllustrations[itemExchangeCard]);
+        OneLine(new Rect(255,552,293,40),LifeGame.ItemNames[itemExchangeCard],24,cream,true,TextAnchor.MiddleCenter);
 
         OneLine(new Rect(586,274,360,39),"내줄 능력치",24,gold,true);
         int row=0;

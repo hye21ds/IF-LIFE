@@ -12,11 +12,10 @@ public partial class IFLifeApp {
         Backdrop(.63f);
         TopBar();
         if(!started)return;
-        OneLine(new Rect(200,109,1200,55),network?"LAN 대기실":"한 PC 대기실",36,cream,true,TextAnchor.MiddleCenter);
-        string instruction=network?"내 캐릭터와 목표를 정한 뒤 준비하세요. 모두 준비하면 방장이 시작합니다.":
-            "참가자마다 이름, 캐릭터, 목표를 정하세요. 한 PC에서 차례대로 조작합니다.";
-        OneLine(new Rect(200,175,1200,35),instruction,21,cream,false,TextAnchor.MiddleCenter);
-        OneLine(new Rect(200,215,1200,30),"게임 끝에 자기 목표를 가장 많이 달성한 사람이 이깁니다.",19,gold,true,TextAnchor.MiddleCenter);
+        OneLine(new Rect(200,120,1200,55),network?"LAN 대기실":"한 PC 대기실",36,cream,true,TextAnchor.MiddleCenter);
+        string instruction=network?"캐릭터와 목표를 정하고 준비하세요. 모두 준비하면 방장이 시작합니다.":
+            "참가자마다 이름, 캐릭터, 목표를 정한 뒤 차례대로 플레이합니다.";
+        OneLine(new Rect(200,184,1200,35),instruction,21,cream,false,TextAnchor.MiddleCenter);
         Rule(420,255,760);
         var players=game.s.players;
         for(int i=0;i<4;i++){
@@ -66,7 +65,7 @@ public partial class IFLifeApp {
                 if(!client&&Button(new Rect(770,751,240,45),"주소 새로 찾기"))RefreshLanAddresses();
             }else{
                 OneLine(new Rect(75,747,460,36),"방 코드  "+code,24,cream,true);
-                OneLine(new Rect(75,787,900,31),client?"같은 Wi-Fi/LAN · "+lanAddress:"같은 Wi-Fi/LAN에 있는 친구에게 방 코드를 보내세요.",18,cream);
+                if(!client)OneLine(new Rect(75,787,900,31),"같은 Wi-Fi/LAN에 있는 친구에게 이 코드를 보내세요.",18,faint);
                 if(Button(new Rect(530,754,225,45),"방 코드 복사")){
                     GUIUtility.systemCopyBuffer=code;
                     notice="방 코드를 복사했습니다.";

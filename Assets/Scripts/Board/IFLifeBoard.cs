@@ -8,7 +8,8 @@ using UnityEngine;
 namespace IFLife {
 // 도시 보드, 말 위치, 단계와 주사위 표시
 public partial class IFLifeApp {
-
+    static readonly Color BoardPreviewInk=new Color(.58f,.83f,.80f);
+    static readonly Color BoardMutedEdge=new Color(.37f,.47f,.51f);
 
     // Crop decorative margins, not playable tiles. Rendering and pawns share this transform.
     public static readonly Rect BoardCrop=new Rect(10,70,1415,835);
@@ -35,6 +36,12 @@ public partial class IFLifeApp {
         }
     }
 
+    bool IsBoardTurnPlayer(int seat){
+        var state=game.s;
+        return state.turn==seat&&!state.players[seat].boardComplete&&
+            state.phase!="social"&&state.phase!="social-result"&&state.phase!="retirement";
+    }
+
     void DrawBoardPawns(Rect area){
         var players=game.s.players;
         int moving=BoardMoving?game.s.boardMovePlayer:-1;
@@ -50,8 +57,8 @@ public partial class IFLifeApp {
             }
             Vector2 center=BoardScreenPoint(stack.Key,area);
             Rect marker=BoardStackMarker(center,area);
-            bool active=members.Contains(game.s.turn);
-            Circle(center.x,center.y,8,active?gold:cream);
+            bool active=members.Any(IsBoardTurnPlayer);
+            Circle(center.x,center.y,8,active?gold:BoardMutedEdge);
             if(Button(marker,members.Length+"명",active))inspectedBoardTile=stack.Key;
             var reacting=members.Select(i=>players[i]).FirstOrDefault(p=>p.reactionUntil>0);
             if(reacting!=null)CharacterImage(new Rect(marker.x+9,marker.y-27,34,26),CharacterArtwork.Reaction(reacting.reaction));
@@ -68,7 +75,7 @@ public partial class IFLifeApp {
             return;
         }
         var finish=new Rect(area.x+14,area.yMax-49,162+retired.Length*47,41);
-        Frame(finish,false,true);
+        Frame(finish);
         OneLine(new Rect(finish.x+9,finish.y+5,146,31),"완주 준비 · "+retired.Length+"/"+players.Count+"명",17,cream,true);
         for(int index=0;index<retired.Length;index++){
             int player=retired[index];
@@ -85,7 +92,7 @@ public partial class IFLifeApp {
         var players=state.players;
         var dock=new Rect(area.x+14,area.yMax-126,844,119);
         Frame(dock);
-        OneLine(new Rect(dock.x+11,dock.y+4,225,32),"문화제 준비 · 완주 "+finished+"/"+players.Count,20,gold,true);
+        OneLine(new Rect(dock.x+11,dock.y+4,225,32),"문화제 준비 · 완주 "+finished+"/"+players.Count,20,cream,true);
         int market=game.FestivalIntentCount(LifeGame.FestivalMarket);
         int stage=game.FestivalIntentCount(LifeGame.FestivalStage);
         OneLine(new Rect(dock.x+250,dock.y+4,235,32),"희망 역할 · 장터 "+market+"명 · 무대 "+stage+"명",18,cream,true);
@@ -209,7 +216,7 @@ public partial class IFLifeApp {
         int mapTile=boardOnly?DrawBoardMapTiles(area,currentTile):-1;
         DrawBoardPawns(area);
         var s=game.s;
-        string round=s.positionProgress?"전체 "+(s.positionRound+1)+"라운드":(s.round+1)+" / 2 라운드";
+        string round=s.positionProgress?(s.positionRound+1)+"라운드":(s.round+1)+" / 2 라운드";
         Frame(new Rect(31,151,179,35));
         OneLine(new Rect(40,154,161,29),boardOnly?"32칸 도시 보드":round,17,cream,true,TextAnchor.MiddleCenter);
         if(mapTile>=0)DrawBoardMapDetails(mapTile);
@@ -217,11 +224,11 @@ public partial class IFLifeApp {
             if(Button(new Rect(829,151,137,42),"칸 번호",!boardMapShowsNames))boardMapShowsNames=false;
             if(Button(new Rect(974,151,137,42),"칸 이름",boardMapShowsNames))boardMapShowsNames=true;
             Frame(new Rect(399,area.yMax-48,476,42));
-            OneLine(new Rect(410,area.yMax-43,454,32),"칸을 누르면 정보 고정 · ? 이벤트",18,cream,true,TextAnchor.MiddleCenter);
+            OneLine(new Rect(410,area.yMax-43,454,32),"칸을 눌러 확인 · ? 이벤트",18,cream,true,TextAnchor.MiddleCenter);
         }else if(ShowsUpcomingBoardRoute){
             Frame(new Rect(829,151,282,42));
-            Circle(853,172,7,new Color(.59f,.94f,.91f));
-            OneLine(new Rect(871,156,228,32),"경로 숫자 · 주사위 눈",17,cream,true);
+            Circle(853,172,5,BoardPreviewInk);
+            OneLine(new Rect(871,156,228,32),"주사위 눈별 도착 칸",17,cream,true);
         }
         if(EventAction(new Rect(889,area.yMax-48,224,42),boardOnly?"기본 보기":"보드 지도",19)){
             boardOnly=!boardOnly;
@@ -232,13 +239,20 @@ public partial class IFLifeApp {
     void DrawBoardTileFocus(Rect area,int tile,bool destination){
         if(Event.current.type!=EventType.Repaint)return;
         Vector2 center=BoardScreenPoint(tile,area);
-        Color accent=destination?BoardLandingAccent(BoardLayout.Wrap(tile)):cream;
-        for(int i=0;i<28;i++){
-            float angle=i*2*Mathf.PI/28;
-            Vector2 point=center+new Vector2(Mathf.Cos(angle)*30,Mathf.Sin(angle)*15);
+        Color accent=destination?BoardLandingAccent(BoardLayout.Wrap(tile)):gold;
+        DrawBoardFocusRing(area,center,29,accent,1);
+    }
+
+    void DrawBoardFocusRing(Rect area,Vector2 center,float radius,Color accent,float opacity){
+        const int points=22;
+        accent.a*=opacity;
+        var edge=new Color(.02f,.04f,.07f,.80f*opacity);
+        for(int i=0;i<points;i++){
+            float angle=i*2*Mathf.PI/points;
+            Vector2 point=center+new Vector2(Mathf.Cos(angle)*radius,Mathf.Sin(angle)*radius*.5f);
             if(!area.Contains(point))continue;
-            Circle(point.x,point.y,3.3f,new Color(.02f,.04f,.07f,.8f));
-            Circle(point.x,point.y,1.8f,accent);
+            Circle(point.x,point.y,2.8f,edge);
+            Circle(point.x,point.y,1.65f,accent);
         }
     }
 

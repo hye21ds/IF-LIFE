@@ -8,8 +8,8 @@ using UnityEngine;
 namespace IFLife {
 public partial class IFLifeApp {
     Texture2D boardArt,cardArt,disc; Font titleFont;
-    GUIStyle darkFrame,lightFrame,goldFrame,uiText,uiButton,uiInput;
-    readonly Color navy=new Color(.045f,.075f,.13f),gold=new Color(.88f,.70f,.38f),cream=new Color(1f,.94f,.79f),faint=new Color(.73f,.77f,.83f);
+    GUIStyle darkFrame,lightFrame,goldFrame,buttonFrame,uiText,uiButton,uiInput;
+    readonly Color navy=new Color(.048f,.072f,.113f),gold=new Color(.89f,.72f,.43f),cream=new Color(.97f,.95f,.90f),faint=new Color(.73f,.77f,.83f);
     readonly Color[] itemTints={new Color(.17f,.38f,.65f),new Color(.65f,.17f,.16f),new Color(.44f,.23f,.61f),new Color(.28f,.46f,.23f),new Color(.68f,.44f,.09f),new Color(.10f,.48f,.49f)};
     // Source artwork remains intact. These rectangles select the six supplied cards at draw time.
     bool inventoryOpen,helpOpen,qaMode; int selectedItem=-1,inspectedPlayer=-1; string boardHint=""; float hintUntil;
@@ -19,23 +19,37 @@ public partial class IFLifeApp {
         if(uiText!=null)return;
         boardArt=Resources.Load<Texture2D>("Board/city-board");balancedBoardArt=BuildBoardDisplay(boardArt);boardArt=balancedBoardArt;cardArt=Resources.Load<Texture2D>("Cards/item-cards");
         titleFont=Font.CreateDynamicFontFromOSFont(new[]{"Georgia","Times New Roman"},60);
-        darkFrame=FrameStyle(navy,false);lightFrame=FrameStyle(new Color(.97f,.94f,.86f),true);goldFrame=FrameStyle(new Color(.46f,.30f,.12f),false);
+        var paper=new Color(.96f,.94f,.89f);
+        darkFrame=FrameStyle(navy,false);
+        lightFrame=FrameStyle(paper,true);
+        buttonFrame=FrameStyle(new Color(.090f,.127f,.181f),false,new Color(.27f,.33f,.41f));
+        goldFrame=FrameStyle(new Color(.33f,.24f,.14f),false,new Color(.73f,.57f,.32f));
         disc=new Texture2D(64,64,TextureFormat.RGBA32,false);for(int y=0;y<64;y++)for(int x=0;x<64;x++){float d=Vector2.Distance(new Vector2(x+.5f,y+.5f),new Vector2(32,32));disc.SetPixel(x,y,d>31?Color.clear:Color.white);}disc.Apply();
         uiText=new GUIStyle(GUI.skin.label){font=font,wordWrap=true,richText=false,padding=new RectOffset(0,0,0,0)};
         uiButton=new GUIStyle(GUI.skin.button){font=font,wordWrap=false,border=new RectOffset(0,0,0,0),padding=new RectOffset(10,10,3,3)};
         uiButton.normal.background=null;uiButton.hover.background=null;uiButton.active.background=null;uiButton.focused.background=null;
-        uiInput=new GUIStyle(GUI.skin.textField){font=font,fontSize=19,padding=new RectOffset(16,12,11,8),border=new RectOffset(20,20,20,20)};
-        uiInput.normal.background=lightFrame.normal.background;uiInput.focused.background=lightFrame.normal.background;uiInput.normal.textColor=ink;uiInput.focused.textColor=ink;
+        uiInput=new GUIStyle(GUI.skin.textField){font=font,fontSize=19,padding=new RectOffset(16,12,11,8),border=new RectOffset(8,8,8,8)};
+        uiInput.normal.background=FrameStyle(new Color(.985f,.973f,.944f),true).normal.background;
+        uiInput.focused.background=FrameStyle(new Color(1f,.987f,.955f),true,new Color(.70f,.53f,.27f)).normal.background;
+        uiInput.normal.textColor=ink;uiInput.focused.textColor=ink;
     }
-    GUIStyle FrameStyle(Color fill,bool light){
-        var tex=new Texture2D(64,64,TextureFormat.RGBA32,false);tex.wrapMode=TextureWrapMode.Clamp;tex.filterMode=FilterMode.Bilinear;
-        for(int y=0;y<64;y++)for(int x=0;x<64;x++){
-            float dx=Math.Max(Math.Abs(x-31.5f)-20,0),dy=Math.Max(Math.Abs(y-31.5f)-20,0);float distance=11.5f-Mathf.Sqrt(dx*dx+dy*dy);
-            float edge=Math.Min(Math.Min(x,63-x),Math.Min(y,63-y));float d=Math.Min(edge,distance);
-            Color c=Color.Lerp(fill*.78f,fill*1.14f,y/63f);c.a=1;
-            if(d<0)c=Color.clear;else if(d<1.2f)c=new Color(.15f,.10f,.055f);else if(d<2.7f)c=new Color(.98f,.83f,.52f);else if(d<4)c=new Color(.52f,.34f,.13f);else if(d<5)c=light?new Color(.82f,.71f,.49f):new Color(.28f,.34f,.43f);else if(d<6)c=light?new Color(1,.98f,.90f):new Color(.08f,.12f,.19f);
-            tex.SetPixel(x,y,c);
-        }tex.Apply();return new GUIStyle{normal={background=tex},border=new RectOffset(20,20,20,20)};
+    GUIStyle FrameStyle(Color fill,bool light,Color? border=null){
+        const int textureSize=32;
+        const float radius=6f;
+        var stroke=border??(light?new Color(.71f,.69f,.63f):new Color(.22f,.28f,.36f));
+        var tex=new Texture2D(textureSize,textureSize,TextureFormat.RGBA32,false){
+            wrapMode=TextureWrapMode.Clamp,filterMode=FilterMode.Bilinear
+        };
+        for(int y=0;y<textureSize;y++)for(int x=0;x<textureSize;x++){
+            float dx=Mathf.Max(Mathf.Abs(x+.5f-textureSize*.5f)-(textureSize*.5f-radius),0);
+            float dy=Mathf.Max(Mathf.Abs(y+.5f-textureSize*.5f)-(textureSize*.5f-radius),0);
+            float distance=radius-Mathf.Sqrt(dx*dx+dy*dy);
+            Color pixel=Color.Lerp(stroke,fill,Mathf.Clamp01(distance-1.15f));
+            pixel.a=Mathf.Clamp01(distance+.5f);
+            tex.SetPixel(x,y,pixel);
+        }
+        tex.Apply();
+        return new GUIStyle{normal={background=tex},border=new RectOffset(8,8,8,8)};
     }
     void Fill(Rect r,Color c){var old=GUI.color;GUI.color=c;GUI.DrawTexture(r,white);GUI.color=old;}
     void Frame(Rect r,bool light=false,bool bright=false){if(Event.current.type==EventType.Repaint)(bright?goldFrame:light?lightFrame:darkFrame).Draw(r,GUIContent.none,false,false,false,false);}
@@ -48,14 +62,20 @@ public partial class IFLifeApp {
         string display=FitLabel(uiText,text,r,size,false);GUI.Label(r,new GUIContent(display,text??""),uiText);uiText.wordWrap=true;
     }
     bool Button(Rect r,string text,bool primary=false,bool enabled=true){
-        bool hover=r.Contains(Event.current.mousePosition);var old=GUI.color;GUI.color=enabled?(hover?new Color(1.12f,1.10f,1.04f):Color.white):new Color(.58f,.58f,.58f);Frame(r,false,primary);GUI.color=old;
+        bool hover=GUI.enabled&&enabled&&r.Contains(Event.current.mousePosition);
+        if(Event.current.type==EventType.Repaint){
+            var old=GUI.color;
+            GUI.color=enabled?(hover?new Color(1.20f,1.17f,1.12f):Color.white):new Color(.68f,.68f,.70f);
+            (primary?goldFrame:buttonFrame).Draw(r,GUIContent.none,false,false,false,false);
+            GUI.color=old;
+        }
         uiButton.fontSize=r.height<39?15:18;uiButton.fontStyle=primary?FontStyle.Bold:FontStyle.Normal;while(uiButton.fontSize>12&&uiButton.CalcSize(new GUIContent(text)).x>r.width)uiButton.fontSize--;uiButton.normal.textColor=enabled?cream:faint;uiButton.hover.textColor=gold;uiButton.active.textColor=Color.white;uiButton.focused.textColor=cream;
         bool previous=GUI.enabled;GUI.enabled=previous&&enabled;string display=FitLabel(uiButton,text,r,uiButton.fontSize,false);bool result=GUI.Button(r,new GUIContent(display,text),uiButton);GUI.enabled=previous;if(result)PlaySound("ui-click",.4f);return result;
     }
     void Image(Rect rect,Texture2D tex){if(tex!=null)GUI.DrawTexture(rect,tex,ScaleMode.StretchToFill);}
     void Crop(Rect rect,Texture2D tex,Rect pixels){if(tex==null)return;GUI.DrawTextureWithTexCoords(rect,tex,new Rect(pixels.x/tex.width,1-(pixels.y+pixels.height)/tex.height,pixels.width/tex.width,pixels.height/tex.height));}
     void Circle(float x,float y,float radius,Color color){var old=GUI.color;GUI.color=color;GUI.DrawTexture(new Rect(x-radius,y-radius,radius*2,radius*2),disc);GUI.color=old;}
-    void Rule(float x,float y,float width){Fill(new Rect(x,y,width,1),new Color(gold.r,gold.g,gold.b,.48f));Txt(new Rect(x+width/2-15,y-10,30,22),"◆",14,gold,false,TextAnchor.MiddleCenter);}
+    void Rule(float x,float y,float width){Fill(new Rect(x,y,width,1),new Color(.60f,.56f,.48f,.50f));}
     void Brand(Rect r,bool small=false){Txt(new Rect(r.x+2,r.y+3,r.width,r.height),"IF LIFE",small?34:84,new Color(0,0,0,.7f),true,TextAnchor.MiddleCenter,true);Txt(r,"IF LIFE",small?34:84,gold,true,TextAnchor.MiddleCenter,true);}
     void Backdrop(float shade=.65f){Image(new Rect(0,0,1600,900),boardArt);Fill(new Rect(0,0,1600,900),new Color(.025f,.04f,.075f,shade));}
     bool MatchInProgress {get{return started&&game.s.players.Count>0&&game.s.running;}}

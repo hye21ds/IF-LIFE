@@ -11,7 +11,10 @@ public partial class IFLifeApp {
         var material=new Material(shader);var target=RenderTexture.GetTemporary(width,height,0,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Default);
         var previous=RenderTexture.active;
         try {
-            material.SetFloat("_Saturation",natural?.88f:1);material.SetFloat("_Exposure",natural?.96f:1);material.SetFloat("_Shoulder",natural?.24f:0);
+            material.SetFloat("_Saturation",natural?.76f:1);
+            material.SetFloat("_Exposure",natural?.94f:1);
+            material.SetFloat("_Shoulder",natural?.29f:0);
+            material.SetFloat("_LogoShoulder",natural?.38f:0);
             Graphics.Blit(source,target,material);RenderTexture.active=target;
             var result=new Texture2D(width,height,TextureFormat.RGBA32,false){name=natural?"IF LIFE natural board":"IF LIFE neutral board",filterMode=FilterMode.Bilinear,wrapMode=TextureWrapMode.Clamp};
             result.ReadPixels(new Rect(0,0,width,height),0,0);result.Apply(false,false);return result;

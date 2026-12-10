@@ -38,11 +38,12 @@ public partial class IFLifeApp {
 
     void MatchConversationControls(){
         var record=game.s.conversation?.LastOrDefault(entry=>entry.kind=="record");
-        string recent=record==null?"공용 기록 · 첫 선택을 기다리는 중":
-            (string.IsNullOrEmpty(record.playerName)?"":record.playerName+" · ")+(record.text??"").Split(new[]{"  /  "},StringSplitOptions.None)[0];
-        Frame(new Rect(1134,730,455,49));
         bool recentVisible=record!=null&&network&&game.s.players.Count==4;
-        OneLine(new Rect(1150,738,recentVisible?299:422,33),recent,17,cream,true);
+        if(record!=null){
+            var name=string.IsNullOrEmpty(record.playerName)?"":record.playerName+" · ";
+            var choice=(record.text??"").Split(new[]{"  /  "},StringSplitOptions.None)[0];
+            OneLine(new Rect(1140,738,recentVisible?303:439,33),name+choice,17,faint);
+        }
         if(recentVisible&&Button(new Rect(1454,738,123,33),"공용 기록",false,!BoardMoving)){
             chatOpen=true;
             boardOnly=false;
@@ -53,12 +54,12 @@ public partial class IFLifeApp {
         QuickReaction(new Rect(1136,786,104,36),0);
         QuickReaction(new Rect(1251,786,104,36),2);
         DrawRollReservationToggle(new Rect(1366,786,219,36));
-        if(EventAction(new Rect(1137,832,207,47),chatOpen&&!boardOnly?"대화 닫기":"도시의 대화",10,false,!BoardMoving)){
+        if(EventAction(new Rect(1137,832,207,47),chatOpen&&!boardOnly?"대화 닫기":"대화",10,false,!BoardMoving)){
             chatOpen=boardOnly||!chatOpen;
             if(chatOpen)boardOnly=false;
             else ClosePlayConversation();
         }
-        if(EventAction(new Rect(1356,832,231,47),"나의 가방  "+game.s.players[FocusPlayer].items.Count+" / 3",11,false,!BoardMoving))inventoryOpen=true;
+        if(EventAction(new Rect(1356,832,231,47),"나의 가방  "+game.s.players[FocusPlayer].items.Count+" / 3",11,false,!BoardMoving))OpenInventory();
     }
 }
 }

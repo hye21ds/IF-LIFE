@@ -81,9 +81,7 @@ public partial class IFLifeApp {
         Frame(new Rect(1140,138,448,576),true);
         DrawEventHeader(x,w);
         OneLine(new Rect(x,216,w,38),"아이템 발견",27,navy,true,TextAnchor.MiddleCenter);
-        Rect source=cardCrops[item];
-        float height=250f,width=height*source.width/source.height;
-        Crop(new Rect(x+(w-width)*.5f,263,width,height),cardArt,source);
+        DrawInventoryArt(new Rect(x+10,272,w-20,214),cardArt,itemIllustrations[item]);
         OneLine(new Rect(x,526,w,35),LifeGame.ItemNames[item]+" · "+LifeGame.ItemEffects[item],21,ink,true,TextAnchor.MiddleCenter);
         OneLine(new Rect(x,564,w,29),MyTurn?"가방에 넣었어요.":player.name+" 님이 카드를 얻었어요.",18,muted,false,TextAnchor.MiddleCenter);
         if(Button(new Rect(x,619,w,59),MyTurn?"계속하기 · "+TurnSeconds+"초":"친구가 확인하는 중",true,MyTurn))Send("confirm-choice");

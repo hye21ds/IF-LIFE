@@ -15,10 +15,7 @@ public partial class IFLifeApp {
     int CharacterStage {get{return started&&game.s.players.Count>0&&game.s.phase!="lobby"?CharacterStageFor(game.Current):0;}}
     int CharacterStageFor(Player p){
         if(!game.s.positionProgress)return Mathf.Clamp(game.s.stage,0,5);
-        if(BoardMoving&&game.s.players[game.s.boardMovePlayer]==p){
-            int steps=Mathf.FloorToInt(Mathf.Clamp((boardWalkStarted<0?0:Time.unscaledTime-boardWalkStarted)/BoardStepSeconds,0,game.s.boardMoveTo-game.s.boardMoveFrom));
-            return BoardLayout.StageAt(Mathf.Min(VisibleMoveDestination,game.s.boardMoveFrom+steps));
-        }
+        if(BoardMoving&&game.s.players[game.s.boardMovePlayer]==p)return BoardPositionStage;
         return game.StageOf(p);
     }
     void ResetCharacterPresentation(){observedBoardMove=-1;boardWalkActive=false;boardWalkStarted=-1;observedCharacterStage=-1;for(int i=0;i<observedPlayerStages.Length;i++)observedPlayerStages[i]=-1;growthFromStage=growthToStage=-1;growthStarted=-100;inspectedBoardTile=-1;careerCatalogSerial=-1;communityRevealSerial=choiceRevealSerial=-1;}
@@ -37,18 +34,15 @@ public partial class IFLifeApp {
         CharacterImage(new Rect(r.x+5,r.y+5,r.width-10,r.height-10),CharacterArtwork.Portrait(avatar,stage));
     }
     void DrawBoardCharacter(Player p,int index,Vector2 foot,Rect area){
-        bool active=game.s.turn==index&&game.s.phase!="social"&&game.s.phase!="social-result"&&game.s.phase!="retirement";
+        bool active=IsBoardTurnPlayer(index);
         float w=active?77:61;
         float h=Mathf.Min(w*1.5f,Mathf.Max(28,(foot.y-area.yMin-5)*384/352f));
         Rect body=new Rect(Mathf.Clamp(foot.x-w/2,area.xMin+3,area.xMax-w-3),foot.y-h*352/384f,w,h);
         bool identify=active||body.Contains(Event.current.mousePosition);
         CharacterImage(new Rect(foot.x-24,foot.y-5,48,22),CharacterArtwork.Load("Effects/character_shadow"));
-        if(active){
-            float pulse=reduceMotion?0:Mathf.Sin(Time.unscaledTime*3)*2;
-            Circle(foot.x,foot.y,23+pulse,new Color(1,.78f,.30f,.34f));
-        }
+        if(active)Circle(foot.x,foot.y,17,new Color(gold.r,gold.g,gold.b,.29f));
         CharacterImage(body,CharacterArtwork.Body(p.avatar,CharacterStageFor(p)));
-        Circle(foot.x,foot.y+5,11,gold);
+        Circle(foot.x,foot.y+5,11,active?gold:BoardMutedEdge);
         Circle(foot.x,foot.y+5,9,navy);
         OneLine(new Rect(foot.x-8,foot.y-4,16,18),(index+1).ToString(),14,cream,true,TextAnchor.MiddleCenter);
         if(identify){

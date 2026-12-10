@@ -162,7 +162,7 @@ public partial class IFLifeApp {
             }
         }
         int filter=Array.IndexOf(args,"-qa-ui-only");
-        string[] preparationScreens={"98-roll-reserved","99-reserved-countdown","100-festival-planning-journal","101-bag-exchange","102-lan-lobby","103-hobby-health-trade","104-choice-details","105-combined-reward","106-repeat-dice-rolling","107-board-item-event","108-board-item-replacement","109-repeat-dice-motion-late","110-happiness-relationship-choice","111-balanced-five-stat-choice","112-balanced-five-stat-details"};
+        string[] preparationScreens={"98-roll-reserved","99-reserved-countdown","100-festival-planning-journal","101-bag-exchange","102-lan-lobby","103-hobby-health-trade","104-choice-details","105-combined-reward","106-repeat-dice-rolling","107-board-item-event","108-board-item-replacement","109-repeat-dice-motion-late","110-happiness-relationship-choice","111-balanced-five-stat-choice","112-balanced-five-stat-details","113-item-guide"};
         var screens=allScreens.Concat(gameplayScreens).Concat(journeyScreens).Concat(preparationScreens).ToArray();
         if(filter>=0){
             string[] names=filter+1<args.Length?args[filter+1].Split(',').Select(name=>name.Trim()).Where(name=>name.Length>0).ToArray():Array.Empty<string>();
@@ -232,11 +232,11 @@ public partial class IFLifeApp {
                     game.s.stage=1;game.Current.position=5;game.Current.route="취업";
                     game.s.positionPrelude=false;game.s.phase="roll";game.rng=new System.Random(0);game.Roll(3);
                     if(!NegativeEventVisible)throw new InvalidOperationException("The event example did not draw a penalty.");
-                    if(name=="46-negative-bag"){game.Next();inventoryOpen=true;negativeBagTab=true;}
+                    if(name=="46-negative-bag"){game.Next();OpenInventory();negativeBagTab=true;}
                 }
                 if(name=="05-followup"){game.s.stage=1;game.Current.vacation="근무";game.s.phase="choice";game.s.card="G05";}
                 if(name=="06-social"||name=="12-four-player-social"){if(name.StartsWith("12")){game.s.players.Add(new Player{name="하늘",avatar=2,ready=true});game.s.players.Add(new Player{name="나래",avatar=3,ready=true});}game.s.phase="social";game.s.card="C01";game.s.votes=Enumerable.Repeat(-1,game.s.players.Count).ToArray();game.s.remaining=15;}
-                if(name=="07-inventory"){inventoryOpen=true;game.Current.items=new List<int>{0,4,5};selectedItem=0;}
+                if(name=="07-inventory"){game.Current.items=new List<int>{0,4,5};OpenInventory();selectedItem=0;}
                 if(name=="09-records"){showRecords=true;ReadRecords();}if(name=="10-settings")settings=true;
                 if(name=="11-chat"||name.Contains("conversation-")){
                     chatOpen=true;conversationTab=name.StartsWith("26")?1:name.StartsWith("27")?2:0;chatScroll=Vector2.zero;conversationPinned=false;game.s.stage=2;game.s.phase="choice";game.s.card="B03";game.s.players[0].route=game.s.players[1].route="취업";game.s.players[0].position=14;game.s.players[1].position=15;
@@ -288,6 +288,11 @@ public partial class IFLifeApp {
     }
 
     void PrepareNextRoundReview(string screen){
+        if(screen=="113-item-guide"){
+            StartGame();
+            OpenInventory(guide:true);
+            return;
+        }
         if(screen=="110-happiness-relationship-choice"||screen=="111-balanced-five-stat-choice"||screen=="112-balanced-five-stat-details"){
             StartGame();
             var choiceState=game.s;
@@ -353,7 +358,7 @@ public partial class IFLifeApp {
             player.items=new List<int>{1};
             game.s.phase="roll";
             game.s.positionPrelude=false;
-            inventoryOpen=true;
+            OpenInventory();
             selectedItem=1;
             OpenItemExchange(0,1);
             itemExchangeDonor=1;

@@ -60,7 +60,7 @@ public partial class IFLifeApp {
         int end=moving?VisibleMoveDestination:Mathf.Min(BoardLayout.Count-1,start+6);
         if(end<=start)return;
 
-        var guideColor=moving?gold:new Color(.59f,.94f,.91f);
+        var guideColor=moving?gold:BoardPreviewInk;
         float travelled=moving?BoardWalkElapsed/BoardWalkStepSeconds:0;
         Vector2 previous=BoardGuidePoint(area,start);
         for(int tile=start+1;tile<=end;tile++){
@@ -71,10 +71,9 @@ public partial class IFLifeApp {
         for(int tile=start+1;tile<=end;tile++){
             Vector2 point=BoardGuidePoint(area,tile);
             bool reached=moving&&tile-start<=travelled;
-            if(reached&&!reduceMotion)Circle(point.x,point.y,17,new Color(guideColor.r,guideColor.g,guideColor.b,.28f));
-            Circle(point.x,point.y,13,reached?cream:guideColor);
-            Circle(point.x,point.y,11,navy);
-            OneLine(new Rect(point.x-11,point.y-11,22,22),(tile-start).ToString(),17,reached?guideColor:cream,true,TextAnchor.MiddleCenter);
+            Circle(point.x,point.y,11.5f,reached?cream:guideColor);
+            Circle(point.x,point.y,10,navy);
+            OneLine(new Rect(point.x-10,point.y-10,20,20),(tile-start).ToString(),16,reached?guideColor:cream,true,TextAnchor.MiddleCenter);
         }
     }
 
@@ -89,8 +88,8 @@ public partial class IFLifeApp {
             float segment=(float)i/gaps;
             Vector2 point=Vector2.Lerp(from,to,segment);
             bool reached=segment<=travelled;
-            Circle(point.x,point.y,3,navy);
-            Circle(point.x,point.y,reached?2.1f:1.5f,new Color(color.r,color.g,color.b,reached?1:.57f));
+            Circle(point.x,point.y,2.35f,navy);
+            Circle(point.x,point.y,reached?1.6f:1.2f,new Color(color.r,color.g,color.b,reached?.86f:.55f));
         }
     }
 
@@ -109,7 +108,7 @@ public partial class IFLifeApp {
         return progress>=0&&progress<1;
     }
 
-    Color BoardLandingAccent(int tile)=>BoardLayout.IsWarning(tile)?new Color(1f,.60f,.30f):new Color(1f,.83f,.44f);
+    Color BoardLandingAccent(int tile)=>BoardLayout.IsWarning(tile)?new Color(.95f,.62f,.40f):gold;
 
     void DrawBoardLandingEffect(Rect area,int tile,float progress){
         if(reduceMotion||Event.current.type!=EventType.Repaint)return;
@@ -117,17 +116,7 @@ public partial class IFLifeApp {
         Color color=BoardLandingAccent(tile);
         float expansion=1-(1-progress)*(1-progress);
         float opacity=Mathf.SmoothStep(0,1,progress*9)*(1-progress);
-        float radius=Mathf.Lerp(26,64,expansion);
-        for(int i=0;i<30;i++){
-            float angle=i*2*Mathf.PI/30;
-            var point=center+new Vector2(Mathf.Cos(angle)*radius,Mathf.Sin(angle)*radius*.49f);
-            if(area.Contains(point))Circle(point.x,point.y,2.6f-progress,new Color(color.r,color.g,color.b,opacity*.8f));
-        }
-        for(int i=0;i<8;i++){
-            float angle=(i+.38f)*2*Mathf.PI/8;
-            var point=center+new Vector2(Mathf.Cos(angle)*radius*1.23f,Mathf.Sin(angle)*radius*.68f-9*expansion);
-            if(area.Contains(point))DrawMotionGlint(point,Mathf.Lerp(5,2,progress),color,opacity*.87f);
-        }
+        DrawBoardFocusRing(area,center,Mathf.Lerp(31,49,expansion),color,opacity*.78f);
     }
 
     void DrawMotionGlint(Vector2 point,float length,Color color,float opacity){

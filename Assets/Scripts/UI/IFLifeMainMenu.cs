@@ -17,10 +17,9 @@ public partial class IFLifeApp {
         if(mainMenuArt!=null)GUI.DrawTexture(new Rect(0,0,1600,900),mainMenuArt,ScaleMode.ScaleAndCrop);
         else Backdrop(.45f);
 
-        Txt(new Rect(88,54,640,114),"IF LIFE",92,new Color(0f,0f,0f,.65f),true,TextAnchor.MiddleLeft,true);
-        Txt(new Rect(83,50,640,114),"IF LIFE",92,gold,true,TextAnchor.MiddleLeft,true);
-        Txt(new Rect(83,171,655,45),"같은 도시에서, 서로 다른 인생",34,cream,true);
-        OneLine(new Rect(85,220,620,28),"2~4인 · 대학생활부터 은퇴까지",20,cream);
+        Txt(new Rect(83,55,638,106),"IF LIFE",82,cream,true,TextAnchor.MiddleLeft,true);
+        Txt(new Rect(86,168,650,43),"같은 도시에서, 서로 다른 인생",32,cream,true);
+        OneLine(new Rect(87,216,620,28),"2~4인 · 대학생활부터 은퇴까지",19,cream);
         MainMenuLibrary();
 
         Frame(new Rect(1020,58,520,763),true);
@@ -53,7 +52,7 @@ public partial class IFLifeApp {
         }
         if(EventAction(new Rect(1051,579,458,53),"같은 Wi-Fi/LAN 방 만들기",1,false,!JoiningLanRoom))Host();
 
-        OneLine(new Rect(1051,648,458,27),"친구 방 참가 · 같은 Wi-Fi/LAN",19,ink,true);
+        OneLine(new Rect(1051,648,458,27),"친구 방 참가",19,ink,true);
         DrawRoomEntry();
 
         if(Button(new Rect(1325,839,215,40),isGuest?"로그인 화면":"로그아웃",false,!authBusy))
@@ -62,11 +61,11 @@ public partial class IFLifeApp {
     }
 
     void MainMenuLibrary(){
-        Frame(new Rect(70,782,760,73));
-        if(EventAction(new Rect(82,794,175,48),"게임 안내",1)){rulesPage=0;helpOpen=true;}
-        if(EventAction(new Rect(269,794,175,48),"지난 기록",10)){showRecords=true;ReadRecords();}
-        if(EventAction(new Rect(456,794,175,48),"엔딩 도감",19)){ReadAchievements();showAchievements=true;}
-        if(EventAction(new Rect(643,794,175,48),"설정",2)){practicePickerOpen=false;settings=true;}
+        Frame(new Rect(82,787,620,59));
+        if(Button(new Rect(91,796,145,41),"게임 안내")){rulesPage=0;helpOpen=true;}
+        if(Button(new Rect(243,796,145,41),"지난 기록")){showRecords=true;ReadRecords();}
+        if(Button(new Rect(395,796,145,41),"엔딩 도감")){ReadAchievements();showAchievements=true;}
+        if(Button(new Rect(547,796,145,41),"설정")){practicePickerOpen=false;settings=true;}
     }
 
     string MainMenuField(Rect bounds,string control,string value,int maxLength,string placeholder){
@@ -97,8 +96,7 @@ public partial class IFLifeApp {
             else if(TryRoomAddress(roomCode,out string target)){address=target;Join();}
             else notice="방 코드(IF-XXXXXXXX) 또는 방장의 IPv4 주소를 확인해주세요.";
         }
-        string message=string.IsNullOrEmpty(notice)?"방장에게 받은 코드를 입력하세요.":notice;
-        Txt(new Rect(1051,749,458,52),message,19,ink,true);
+        if(!string.IsNullOrEmpty(notice))Txt(new Rect(1051,749,458,52),notice,19,ink,true);
     }
     public static string RoomCodeForAddress(string address){
         System.Net.IPAddress ip;if(!System.Net.IPAddress.TryParse(address,out ip)||ip.AddressFamily!=System.Net.Sockets.AddressFamily.InterNetwork)return "";

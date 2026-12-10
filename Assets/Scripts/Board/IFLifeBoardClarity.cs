@@ -18,12 +18,13 @@ public partial class IFLifeApp {
             bool onChip=GUI.enabled&&chip.Contains(Event.current.mousePosition);
             if(onChip)hovered=tile;
             bool highlighted=currentTile==tile||pinnedMapTile==tile||onChip;
-            Color edge=warning?new Color(1,.67f,.24f):highlighted?gold:new Color(.52f,.66f,.73f);
-            Fill(chip,highlighted?new Color(.29f,.19f,.075f,.99f):new Color(.025f,.055f,.10f,.98f));
+            Color edge=highlighted?gold:BoardMutedEdge;
+            Fill(chip,highlighted?new Color(.24f,.18f,.10f,.99f):new Color(.025f,.055f,.10f,.98f));
             Outline(chip,highlighted?2:1,edge);
             Rect text=new Rect(chip.x+2,chip.y+1,chip.width-4,chip.height-2);
-            if(boardMapShowsNames)Txt(text,warning?"이벤트":CrispTileName(tile),14,warning?edge:cream,true,TextAnchor.MiddleCenter);
-            else OneLine(text,(warning?"? ":"")+tile,16,warning?edge:cream,true,TextAnchor.MiddleCenter);
+            Color label=warning?new Color(.98f,.77f,.52f):cream;
+            if(boardMapShowsNames)Txt(text,warning?"이벤트":CrispTileName(tile),14,label,true,TextAnchor.MiddleCenter);
+            else OneLine(text,(warning?"? ":"")+tile,16,label,true,TextAnchor.MiddleCenter);
             if(GUI.Button(chip,new GUIContent("",BoardLayout.Names[tile]),GUIStyle.none))pinnedMapTile=pinnedMapTile==tile?-1:tile;
         }
         return hovered>=0?hovered:pinnedMapTile;
