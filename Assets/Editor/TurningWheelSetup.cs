@@ -17,6 +17,7 @@ public static class TurningWheelSetup {
     if(Mathf.Abs(Vector3.Distance(rotation.MultiplyPoint3x4(edge),expected)-wheel.width*.5f*scale)>.003f)throw new Exception("Wheel radius leaves frame");
    }
   }
+  var pointer=IFLifeApp.BuildTurningPointer();try{if(pointer.GetPixel(0,0).a>.01f||pointer.GetPixel(63,0).a>.01f||pointer.GetPixel(32,95).a<.9f)throw new Exception("Pointer has opaque rectangular corners");}finally{UnityEngine.Object.DestroyImmediate(pointer);}
   var disk=IFLifeApp.BuildTurningDisk();try{if(disk.width!=1024||disk.GetPixel(0,0).a>.01f||disk.GetPixel(512,512).a<.9f)throw new Exception("Wheel alpha invalid");}finally{UnityEngine.Object.DestroyImmediate(disk);}
   Debug.Log("IF LIFE TURNING WHEEL CHECKS PASSED: live artwork, four results align with fixed pointer, monotonic slowdown, fixed center/radius across 5 scales and 3 viewport offsets, transparent circular disk");
  }

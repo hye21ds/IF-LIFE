@@ -3,7 +3,7 @@ using System.Linq;
 using UnityEngine;
 namespace IFLife {
 public partial class IFLifeApp {
-    Texture2D turningSkin,turningReference,turningDisk;
+    Texture2D turningSkin,turningDisk,turningPointer;
     int turningVisualSerial=-1,turningResultSound=-1,lastTurningTick=-1;float turningStarted,lastTurningTickTime=-10;
     static readonly int[] TurningSectors={1,2,3,0};
     Rect TurningRect(float x,float y,float w,float h){return new Rect(x*1600/1672f,y*900/941f,w*1600/1672f,h*900/941f);}
@@ -26,10 +26,14 @@ public partial class IFLifeApp {
         }
         texture.SetPixels32(pixels);texture.Apply();return texture;
     }
-    void TurningReferenceIcon(int index,Rect target){
-        Rect[] source={new Rect(344,387,71,63),new Rect(501,258,76,53),new Rect(650,386,84,64),new Rect(504,552,66,63)};
-        if(turningReference!=null)GUI.DrawTextureWithTexCoords(target,turningReference,new Rect(source[index].x/1672,1-(source[index].y+source[index].height)/941,source[index].width/1672,source[index].height/941));
-        else EventIcon(index==0?16:index==1?15:index==2?18:17,target);
+    public static Texture2D BuildTurningPointer(){
+        var texture=new Texture2D(64,96,TextureFormat.RGBA32,false){name="IF LIFE transparent turning pointer",wrapMode=TextureWrapMode.Clamp,filterMode=FilterMode.Bilinear};
+        for(int y=0;y<96;y++)for(int x=0;x<64;x++){
+            float halfWidth=.5f+y/95f*31,edge=halfWidth-Mathf.Abs(x-31.5f);
+            Color color=Color.Lerp(new Color(.76f,.40f,.07f),new Color(1,.85f,.43f),x/63f);
+            if(edge<2)color=new Color(1,.88f,.55f);color.a=Mathf.Clamp01(edge+.5f);texture.SetPixel(x,y,color);
+        }
+        texture.Apply();return texture;
     }
     public static Rect TurningWheelBounds(){
         var source=new Rect(275*1600/1672f,220*900/941f,522*1600/1672f,522*900/941f);float diameter=Mathf.Min(source.width,source.height);
@@ -43,20 +47,18 @@ public partial class IFLifeApp {
     void DrawTurningDisk(float angle){
         if(turningDisk==null)turningDisk=BuildTurningDisk();Rect wheel=TurningWheelBounds();var matrix=GUI.matrix;
         GUI.matrix=TurningRotationMatrix(matrix,wheel,angle);Image(wheel,turningDisk);
-        float[] xx={304,448,621,438},yy={379,249,378,548};
+        float[] xx={282,446,610,446},yy={430,266,430,594};
         for(int i=0;i<4;i++){
-            TurningReferenceIcon(i,TurningRect(xx[i]+40,yy[i]+7,74,64));
             string title=game.careers.turnings[i].title;
-            Txt(TurningRect(xx[i]-8,yy[i]+77,174,82),title,24,i==1?ink:cream,true,TextAnchor.MiddleCenter);
+            Txt(TurningRect(xx[i],yy[i],180,100),title,24,i==1?ink:cream,true,TextAnchor.MiddleCenter);
         }
         Circle(wheel.center.x,wheel.center.y,35,gold);Circle(wheel.center.x,wheel.center.y,29,new Color(.40f,.24f,.07f));
-        OneLine(new Rect(wheel.center.x-32,wheel.center.y-34,64,68),"★",43,gold,true,TextAnchor.MiddleCenter);GUI.matrix=matrix;
-        // The original pointer stays still while the coloured disk rotates underneath.
-        if(turningSkin!=null)GUI.DrawTextureWithTexCoords(TurningRect(499,155,75,96),turningSkin,new Rect(499/1672f,1-251/941f,75/1672f,96/941f));
+        GUI.matrix=matrix;
+        // Only a transparent gold tip is overlaid; no rectangular screenshot background.
+        if(turningPointer==null)turningPointer=BuildTurningPointer();Image(TurningRect(512,194,48,60),turningPointer);
     }
     void TurningWheelScreen(){
         if(turningSkin==null)turningSkin=Resources.Load<Texture2D>("Turning/turning-wheel-skin");
-        if(turningReference==null)turningReference=Resources.Load<Texture2D>("Turning/turning-wheel-reference");
         var s=game.s;var person=game.Current;bool result=s.phase=="roulette-result";
         if(result&&turningVisualSerial!=s.serial){turningVisualSerial=s.serial;turningStarted=Time.unscaledTime-Mathf.Clamp(8-s.remaining,0,8);lastTurningTick=-1;}
         float progress=result?Mathf.Clamp01((Time.unscaledTime-turningStarted)/3):0;bool spinning=result&&progress<1;
@@ -68,8 +70,8 @@ public partial class IFLifeApp {
         if(Event.current.type==EventType.Repaint&&spinning){int tick=Mathf.FloorToInt(angle/45);if(tick!=lastTurningTick&&Time.unscaledTime-lastTurningTickTime>.08f){lastTurningTick=tick;lastTurningTickTime=Time.unscaledTime;PlaySound("ui-click",.4f);}}
         if(result&&!spinning){
             if(Event.current.type==EventType.Repaint&&turningResultSound!=s.serial){turningResultSound=s.serial;PlaySound("stage-up",.6f);}
-            var turning=game.careers.turnings[s.turningIndex];TurningReferenceIcon(s.turningIndex,TurningRect(1189,354,73,65));
-            TurningText(1001,429,450,54,turning.title,29,gold);
+            var turning=game.careers.turnings[s.turningIndex];
+            TurningText(1001,380,450,92,turning.title,32,gold);
             Txt(TurningRect(963,514,532,50),turning.description,21,cream,false,TextAnchor.MiddleCenter);
             string effect=person.history.LastOrDefault(h=>h.card==turning.id)?.effect??LifeGame.Effect(new Choice{delta=turning.delta});
             TurningText(968,565,523,32,effect,21,gold);
@@ -84,6 +86,6 @@ public partial class IFLifeApp {
         string time=spinning?"룰렛이 멈추면 결과가 공개됩니다":Mathf.CeilToInt(s.remaining)+"초 · "+(MyTurn?"시간이 지나면 자동으로 진행됩니다":"현재 플레이어의 선택을 기다립니다");
         TurningText(645,874,450,35,time,17,cream,false);
     }
-    void ReleaseTurningWheel(){if(turningDisk!=null)Destroy(turningDisk);}
+    void ReleaseTurningWheel(){if(turningDisk!=null)Destroy(turningDisk);if(turningPointer!=null)Destroy(turningPointer);}
 }
 }
