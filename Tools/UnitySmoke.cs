@@ -24,7 +24,12 @@ public static class IFLifeSmoke
             var sessions=new LifeSession[4];
             for(int i=0;i<4;i++){objects[i]=new GameObject("Smoke "+i);sessions[i]=objects[i].AddComponent<LifeSession>();}
             sessions[0].Host("호스트",0,port,3);
-            for(int i=1;i<4;i++)sessions[i].Join("127.0.0.1",port,"참가자 "+i,i%3,i);
+            bool invalidCodeRejected=false;
+            try { sessions[1].Join("IF-not-a-code",port,"참가자 1",1,1); }
+            catch(ArgumentException) { invalidCodeRejected=true; }
+            if(!invalidCodeRejected||sessions[1].IsConnecting)throw new Exception("Invalid room code started a connection.");
+            string roomCode=LanRoomCode.Format(IPAddress.Loopback);
+            for(int i=1;i<4;i++)sessions[i].Join(i==1?roomCode:"127.0.0.1",port,"참가자 "+i,i%3,i);
             int[] expectedAvatars={3,1,2,0};
             bool changedAvatar=false,ready=false,started=false;var sent=new[]{-1,-1,-1,-1};var elapsed=Stopwatch.StartNew();
             while(elapsed.Elapsed.TotalSeconds<45){

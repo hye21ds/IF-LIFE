@@ -15,6 +15,7 @@ namespace IFLife
         public string Status {get;private set;}="연결 안 됨";
         public bool IsHost {get;private set;}
         public bool ConnectionLost {get;private set;}
+        public bool IsConnecting => transport != null && !IsHost && View == null && !ConnectionLost;
         public string LastError {get;private set;}="";
         public string SavedPath {get;private set;}="";
         public Catalog Content {get;private set;}
@@ -44,6 +45,14 @@ namespace IFLife
         public void Join(string address,int port,string name,int goal,int avatar=0)
         {
             if (!AvatarCatalog.IsValid(avatar)) throw new ArgumentException("선택할 수 없는 캐릭터입니다.");
+            address = (address ?? "").Trim();
+            if (address.Length == 0) throw new ArgumentException("방 코드나 호스트 주소를 입력하세요.");
+            if (address.StartsWith("IF-", StringComparison.OrdinalIgnoreCase))
+            {
+                if (!LanRoomCode.TryDecode(address, out string ipv4))
+                    throw new ArgumentException("방 코드는 IF- 뒤에 16진수 8자리를 입력하세요.");
+                address = ipv4;
+            }
             Close();Content=LoadCatalog(out version);pendingName=name;pendingGoal=goal;pendingAvatar=avatar;
             transport=new RoomTransport();transport.Connect(address,port);Status="접속 중";
         }

@@ -12,6 +12,7 @@ static class Regression
     static void Check(bool condition,string message){checks++;if(!condition)throw new Exception(message);}
     static void Main(string[] args)
     {
+        LanRoomCodeTests.Run();
         Catalog catalog;using(var f=File.OpenRead(args[0]))catalog=new Catalog((CatalogData)new DataContractJsonSerializer(typeof(CatalogData)).ReadObject(f));
         Check(catalog.Cards.Count()==30,"card count");
         Check(catalog.Cards.Sum(x=>x.choices.Length)==62,"choice count");

@@ -8,6 +8,7 @@ namespace IFLife
     [RequireComponent(typeof(LifeSession))]
     public sealed class PrototypeUI : MonoBehaviour
     {
+        const int RoomPort = 7777;
         static readonly string[] ItemNames = { "교재", "헬스", "취미", "모임 초대", "생활비", "비용 할인" };
         static readonly string[] Routes = { "취업", "창업", "대학원 진학" };
         static readonly string[] Stages = { "대학생활", "진로 준비", "진로 첫걸음", "자립과 생활", "관계와 안정", "은퇴 이후" };
@@ -28,6 +29,8 @@ namespace IFLife
         Action pendingAction;
         string playerName = "Player", address = "127.0.0.1", chat = "", error = "", inspectedId = "";
         string displayedRoom, previousActivity;
+        IReadOnlyList<System.Net.IPAddress> hostAddresses = Array.Empty<System.Net.IPAddress>();
+        string copiedCode = "";
         int goal, avatar, displayedStage, activityStage;
         float growthEnds, activityEnds;
         Vector2 scroll;
@@ -134,6 +137,8 @@ namespace IFLife
             DrawProfiles(state, width);
             if (!state.started)
             {
+                if (session.IsHost)
+                    DrawInvite();
                 GUILayout.Label("내 캐릭터", label);
                 var local = state.players.Find(p => p.id == session.LocalId);
                 if (local != null)
@@ -142,11 +147,18 @@ namespace IFLife
                     if (selected != local.avatar && !session.ConnectionLost)
                         QueueCommand("avatar", selected);
                 }
-                GUI.enabled = !session.ConnectionLost;
-                if (GUILayout.Button("준비 완료"))
+                int connected = state.players.Count(p => p.connected);
+                int ready = state.players.Count(p => p.connected && p.ready);
+                GUILayout.Label($"준비 {ready}/{connected}명", detail);
+                GUI.enabled = !session.ConnectionLost && local != null && !local.ready;
+                if (GUILayout.Button(local != null && local.ready ? "준비 완료됨" : "준비 완료"))
                     QueueCommand("ready");
-                if (session.IsHost && GUILayout.Button("게임 시작"))
-                    QueueCommand("start");
+                if (session.IsHost)
+                {
+                    GUI.enabled = connected >= 2 && ready == connected;
+                    if (GUILayout.Button("게임 시작"))
+                        QueueCommand("start");
+                }
                 GUI.enabled = true;
             }
             else if (state.finished)
@@ -497,6 +509,13 @@ namespace IFLife
 
         void DrawLobby()
         {
+            if (session.IsConnecting)
+            {
+                DrawHeading("방에 접속 중", "호스트의 응답을 기다리고 있습니다.");
+                if (GUILayout.Button("접속 취소"))
+                    pendingAction = session.Close;
+                return;
+            }
             GUILayout.Label("이름 (1~20자)", label);
             playerName = GUILayout.TextField(playerName, 20);
             GUILayout.Label("캐릭터 선택", label);
@@ -504,12 +523,12 @@ namespace IFLife
             GUILayout.Label("인생 목표", label);
             goal = GUILayout.SelectionGrid(goal, new[] { "경제적 안정", "행복한 일상", "균형 있는 생활" }, 3);
             GUILayout.Space(8);
-            GUILayout.Label("호스트 IPv4 주소", label);
+            GUILayout.Label("같은 네트워크의 방 코드 또는 호스트 주소", label);
             address = GUILayout.TextField(address, 100);
             if (GUILayout.Button("방 만들기 (TCP 7777)"))
-                Connect(() => session.Host(playerName, goal, 7777, avatar));
-            if (GUILayout.Button("IP로 참가"))
-                Connect(() => session.Join(address, 7777, playerName, goal, avatar));
+                pendingAction = () => Connect(HostRoom);
+            if (GUILayout.Button("방 참가"))
+                pendingAction = () => Connect(() => session.Join(address, RoomPort, playerName, goal, avatar));
             if (GUILayout.Button("이전 결과 보기"))
             {
                 pendingAction = () =>
@@ -538,6 +557,32 @@ namespace IFLife
                         GUILayout.Label("  " + d.title + " → " + d.choice, detail);
                 }
             }
+        }
+
+        void HostRoom()
+        {
+            session.Host(playerName, goal, RoomPort, avatar);
+            hostAddresses = LanRoomCode.GetLocalAddresses();
+            copiedCode = "";
+        }
+
+        void DrawInvite()
+        {
+            GUILayout.Label("같은 Wi-Fi · LAN에서 참가", label);
+            foreach (var ip in hostAddresses)
+            {
+                string code = LanRoomCode.Format(ip);
+                GUILayout.BeginHorizontal();
+                GUILayout.Label(code + "   ·   " + ip, detail);
+                if (GUILayout.Button(copiedCode == code ? "복사 완료" : "코드 복사", GUILayout.Width(94)))
+                {
+                    GUIUtility.systemCopyBuffer = code;
+                    copiedCode = code;
+                }
+                GUILayout.EndHorizontal();
+            }
+            if (hostAddresses.Count == 0)
+                GUILayout.Label("같은 PC에서 테스트할 때는 127.0.0.1로 참가하세요.", detail);
         }
 
         void QueueCommand(string kind, int choice = 0, string text = "")
