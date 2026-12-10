@@ -41,6 +41,18 @@ public static class CareerSystemSetup {
   Check(story.GetEnding(generalRecord).id==traveler.finalEndingId&&!story.AllEndings.Any(e=>e.id==traveler.finalEndingId),"generic ending survives save without modifying catalog");
   var goalPlayer=new Player{systemVersion=2,goal=1,stats=new[]{10,15,20,25,30}};
   Check(LifeGame.GoalMet(goalPlayer)&&LifeGame.GoalProgress(goalPlayer).Contains("행복 25/25"),"goal status uses the displayed thresholds");
+  foreach(var balance in model.AllEndings.Where(ending=>ending.requiredTag=="relations")){
+   var everyday=New();
+   var p=everyday.Current;
+   p.careerId=balance.careerId;
+   p.stats=new[]{30,25,10,13,22};
+   Check(!everyday.EndingMatches(p,balance),"ordinary stats alone cannot claim a relationship ending");
+   var choice=everyday.content.Get("J_"+p.careerId+"_3").choices.First(option=>option.tags.Contains("relations"));
+   p.history.Add(new History{choice=choice.text,tags=choice.tags});
+   Check(everyday.ResolveCareerEnding(p).id==balance.id,"ordinary relationship choices can earn "+balance.id);
+   p.stats[2]+=p.stats[4];p.stats[4]=0;
+   Check(!everyday.EndingMatches(p,balance),"a relationship ending still requires its relationship floor");
+  }
   for(int players=2;players<=4;players+=2)for(int jobIndex=0;jobIndex<12;jobIndex++){
    var g=New();while(g.s.players.Count<players)g.Add("P"+g.s.players.Count,g.s.players.Count,2);foreach(var p in g.s.players)p.ready=true;g.Start();int limit=0;
    while(g.s.phase!="ending"&&limit++<2000){Check(g.s.players.All(p=>LifeGame.Growth(p)<=100&&p.stats.All(v=>v>=0)),"full game bounds");
