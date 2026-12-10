@@ -13,36 +13,50 @@ public partial class IFLifeApp {
 
     public static void CompletePreviewMatch(LifeGame model)=>AdvancePreviewTo(model,"ending");
 
-    static void AdvancePreviewTo(LifeGame model,string target,bool shareWalk=false){
+    static void AdvancePreviewTo(LifeGame model,string target,bool shareWalk=false,bool diverseCareers=false){
         int remainingSteps=1000;
         while(model.s.phase!=target&&remainingSteps-->0){
-            switch(model.s.phase){
-                case "roll":model.Roll(3,4);break;
-                case "choice":model.Tick(model.s.remaining);break;
-                case "result":
-                    model.DismissItemCard();
-                    if(model.s.choiceResultPending)model.ConfirmChoiceResult();
-                    else if(model.pendingItem>=0)model.ResolveReward(-1);
-                    else model.Next();
-                    break;
-                case "reward":model.ResolveReward(-1);break;
-                case "social":
-                    for(int i=0;i<model.s.players.Count;i++){
-                        bool joins=shareWalk&&model.s.card=="C02"&&model.Vote(i,0);
-                        if(!joins)model.Vote(i,1);
-                    }
-                    model.ResolveSocial();
-                    break;
-                case "navigation-route":model.SelectNavigationRoute(0);break;
-                case "career":model.SelectCareer(0);break;
-                case "roulette":model.SpinTurning();break;
-                case "roulette-result":model.NextTurning();break;
-                case "growth":model.Grow(0);break;
-                case "review":model.CompleteReview();break;
-                default:throw new InvalidOperationException("Unsupported preview phase: "+model.s.phase);
-            }
+            if(!AdvancePreviewStep(model,shareWalk,diverseCareers))break;
         }
         if(model.s.phase!=target)throw new InvalidOperationException("Preview could not reach "+target+": "+model.s.phase);
+    }
+
+    static bool AdvancePreviewStep(LifeGame model,bool shareWalk=false,bool diverseCareers=false){
+        var state=model.s;
+        if(state.itemPopupRemaining>0){
+            model.DismissItemCard();
+            return true;
+        }
+        switch(state.phase){
+            case "roll":
+            case "rolling":model.Roll(3,4);return true;
+            case "choice":
+                if(diverseCareers&&state.card=="B02"&&model.Choose(state.turn%3))return true;
+                model.Tick(state.remaining);
+                return state.phase!="choice";
+            case "result":
+                if(state.choiceResultPending)return model.ConfirmChoiceResult();
+                if(model.pendingItem>=0)model.ResolveReward(-1);
+                else model.Next();
+                return true;
+            case "reward":model.ResolveReward(-1);return true;
+            case "social":
+                for(int i=0;i<state.players.Count;i++){
+                    if(state.votes[i]>=0)continue;
+                    bool joins=shareWalk&&state.card=="C02"&&model.Vote(i,0);
+                    if(!joins)model.Vote(i,1);
+                }
+                model.ResolveSocial(showResult:true);
+                return true;
+            case "social-result":model.Tick(state.remaining);return true;
+            case "navigation-route":return model.SelectNavigationRoute(0);
+            case "career":return model.SelectCareer(0);
+            case "roulette":model.SpinTurning();return true;
+            case "roulette-result":model.NextTurning();return true;
+            case "growth":return model.Grow(0);
+            case "review":return model.CompleteReview();
+            default:return false;
+        }
     }
 
     void PrepareEndingPreview(int playerCount,bool lanGuest=false,bool showHistory=false){

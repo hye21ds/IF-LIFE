@@ -22,7 +22,8 @@ public partial class IFLifeApp {
         Fill(new Rect(0,0,1600,65),navy);
         Brand(new Rect(47,5,166,47),true);
         EventIcon(21,new Rect(25,9,26,43));
-        Txt(new Rect(240,23,310,23),"CHOOSE · EXPERIENCE · LOOK BACK",12,gold);
+        if(CanUseDevelopmentTools)DrawDevelopmentShortcut(new Rect(227,12,228,40));
+        else Txt(new Rect(240,23,310,23),"CHOOSE · EXPERIENCE · LOOK BACK",12,gold);
         if(started&&game.s.players.Count>0){
             var s=game.s;
             string status=s.phase=="ending"?"게임 종료":

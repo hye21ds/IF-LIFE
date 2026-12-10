@@ -22,10 +22,18 @@ public partial class IFLifeApp : MonoBehaviour {
     void Awake(){Input.imeCompositionMode=IMECompositionMode.On;Application.runInBackground=true;Application.targetFrameRate=60;game=new LifeGame(JsonUtility.FromJson<Content>(Resources.Load<TextAsset>("Cards/events").text));font=Font.CreateDynamicFontFromOSFont(new[]{"Malgun Gothic","맑은 고딕","Arial"},18);white=Texture2D.whiteTexture;chatOpen=false;InitializeLogin();if(BootToDemo){SetupLocal();StartGame();BootToDemo=false;} }
     void OnDestroy(){ReleaseFinalReview();ReleaseEndingArt();ReleaseTurningWheel();ReleaseBoardIcons();if(balancedBoardArt!=null&&balancedBoardArt.name=="IF LIFE natural board")Destroy(balancedBoardArt);net?.Dispose();ResetPhysicalDice();Input.imeCompositionMode=IMECompositionMode.Auto;}
     void OnApplicationFocus(bool focused){if(focused)Input.imeCompositionMode=IMECompositionMode.On;}
-    void Start(){if(System.Environment.GetCommandLineArgs().Contains("-qa-ui")){qaMode=true;StartCoroutine(ReviewScreens());}else if(System.Environment.GetCommandLineArgs().Contains("-qa-preview")){SetupLocal();StartGame();StartCoroutine(SavePreview());}}
-    void SetupLocal(){ResetCharacterPresentation();net?.Dispose();net=null;network=false;client=false;me=0;game.s=new Session();for(int i=0;i<2;i++){game.Add(names[i],i,i);game.s.players[i].ready=true;}started=true;saved=false;notice="한 PC에서 현재 차례의 플레이어가 번갈아 선택합니다.";}
+    void Start(){
+        var args=System.Environment.GetCommandLineArgs();
+        bool openEnding=args.Contains("-dev-ending");
+        developmentToolsRequested=openEnding||args.Contains("-dev-tools");
+        if(args.Contains("-qa-ui")){qaMode=true;StartCoroutine(ReviewScreens());}
+        else if(args.Contains("-qa-preview")){SetupLocal();StartGame();StartCoroutine(SavePreview());}
+        else if(openEnding)OpenDevelopmentEnding(sample:true);
+    }
+    void SetupLocal(){ResetDevelopmentPreview();ResetCharacterPresentation();net?.Dispose();net=null;network=false;client=false;me=0;game.s=new Session();for(int i=0;i<2;i++){game.Add(names[i],i,i);game.s.players[i].ready=true;}started=true;saved=false;notice="한 PC에서 현재 차례의 플레이어가 번갈아 선택합니다.";}
     void StartGame(){if(!network){for(int i=0;i<game.s.players.Count;i++){var p=game.s.players[i];if(string.IsNullOrWhiteSpace(p.name))p.name="플레이어 "+(i+1);while(game.s.players.Take(i).Any(q=>q.name==p.name))p.name+="2";}}if(game.StartPositionGame()){saved=false;notice="";}}
     void Update(){
+        if(HandleDevelopmentShortcuts())return;
         UpdatePhysicalDice();
         UpdateGameAudio();
         if(auth!=null&&auth.NeedsRefresh&&!authBusy)StartCoroutine(RefreshAccount());

@@ -60,7 +60,7 @@ public partial class IFLifeApp {
     void Backdrop(float shade=.65f){Image(new Rect(0,0,1600,900),boardArt);Fill(new Rect(0,0,1600,900),new Color(.025f,.04f,.075f,shade));}
     bool MatchInProgress {get{return started&&game.s.players.Count>0&&game.s.running;}}
     bool leaveMatchOpen;
-    bool MenuOverlayOpen {get{return showAchievements||inventoryOpen||helpOpen||settings||showRecords||leaveMatchOpen||inspectedPlayer>=0||inspectedBoardTile>=0;}}
+    bool MenuOverlayOpen {get{return showAchievements||inventoryOpen||helpOpen||settings||showRecords||leaveMatchOpen||DevelopmentMenuVisible||inspectedPlayer>=0||inspectedBoardTile>=0;}}
     bool LocalDecisionPaused {get{return !network&&MatchInProgress&&MenuOverlayOpen;}}
     bool ConversationVisible=>started&&game.s.players.Count>0&&game.s.phase!="lobby"&&chatOpen&&!boardOnly&&
         !CareerScreenVisible&&!BoardMoving&&!MenuOverlayOpen&&!NegativeEventVisible&&!ItemPopupVisible&&!DiceVisible;
@@ -68,6 +68,7 @@ public partial class IFLifeApp {
 
     void CloseMatchOverlay(){
         showAchievements=inventoryOpen=helpOpen=settings=showRecords=leaveMatchOpen=false;
+        developmentMenuOpen=false;
         inspectedPlayer=inspectedBoardTile=-1;
         practicePickerOpen=false;
     }
@@ -85,7 +86,18 @@ public partial class IFLifeApp {
     void OnGUI(){
         if(game==null)return;Input.imeCompositionMode=IMECompositionMode.On;InitializeArtwork();GUI.color=Color.white;GUI.backgroundColor=Color.white;GUI.contentColor=Color.white;
         Fill(new Rect(0,0,Screen.width,Screen.height),navy);uiScale=Math.Min(Screen.width/1600f,Screen.height/900f);GUI.matrix=Matrix4x4.TRS(new Vector3((Screen.width-1600*uiScale)/2,(Screen.height-900*uiScale)/2,0),Quaternion.identity,Vector3.one*uiScale);
-        if(LoginRequired||previewGuestEntry){GUI.enabled=true;LoginScreen();GUI.matrix=Matrix4x4.identity;return;}
+        if(LoginRequired||previewGuestEntry){
+            GUI.enabled=true;
+            if(DevelopmentMenuVisible){
+                Backdrop(.55f);
+                DrawDevelopmentMenu();
+            }else{
+                LoginScreen();
+                DrawDevelopmentShortcut(new Rect(43,827,221,47));
+            }
+            GUI.matrix=Matrix4x4.identity;
+            return;
+        }
         if(CharacterGrowthVisible&&!MenuOverlayOpen){GUI.enabled=true;Backdrop(.77f);CharacterGrowthScreen();TransitionReactions();GUI.matrix=Matrix4x4.identity;return;}
         bool featureResult=ChoiceResultVisible&&!boardOnly&&(game.s.card=="B01"||game.s.card=="B02"||game.s.card=="B12");
         if(featureResult&&!ItemPopupVisible&&!DiceVisible&&!BoardMoving&&!MenuOverlayOpen){GUI.enabled=true;Backdrop(.78f);ChoiceResultScreen();TransitionReactions();GUI.matrix=Matrix4x4.identity;return;}
@@ -127,12 +139,14 @@ public partial class IFLifeApp {
         if(inspectedPlayer>=0&&started&&game.s.phase!="lobby")PlayerDetails();
         if(showAchievements)AchievementsScreen();if(inventoryOpen)InventoryScreen();if(helpOpen)HelpScreen();if(settings)SettingsScreen();if(showRecords)RecordsScreen();
         if(leaveMatchOpen)LeaveMatchScreen();
-        else if(MenuOverlayOpen&&!ItemPopupVisible&&!DiceVisible)OverlayTurnStatus();
+        else if(MenuOverlayOpen&&!DevelopmentMenuVisible&&!ItemPopupVisible&&!DiceVisible)OverlayTurnStatus();
         if(started&&!string.IsNullOrEmpty(notice)&&!MenuOverlayOpen){Frame(new Rect(350,873,900,26));Txt(new Rect(362,875,876,22),notice,13,faint,false,TextAnchor.MiddleCenter);}
         if(Time.unscaledTime<hintUntil&&!string.IsNullOrEmpty(boardHint)){Frame(new Rect(495,755,610,54));Txt(new Rect(513,766,575,35),boardHint,16,cream,false,TextAnchor.MiddleCenter);}
         if(boardVisible&&game.s.phase!="ending"&&!CareerScreenVisible&&!blockingTransition&&!MenuOverlayOpen)CharacterSceneOverlay();
-        if(DiceVisible){DiceAnimationScreen();GUI.enabled=true;TransitionReactions();}
-        GUI.enabled=true;if(ItemPopupVisible)ItemCardPopup();
+        if(DiceVisible&&!DevelopmentMenuVisible){DiceAnimationScreen();GUI.enabled=true;TransitionReactions();}
+        GUI.enabled=true;
+        if(ItemPopupVisible&&!DevelopmentMenuVisible)ItemCardPopup();
+        if(DevelopmentMenuVisible)DrawDevelopmentMenu();
         GUI.matrix=Matrix4x4.identity;
     }
     void ReturnHome(){
@@ -142,6 +156,7 @@ public partial class IFLifeApp {
         ResetPhysicalDice();
         ResetCharacterPresentation();
         CloseMatchOverlay();
+        ResetDevelopmentPreview();
         boardOnly=chatOpen=false;
         ResetConversationView();
         game.s=new Session();

@@ -54,7 +54,55 @@ public static class PlaytestReviewSetup
         }
         CheckRecords(content);
         CheckLeaveConfirmation(content);
+        CheckDevelopmentPreview(content);
         Debug.Log("PLAYTEST PRESENTATION/RECORDS PASSED: pawn markers, ending previews, record privacy and isolation, in-progress leave confirmation.");
+    }
+
+    static void CheckDevelopmentPreview(Content content)
+    {
+        const BindingFlags flags=BindingFlags.Instance|BindingFlags.NonPublic;
+        var root=new GameObject("Development preview check");
+        root.SetActive(false);
+        try
+        {
+            var app=root.AddComponent<IFLifeApp>();
+            var model=new LifeGame(content);
+            model.Add("H",0,0);
+            model.Add("G",1,1);
+            foreach(var player in model.s.players)player.ready=true;
+            Require(model.StartPositionGame(),"Developer preview test could not start.");
+            var type=typeof(IFLifeApp);
+            type.GetField("game",flags).SetValue(app,model);
+            type.GetField("started",flags).SetValue(app,true);
+            var open=type.GetMethod("OpenDevelopmentEnding",flags);
+            var step=type.GetMethod("AdvanceDevelopmentScene",flags);
+            var restore=type.GetMethod("RestoreDevelopmentMatch",flags);
+            type.GetField("network",flags).SetValue(app,true);
+            Require(!(bool)open.Invoke(app,new object[]{true})&&!(bool)step.Invoke(app,null)&&app.Game==model,
+                "Developer actions must not replace a network match.");
+            type.GetField("network",flags).SetValue(app,false);
+            Require((bool)step.Invoke(app,null)&&app.Game.s.phase=="result"&&model.s.phase=="choice",
+                "A single developer step must open the choice result and preserve the original match.");
+            Require((bool)step.Invoke(app,null)&&app.Game.s.phase=="roll"&&app.Game.s.turn==0,
+                "The next developer step must confirm the result and keep the player's turn.");
+            app.Game.s.phase="rolling";
+            Require((bool)step.Invoke(app,null)&&app.Game.Current.position==3&&app.Game.s.boardMoveSerial==0,
+                "Developer stepping must finish a roll without waiting for animation.");
+            Require((bool)open.Invoke(app,new object[]{false})&&app.Game.s.phase=="ending"&&
+                app.Game.s.players.All(p=>p.boardComplete&&p.finalReview),
+                "Fast-forwarding the current match must use the normal ending rules.");
+            Require(!(bool)type.GetProperty("CanSaveCompletedMatch",flags).GetValue(app),
+                "A developer ending must not write a completed record.");
+            restore.Invoke(app,null);
+            Require(app.Game==model&&model.s.phase=="choice"&&model.s.card=="B01"&&model.Current.history.Count==0,
+                "Restoring the original match must preserve its choices and player turn.");
+            Require((bool)open.Invoke(app,new object[]{true})&&app.Game.s.players.Count==2&&
+                app.Game.s.players.Select(p=>p.careerId).Distinct().Count()==2&&
+                app.Game.s.players.All(p=>LifeGame.SharedEndingMemory(p)?.card=="C02"),
+                "The developer sample must show a real joint activity and different careers.");
+            Debug.Log("IF LIFE DEVELOPMENT TOOLS PASSED: two-player sample, one step, interrupted roll, fast-forward, restore, no saved record, LAN isolation.");
+        }
+        finally{UnityEngine.Object.DestroyImmediate(root);}
     }
 
     static void CheckLeaveConfirmation(Content content)

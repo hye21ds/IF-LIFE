@@ -58,6 +58,7 @@ public partial class IFLifeApp {
 
         if(Button(new Rect(1325,839,215,40),isGuest?"로그인 화면":"로그아웃",false,!authBusy))
             StartCoroutine(LogoutAccount());
+        DrawDevelopmentShortcut(new Rect(1020,839,230,40));
     }
 
     void MainMenuLibrary(){

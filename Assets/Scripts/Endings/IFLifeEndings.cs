@@ -328,12 +328,14 @@ public partial class IFLifeApp {
         GUI.EndScrollView();
     }
 
+    bool CanSaveCompletedMatch=>!saved&&!qaMode&&!developmentPreview&&Time.unscaledTime>=nextRecordSaveAttempt;
+
     void SaveCompletedRecord(){
         if(game?.s.phase!="ending"){
             endingSelectionInitialized=false;
             return;
         }
-        if(saved||qaMode||Time.unscaledTime<nextRecordSaveAttempt)return;
+        if(!CanSaveCompletedMatch)return;
         try{
             WriteCompletedRecord(RecordsPath,game.s);
             saved=true;
